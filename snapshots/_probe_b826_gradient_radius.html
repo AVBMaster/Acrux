@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:8px;font:12px monospace}
+</style></head><body>
+<div id="out"></div>
+<script>
+const out=[];
+function L(t,v){out.push("L~"+t+"~"+String(v).split(" ").join("_"));}
+function gc(tag,css,props){
+  if(typeof props==="string") props=[props];
+  const d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  const cs=getComputedStyle(d);
+  for(const p of props){const v=cs.getPropertyValue(p).trim();L(tag,p+"="+(v===""?"(empty)":v.split(" ").join("_")));}
+  d.remove();
+}
+// linear-gradient variations
+gc("lg-2stop","background:linear-gradient(to right,red,blue)","background-image");
+gc("lg-angle","background:linear-gradient(45deg,red,blue)","background-image");
+gc("lg-3stop","background:linear-gradient(to bottom,red,green,blue)","background-image");
+gc("lg-repeating","background:repeating-linear-gradient(to right,red 0,blue 10px)","background-image");
+gc("lg-transparent","background:linear-gradient(to right,transparent,black)","background-image");
+// radial-gradient variations
+gc("rg-circle","background:radial-gradient(circle,red,blue)","background-image");
+gc("rg-ellipse","background:radial-gradient(ellipse,red,blue)","background-image");
+gc("rg-at","background:radial-gradient(circle at 30% 30%,red,blue)","background-image");
+gc("rg-size","background:radial-gradient(circle closest-side,red,blue)","background-image");
+gc("rg-repeating","background:repeating-radial-gradient(circle,red 0,blue 10px)","background-image");
+// conic-gradient variations
+gc("cg-basic","background:conic-gradient(red,blue,green)","background-image");
+gc("cg-from","background:conic-gradient(from 45deg,red,blue)","background-image");
+gc("cg-at","background:conic-gradient(at 50% 50%,red,blue)","background-image");
+gc("cg-repeating","background:repeating-conic-gradient(red 0 10%,blue 10% 20%)","background-image");
+// border-radius variations
+gc("br-1","border-radius:5px","border-radius");
+gc("br-2","border-radius:5px 10px","border-radius");
+gc("br-3","border-radius:5px 10px 15px","border-radius");
+gc("br-4","border-radius:5px 10px 15px 20px","border-radius");
+gc("br-pct","border-radius:50%","border-radius");
+gc("br-slash","border-radius:10px/5px","border-radius");
+gc("br-tl","border-top-left-radius:10px 20px","border-top-left-radius");
+document.getElementById("out").textContent=out.join("\n");
+</script></body></html>
