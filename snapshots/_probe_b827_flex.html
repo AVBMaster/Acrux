@@ -1,0 +1,46 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:8px;font:12px monospace}
+</style></head><body>
+<div id="out"></div>
+<script>
+const out=[];
+function L(t,v){out.push("L~"+t+"~"+String(v).split(" ").join("_"));}
+function gc(tag,css,props){
+  if(typeof props==="string") props=[props];
+  const d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  const cs=getComputedStyle(d);
+  for(const p of props){const v=cs.getPropertyValue(p).trim();L(tag,p+"="+(v===""?"(empty)":v.split(" ").join("_")));}
+  d.remove();
+}
+// flex shorthand variations
+gc("fx-1","display:flex;flex:1","flex-grow");
+gc("fx-1b","display:flex;flex:1","flex-basis");
+gc("fx-2-3","display:flex;flex:2 3","flex-shrink");
+gc("fx-1-100","display:flex;flex:1 100px","flex-basis");
+gc("fx-1-0","display:flex;flex:1 0","flex-shrink");
+gc("fx-auto","display:flex;flex:auto","flex-basis");
+gc("fx-none","display:flex;flex:none","flex-grow");
+gc("fx-none-b","display:flex;flex:none","flex-basis");
+// align-self
+gc("as-auto","display:flex;align-self:auto","align-self");
+gc("as-start","display:flex;align-self:flex-start","align-self");
+gc("as-end","display:flex;align-self:flex-end","align-self");
+gc("as-center","display:flex;align-self:center","align-self");
+gc("as-stretch","display:flex;align-self:stretch","align-self");
+gc("as-baseline","display:flex;align-self:baseline","align-self");
+// order
+gc("ord-0","display:flex;order:0","order");
+gc("ord-1","display:flex;order:1","order");
+gc("ord-neg1","display:flex;order:-1","order");
+gc("ord-10","display:flex;order:10","order");
+// flex-direction
+gc("fd-row","display:flex;flex-direction:row","flex-direction");
+gc("fd-col","display:flex;flex-direction:column","flex-direction");
+gc("fd-rowrev","display:flex;flex-direction:row-reverse","flex-direction");
+gc("fd-colrev","display:flex;flex-direction:column-reverse","flex-direction");
+// flex-wrap
+gc("fw-nowrap","display:flex;flex-wrap:nowrap","flex-wrap");
+gc("fw-wrap","display:flex;flex-wrap:wrap","flex-wrap");
+gc("fw-wraprev","display:flex;flex-wrap:wrap-reverse","flex-wrap");
+document.getElementById("out").textContent=out.join("\n");
+</script></body></html>
