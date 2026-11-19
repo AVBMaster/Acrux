@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html><head><style>
+body { margin: 0; }
+</style></head><body>
+<div id="a" style="column-rule-style: dashed; column-rule-color: blue; column-rule-width: 3px"></div>
+<div id="b" style="list-style-position: inside"></div>
+<div id="c" style="font-variant-numeric: tabular-nums"></div>
+<div id="d" style="text-transform: uppercase"></div>
+<div id="e" style="vertical-align: super"></div>
+<div id="f" style="word-break: break-all"></div>
+<div id="g" style="overflow-wrap: break-word"></div>
+<div id="h" style="white-space: pre-line"></div>
+<div id="i" style="direction: rtl; unicode-bidi: bidi-override"></div>
+<div id="j" style="font-feature-settings: 'kern' 1, 'liga' 0"></div>
+<div id="k" style="font-variant-ligatures: common-ligatures"></div>
+<div id="l" style="hyphens: auto"></div>
+<div id="m" style="text-align-last: right"></div>
+<div id="n" style="text-justify: inter-word"></div>
+<div id="o" style="tab-size: 8"></div>
+<pre id="out"></pre>
+<script>
+const tests = [
+  ['a','columnRuleStyle'], ['a','columnRuleColor'], ['a','columnRuleWidth'],
+  ['b','listStylePosition'], ['c','fontVariantNumeric'],
+  ['d','textTransform'], ['e','verticalAlign'],
+  ['f','wordBreak'], ['g','overflowWrap'], ['h','whiteSpace'],
+  ['i','unicodeBidi'], ['j','fontFeatureSettings'],
+  ['k','fontVariantLigatures'], ['l','hyphens'],
+  ['m','textAlignLast'], ['n','textJustify'], ['o','tabSize'],
+];
+const lines = tests.map(([id, prop]) => {
+  const v = getComputedStyle(document.getElementById(id))[prop];
+  return id + '|' + prop + '=' + v;
+});
+document.getElementById('out').textContent = lines.join('\n');
+</script>
+</body></html>
