@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html><head><style>
+body { margin: 0; }
+.box { width: 100px; height: 50px; background: #7cf; }
+</style></head><body>
+<div id="cs" class="box" style="width: calc-size(auto, size + 10px)"></div>
+<div id="w1" class="box"></div>
+<div id="w2" class="box" style="width: 33.3px"></div>
+<pre id="out"></pre>
+<script>
+const r = [];
+r.push('cs|width=' + getComputedStyle(document.getElementById('cs')).width);
+r.push('w2|width=' + getComputedStyle(document.getElementById('w2')).width);
+document.getElementById('out').textContent = r.join('\n');
+</script>
+</body></html>
