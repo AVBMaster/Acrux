@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html><head><style>
+body { margin: 0; }
+.rel { position: relative; width: 200px; height: 100px; background: #eee; }
+.abs { position: absolute; }
+</style></head><body>
+<div class="rel">
+  <div id="p1" class="abs" style="left: 30px; top: 20px; width: 50px; height: 25px; background: #7cf"></div>
+  <div id="p2" class="abs" style="right: 10px; bottom: 5px; width: 40px; height: 30px; background: #fc7"></div>
+  <div id="p3" class="abs" style="left: 20px; right: 20px; top: 10px; bottom: 10px; background: #9f9"></div>
+</div>
+<pre id="out"></pre>
+<script>
+function box(el) {
+  var s = getComputedStyle(el);
+  return 'L' + s.left + ' R' + s.right + ' T' + s.top + ' B' + s.bottom + ' W' + s.width + ' H' + s.height;
+}
+document.getElementById('out').textContent = [
+  'p1|' + box(document.getElementById('p1')),
+  'p2|' + box(document.getElementById('p2')),
+  'p3|' + box(document.getElementById('p3'))
+].join('\n');
+</script>
+</body></html>
