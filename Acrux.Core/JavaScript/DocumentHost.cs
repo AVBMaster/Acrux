@@ -1466,8 +1466,18 @@ public class ComputedStyleHost
     /// static one 'calc(1% + 10px)').</summary>
     private string? InsetUsed(string name, string text, Acrux.Core.Dom.LayoutBox box, bool vertical)
     {
-        if (_style == null || text.IndexOf('%') < 0) return null;
+        if (_style == null) return null;
         if (_style.Position == Acrux.Core.Dom.PositionType.Static) return null;
+        // A side the page left 'auto' still answers the USED offset from the laid-out geometry
+        // (CSS 2.1 §10.3.7, measured): an absolute box that wrote only 'left: 30px' answers
+        // 'right' as the containing block's content edge past the box, and a relative box answers
+        // the negation of the offset it applied. Written lengths/percentages keep the pricing
+        // below ('%' priced against the containing block), which is the box's used offset anyway.
+        if (text.IndexOf('%') < 0)
+        {
+            var used = PositionedInsetUsed(name, box);
+            if (used != null) return used;
+        }
         float baseSize = vertical
             ? box.ContainingBlock?.ContentBox.Height ?? box.Parent?.ContentBox.Height
               ?? _style.ComputedViewportHeight
@@ -1487,6 +1497,42 @@ public class ComputedStyleHost
         };
         if (length == null) return null;
         return _style.ComputedLengthCss(length, percentageBase: baseSize);
+    }
+
+    /// <summary>The USED inset of a positioned box derived from its laid-out geometry, for a side
+    /// the page left 'auto'. Absolute/fixed: the box's border edge vs the containing block's
+    /// content edge. Relative: the negation of the authored offset on that axis. Returns null when
+    /// there is no laid-out geometry to read, so the caller falls back to the authored text.</summary>
+    private string? PositionedInsetUsed(string name, Acrux.Core.Dom.LayoutBox box)
+    {
+        var position = _style!.Position;
+        bool horizontal = name is "left" or "right" or "inset-inline-start" or "inset-inline-end";
+        var cb = box.ContainingBlock ?? box.Parent;
+        if (cb == null) return null;
+        var cbRect = cb.ContentBox;
+        var elRect = box.BorderBox;
+
+        if (position == Acrux.Core.Dom.PositionType.Relative)
+        {
+            // A relative box is displaced from its static position by the authored offset on this
+            // axis; the opposite side then sits at the negation of that displacement.
+            var authored = horizontal
+                ? (name is "inset-inline-end" ? _style.Right : _style.Left)
+                : (name is "bottom" or "inset-block-end" ? _style.Bottom : _style.Top);
+            float px = authored?.ToPixels(_style.FontSize, 16, 0, 0) ?? 0;
+            return Px(-px);
+        }
+
+        bool rtl = string.Equals(_style.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
+        bool fromEnd = name is "right" or "bottom" or "inset-inline-end";
+        float inset;
+        if (horizontal)
+            inset = (name == "inset-inline-end" ? (rtl ? false : true) : fromEnd)
+                ? cbRect.Right - elRect.Right
+                : elRect.Left - cbRect.Left;
+        else
+            inset = fromEnd ? cbRect.Bottom - elRect.Bottom : elRect.Top - cbRect.Top;
+        return Px(inset);
     }
 
     /// <summary>The reference engine's layout works in units of 1/64 of a CSS pixel and every
