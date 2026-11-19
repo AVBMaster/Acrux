@@ -759,8 +759,14 @@ public static class CssPropertyTraits
         switch (keyword.ToLowerInvariant())
         {
             case "inherit":
+                // CSS Cascade 4 §4.3: with no parent (the root), 'inherit' resolves to the
+                // initial value — not a fresh ComputedStyle, whose non-inherited slots (e.g.
+                // background-color) carry a default that is not the property's initial.
                 if (IsKnown(name))
-                    Copy(style, parentStyle ?? new ComputedStyle(), name);
+                {
+                    if (parentStyle is not null) Copy(style, parentStyle, name);
+                    else SetInitial(style, name);
+                }
                 return true;
             case "initial":
                 if (IsKnown(name))
@@ -768,7 +774,10 @@ public static class CssPropertyTraits
                 return true;
             case "unset":
                 if (IsInherited(name))
-                    Copy(style, parentStyle ?? new ComputedStyle(), name);
+                {
+                    if (parentStyle is not null) Copy(style, parentStyle, name);
+                    else SetInitial(style, name);
+                }
                 else if (IsKnown(name))
                     SetInitial(style, name);
                 return true;
@@ -778,7 +787,10 @@ public static class CssPropertyTraits
                 // 'unset' (CSS Cascade 4 § revert), which is what StyleCascade leaves for
                 // the case where no lower-origin declaration exists.
                 if (IsInherited(name))
-                    Copy(style, parentStyle ?? new ComputedStyle(), name);
+                {
+                    if (parentStyle is not null) Copy(style, parentStyle, name);
+                    else SetInitial(style, name);
+                }
                 else if (IsKnown(name))
                     SetInitial(style, name);
                 return true;

@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+#bgcInherit { background-color: inherit; }
+#bgcParent { background-color: rgb(255, 0, 0); }
+#bgcChild { background-color: inherit; }
+#colorInherit { color: inherit; }
+#borderColorInherit { border-color: inherit; }
+#unsetBgc { background-color: unset; }
+#revertBgc { background-color: revert; }
+</style>
+</head>
+<body>
+<div id="bgcInherit">bgcInherit</div>
+<div id="bgcParent"><div id="bgcChild">bgcChild</div></div>
+<div id="colorInherit">colorInherit</div>
+<div id="borderColorInherit">borderColorInherit</div>
+<div id="unsetBgc">unsetBgc</div>
+<div id="revertBgc">revertBgc</div>
+<script>
+function get(id) { return getComputedStyle(document.getElementById(id)); }
+function log(id) {
+  const s = get(id);
+  return id + '|' + s.backgroundColor + '|' + s.color + '|' + s.borderTopColor;
+}
+document.title = [
+  log('bgcInherit'),
+  log('bgcChild'),
+  log('colorInherit'),
+  log('borderColorInherit'),
+  log('unsetBgc'),
+  log('revertBgc')
+].join('\n');
+</script>
+</body>
+</html>

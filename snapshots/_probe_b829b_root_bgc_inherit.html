@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html id="root" style="background-color: inherit">
+<head>
+<style>
+#initialBgc { background-color: initial; }
+#unsetBgcRoot { background-color: unset; }
+</style>
+</head>
+<body>
+<div id="initialBgc">initialBgc</div>
+<div id="unsetBgcRoot">unsetBgcRoot</div>
+<script>
+function log(id) {
+  const s = getComputedStyle(document.getElementById(id));
+  return id + '|' + s.backgroundColor;
+}
+document.title = [
+  log('root'),
+  log('initialBgc'),
+  log('unsetBgcRoot')
+].join('\n');
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html><body id="b">
+<div id="inheritChild" style="background-color: inherit">x</div>
+<script>
+const b = getComputedStyle(document.getElementById('b'));
+const h = getComputedStyle(document.documentElement);
+const c = getComputedStyle(document.getElementById('inheritChild'));
+document.title = "body=" + b.backgroundColor + " html=" + h.backgroundColor + " child=" + c.backgroundColor;
+</script>
+</body></html>

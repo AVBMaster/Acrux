@@ -866,8 +866,15 @@ public class CascadeResolver
         switch (value.Trim())
         {
             case "inherit":
+                // CSS Cascade 4 §4.3: with no parent (the root), 'inherit' resolves to the
+                // initial value, not a fresh ComputedStyle.
                 if (CssPropertyTraits.IsKnown(name))
-                    CssPropertyTraits.Copy(style, parentStyle ?? new ComputedStyle(), name);
+                {
+                    if (parentStyle is not null)
+                        CssPropertyTraits.Copy(style, parentStyle, name);
+                    else
+                        CssPropertyTraits.SetInitial(style, name);
+                }
                 return true;
             case "initial":
                 if (CssPropertyTraits.IsKnown(name))
@@ -875,7 +882,12 @@ public class CascadeResolver
                 return true;
             case "unset":
                 if (CssPropertyTraits.IsInherited(name))
-                    CssPropertyTraits.Copy(style, parentStyle ?? new ComputedStyle(), name);
+                {
+                    if (parentStyle is not null)
+                        CssPropertyTraits.Copy(style, parentStyle, name);
+                    else
+                        CssPropertyTraits.SetInitial(style, name);
+                }
                 else if (CssPropertyTraits.IsKnown(name))
                     CssPropertyTraits.SetInitial(style, name);
                 return true;
@@ -883,7 +895,12 @@ public class CascadeResolver
             case "revert-layer":
                 // Best effort: treat as unset (author layer history is not tracked).
                 if (CssPropertyTraits.IsInherited(name))
-                    CssPropertyTraits.Copy(style, parentStyle ?? new ComputedStyle(), name);
+                {
+                    if (parentStyle is not null)
+                        CssPropertyTraits.Copy(style, parentStyle, name);
+                    else
+                        CssPropertyTraits.SetInitial(style, name);
+                }
                 else if (CssPropertyTraits.IsKnown(name))
                     CssPropertyTraits.SetInitial(style, name);
                 return true;

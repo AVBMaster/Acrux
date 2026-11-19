@@ -36,7 +36,12 @@ public static class RootElements
                 style.FontSize = 16;
                 Fonts.LineBoxMetrics.SetNormal(style);
                 style.Color = SKColors.Black;
-                style.BackgroundColor = SKColors.White;
+                // body's UA background is transparent (measured: Edge computes
+                // rgba(0,0,0,0)); the white page is the canvas base color, which the
+                // renderer clears and which the root-background propagation blends over.
+                // A white default here made 'background-color: inherit' on a child of
+                // body read white instead of transparent.
+                style.BackgroundColor = null;
                 style.FontFamily = Acrux.Core.Fonts.FontManager.StandardFontFamily;
                 break;
 
