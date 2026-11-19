@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html><head><style>
+body { margin: 0; }
+.box { display: inline-block; font: 16px Arial; }
+.bo { unicode-bidi: bidi-override; }
+.rt { direction: rtl; }
+</style></head><body>
+<div><span id="bo" class="box bo">abc123</span></div>
+<div><span id="rt" class="box rt bo">abc123</span></div>
+<div><span id="rtplain" class="box rt">abc123</span></div>
+<pre id="out"></pre>
+<script>
+function firstCharX(el) {
+  const r = document.createRange();
+  r.setStart(el.firstChild, 0);
+  r.setEnd(el.firstChild, 1);
+  return Math.round(r.getBoundingClientRect().x);
+}
+function lastCharX(el) {
+  const r = document.createRange();
+  r.setStart(el.firstChild, 5);
+  r.setEnd(el.firstChild, 6);
+  return Math.round(r.getBoundingClientRect().x);
+}
+document.getElementById('out').textContent = [
+  'bo(LTR)|first=' + firstCharX(document.getElementById('bo')) + ' last=' + lastCharX(document.getElementById('bo')),
+  'rt+bidiOverride|first=' + firstCharX(document.getElementById('rt')) + ' last=' + lastCharX(document.getElementById('rt')),
+  'rt+plain|first=' + firstCharX(document.getElementById('rtplain')) + ' last=' + lastCharX(document.getElementById('rtplain')),
+].join('\n');
+</script>
+</body></html>
