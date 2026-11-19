@@ -455,6 +455,16 @@ public class LogicalLineBuilder
             {
                 levels[i] = kNeutralBidiLevel;
             }
+            // 'unicode-bidi: bidi-override' (CSS 2.1 §8.2, UAX#9 X8 override) forces the run to
+            // paint its characters in strict visual order, reversing whatever the content's own
+            // direction implied: 'abc123' renders as '321cba' (measured against the reference
+            // engine). The override applies to every character in the run, so the reorder below
+            // must flip it regardless of the level the content resolved to.
+            if (item.InlineItem?.Style() is { } runStyle
+                && string.Equals(runStyle.UnicodeBidi, "bidi-override", StringComparison.OrdinalIgnoreCase))
+            {
+                reverseForDisplay[i] = true;
+            }
         }
 
         // For opaque items, copy bidi levels from adjacent items.
