@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head></head><body>
+<pre id=out></pre>
+<script>
+const out=[];
+try{
+  const ss=new CSSStyleSheet();
+  ss.insertRule('div { color: red }', 0);
+  ss.insertRule('span { color: blue }', 0);
+  out.push('length|'+ss.cssRules.length);
+  out.push('r0sel|'+ss.cssRules[0].selectorText);
+  out.push('r0color|'+ss.cssRules[0].style.color);
+  out.push('r1sel|'+ss.cssRules[1].selectorText);
+  ss.deleteRule(0);
+  out.push('afterDel|'+ss.cssRules.length+' '+ss.cssRules[0].selectorText);
+  let threw='no';
+  try{ ss.deleteRule(99); }catch(e){ threw=e.constructor.name; }
+  out.push('delOOB|'+threw);
+  // ownerNode on adopted sheet
+  out.push('ownerNode|'+(ss.ownerNode===null?'null':'node'));
+  // add a style element and check ownerNode
+  const se=document.createElement('style');
+  se.textContent='p{}';
+  document.head.appendChild(se);
+  out.push('seOwner|'+(se.sheet.ownerNode===se?'style':'other'));
+  out.push('seLen|'+se.sheet.cssRules.length);
+}catch(e){out.push('ERR '+e.message)}
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
