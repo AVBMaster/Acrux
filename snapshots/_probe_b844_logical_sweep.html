@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+div{width:80px;height:30px;background:#eee;padding:4px;margin:2px;border:1px solid}
+</style></head><body>
+<div id=a style="border-top-left-radius: 8px"></div>
+<div id=b style="padding-block: 6px"></div>
+<div id=c style="margin-inline: 10px"></div>
+<div id=d style="border-width: thin"></div>
+<div id=e style="border-style: groove"></div>
+<div id=f style="box-shadow: inset 2px 3px red"></div>
+<div id=g style="text-shadow: 1px 1px blue"></div>
+<div id=h style="outline: 2px dotted green"></div>
+<div id=i style="column-rule: 4px solid gray"></div>
+<div id=j style="list-style: square inside"></div>
+<div id=k style="background-position: center top"></div>
+<div id=l style="background-repeat: no-repeat"></div>
+<pre id=out></pre>
+<script>
+const ids=['a','b','c','d','e','f','g','h','i','j','k','l'];
+const props=['borderTopLeftRadius','paddingTop','marginLeft','borderTopWidth','borderTopStyle','boxShadow','textShadow','outlineWidth','columnRuleWidth','listStyleType','backgroundPositionX','backgroundRepeatX'];
+document.getElementById('out').textContent=ids.map((id,k)=>{try{return id+'|'+props[k]+'='+getComputedStyle(document.getElementById(id))[props[k]]}catch(e){return id+'|ERR '+e}}).join('\n');
+</script></body></html>
