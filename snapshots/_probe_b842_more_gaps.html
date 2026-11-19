@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+div{width:80px;height:30px;background:#eee}
+</style></head><body>
+<div id=a style="scroll-margin-top: 10px"></div>
+<div id=b style="scroll-padding-left: 5px"></div>
+<div id=c style="overscroll-behavior-x: contain"></div>
+<div id=d style="touch-action: pan-y"></div>
+<div id=e style="user-select: none"></div>
+<div id=f style="pointer-events: none"></div>
+<div id=g style="contain-intrinsic-width: 100px"></div>
+<div id=h style="aspect-ratio: 16 / 9"></div>
+<div id=i style="object-fit: contain"></div>
+<div id=j style="mix-blend-mode: multiply"></div>
+<div id=k style="isolation: isolate"></div>
+<div id=l style="font-variant-emoji: emoji"></div>
+<pre id=out></pre>
+<script>
+const ids=['a','b','c','d','e','f','g','h','i','j','k','l'];
+const props=['scrollMarginTop','scrollPaddingLeft','overscrollBehaviorX','touchAction','userSelect','pointerEvents','containIntrinsicWidth','aspectRatio','objectFit','mixBlendMode','isolation','fontVariantEmoji'];
+document.getElementById('out').textContent=ids.map((id,k)=>{try{return id+'|'+props[k]+'='+getComputedStyle(document.getElementById(id))[props[k]]}catch(e){return id+'|ERR '+e}}).join('\n');
+</script></body></html>
