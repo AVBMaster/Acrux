@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html><head><style>
+body { margin: 0; }
+/* #321 multicolumn child background */
+.mc { columns: 2; column-gap: 10px; width: 210px; background: #eee; }
+.mc > .child { background: #7cf; }
+/* #190/inline-table #319 */
+.it { display: inline-table; background: #c9f; width: 80px; height: 30px; }
+/* display: ruby #320 */
+.rb { display: ruby; background: #9fc; }
+</style></head><body>
+<div class="mc">
+  <div class="child">AAAA</div>
+  <div class="child">BBBB</div>
+</div>
+<div id="itbox"><span class="it">inline-table</span></div>
+<div class="rb"><span>r</span><span>u</span><span>b</span><span>y</span></div>
+</body></html>
