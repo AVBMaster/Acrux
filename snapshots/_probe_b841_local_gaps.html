@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+div{width:80px;height:30px;background:#eee}
+</style></head><body>
+<div id=a style="offset-path: path('M 0 0 L 40 0')"></div>
+<div id=b style="offset-distance: 50%"></div>
+<div id=c style="accent-color: red"></div>
+<div id=d style="caret-color: blue"></div>
+<div id=e style="outline-offset: 3px"></div>
+<div id=f style="text-underline-offset: 2px"></div>
+<div id=g style="letter-spacing: 2px"></div>
+<div id=h style="word-spacing: 4px"></div>
+<div id=i style="tab-size: 8"></div>
+<div id=j style="column-gap: 12px"></div>
+<script>
+const ids=['a','b','c','d','e','f','g','h','i','j'];
+const props=['offsetPath','offsetDistance','accentColor','caretColor','outlineOffset','textUnderlineOffset','letterSpacing','wordSpacing','tabSize','columnGap'];
+document.getElementById('out')?.remove();
+const pre=document.createElement('pre');pre.id='out';document.body.appendChild(pre);
+pre.textContent=ids.map((id,k)=>{try{return id+'|'+props[k]+'='+getComputedStyle(document.getElementById(id))[props[k]]}catch(e){return id+'|ERR '+e}}).join('\n');
+</script></body></html>
