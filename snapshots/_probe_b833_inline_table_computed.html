@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><style>
+body { margin: 0; }
+span.it { display: inline-table; background: #c9f; width: 80px; height: 30px; }
+</style></head><body>
+<div id="wrap"><span class="it">inline-table</span>after</div>
+<script>
+const s = document.querySelector('.it');
+const cs = getComputedStyle(s);
+const r = s.getBoundingClientRect();
+document.title = "display=" + cs.display + " rect=" + r.x + "," + r.y + "," + r.width + "," + r.height;
+</script>
+</body></html>

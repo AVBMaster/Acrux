@@ -146,7 +146,7 @@ public class InlineItemsBuilder
 
     private static bool IsAtomicInlineElement(Element el, ComputedStyle style)
     {
-        if (style.Display is DisplayType.InlineBlock or DisplayType.InlineFlex or DisplayType.InlineGrid)
+        if (style.Display is DisplayType.InlineBlock or DisplayType.InlineFlex or DisplayType.InlineGrid or DisplayType.InlineTable)
             return true;
         return el.TagName is "IMG" or "CANVAS" or "INPUT" or "SELECT" or "TEXTAREA" or "IFRAME" or "EMBED" or "OBJECT" or "VIDEO" or "AUDIO";
     }

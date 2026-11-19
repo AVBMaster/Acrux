@@ -785,9 +785,12 @@ public class ComputedStyle
     /// it (CSS Properties 5 §3.2, measured: '--registered: 10px' answers '10px'). Registered
     /// non-inheriting properties also answer their initial here; inheritance is handled by the
     /// cascade, which only copies the property when the rule says it inherits.</summary>
-    public string? GetCustomProperty(string name) =>
-        _customProperties.GetValueOrDefault(name)
-        ?? Acrux.Core.Css.CssFunctionEvaluator.GetCustomProperty(name);
+    public string? GetCustomProperty(string name)
+    {
+        var local = _customProperties.GetValueOrDefault(name);
+        if (local != null) return local;
+        return Acrux.Core.Css.CssFunctionEvaluator.GetCustomProperty(name);
+    }
     public bool HasCustomProperty(string name) => _customProperties.ContainsKey(name);
     public IEnumerable<KeyValuePair<string, string>> GetAllCustomProperties() => _customProperties;
     public Length Width { get; set; } = AutoLength.Instance;
@@ -2162,7 +2165,7 @@ private System.Collections.Generic.List<AppliedTextDecoration>? _appliedTextDeco
     public static ComputedStyle CreateDefault() => new();
 }
 
-public enum DisplayType { Block, Inline, InlineBlock, Flex, InlineFlex, Grid, InlineGrid, ListItem, Table, TableRow, TableRowGroup, TableHeaderGroup, TableFooterGroup, TableCell, TableCaption, TableColumnGroup, TableColumn, Ruby, RubyText, Contents, None }
+public enum DisplayType { Block, Inline, InlineBlock, Flex, InlineFlex, Grid, InlineGrid, ListItem, Table, InlineTable, TableRow, TableRowGroup, TableHeaderGroup, TableFooterGroup, TableCell, TableCaption, TableColumnGroup, TableColumn, Ruby, RubyText, Contents, None }
 public enum PositionType { Static, Relative, Absolute, Fixed, Sticky }
 public enum FloatType { None, Left, Right, InlineStart, InlineEnd }
 public enum ClearType { None, Left, Right, Both, InlineStart, InlineEnd }

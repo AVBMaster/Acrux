@@ -129,7 +129,7 @@ public class StyleAdjuster
     private static void DefaultTableBoxSizing(ComputedStyle style)
     {
         if (style.BoxSizingIsAuthored) return;
-        if (style.Display == DisplayType.Table)
+        if (style.Display is DisplayType.Table or DisplayType.InlineTable)
             style.BoxSizing = BoxSizingType.BorderBox;
     }
 
@@ -147,6 +147,7 @@ public class StyleAdjuster
             DisplayType.Inline or DisplayType.InlineBlock => DisplayType.Block,
             DisplayType.InlineFlex => DisplayType.Flex,
             DisplayType.InlineGrid => DisplayType.Grid,
+            DisplayType.InlineTable => DisplayType.Table,
             _ => style.Display,
         };
     }
@@ -227,6 +228,7 @@ public class StyleAdjuster
             DisplayType.Inline or DisplayType.InlineBlock => DisplayType.Block,
             DisplayType.InlineFlex => DisplayType.Flex,
             DisplayType.InlineGrid => DisplayType.Grid,
+            DisplayType.InlineTable => DisplayType.Table,
             _ => style.Display,
         };
     }

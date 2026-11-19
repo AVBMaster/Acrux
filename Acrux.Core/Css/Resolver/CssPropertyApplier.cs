@@ -1899,7 +1899,7 @@ public static class CssPropertyApplier
             1 => parts.ListItem ? DisplayType.ListItem
                 : parts.InlineLevel ? DisplayType.Inline : DisplayType.Block,
             2 => parts.ListItem ? DisplayType.ListItem : DisplayType.Block,
-            3 => DisplayType.Table,
+            3 => parts.InlineLevel ? DisplayType.InlineTable : DisplayType.Table,
             4 => parts.InlineLevel ? DisplayType.InlineFlex : DisplayType.Flex,
             5 => parts.InlineLevel ? DisplayType.InlineGrid : DisplayType.Grid,
             6 => DisplayType.Ruby,
@@ -1976,9 +1976,9 @@ public static class CssPropertyApplier
             ["inline-grid"] = DisplayType.InlineGrid,
             ["list-item"] = DisplayType.ListItem,
             ["table"] = DisplayType.Table,
-            // inline-table is laid out as a table box (block-level approximation;
-            // the engine has no separate inline-table display type).
-            ["inline-table"] = DisplayType.Table,
+            // inline-table is an inline-level table box; the layout routes it through the
+            // table algorithm as an atomic inline (CSS Display 3 §3 / CSS 2.1 §9.2.4).
+            ["inline-table"] = DisplayType.InlineTable,
             ["table-row"] = DisplayType.TableRow,
             ["table-cell"] = DisplayType.TableCell,
             ["table-header-group"] = DisplayType.TableHeaderGroup,

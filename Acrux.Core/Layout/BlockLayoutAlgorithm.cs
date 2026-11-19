@@ -256,7 +256,7 @@ public class BlockLayoutAlgorithm : LayoutAlgorithm
             return new FlexLayoutAlgorithm(child, space).Layout();
         if (disp is DisplayType.Grid or DisplayType.InlineGrid)
             return new GridLayoutAdapter(child, space).Layout();
-        if (disp is DisplayType.Table)
+        if (disp is DisplayType.Table or DisplayType.InlineTable)
             return new Table.TableLayoutAlgorithm(child, space).Layout();
         if (HasMulticolStyle(child))
             return new ColumnLayoutAlgorithm(child, space).Layout();
@@ -3566,7 +3566,7 @@ public class BlockLayoutAlgorithm : LayoutAlgorithm
     {
         var s = child.ComputedStyle;
         if (s == null) return false;
-        if (s.Display is DisplayType.InlineBlock or DisplayType.InlineFlex or DisplayType.InlineGrid)
+        if (s.Display is DisplayType.InlineBlock or DisplayType.InlineFlex or DisplayType.InlineGrid or DisplayType.InlineTable)
             return true;
         if (s.Display == DisplayType.Inline)
             return s.Position is not (PositionType.Absolute or PositionType.Fixed);
@@ -3607,7 +3607,7 @@ public class BlockLayoutAlgorithm : LayoutAlgorithm
         if (s.CreatesContainmentContext)
             return true;
         return s.Display is DisplayType.Flex or DisplayType.InlineFlex or DisplayType.Grid or DisplayType.InlineGrid
-            or DisplayType.Table or DisplayType.InlineBlock or DisplayType.TableCell or DisplayType.TableRow
+            or DisplayType.Table or DisplayType.InlineTable or DisplayType.InlineBlock or DisplayType.TableCell or DisplayType.TableRow
             or DisplayType.TableRowGroup or DisplayType.TableHeaderGroup or DisplayType.TableFooterGroup
             or DisplayType.TableCaption or DisplayType.TableColumn or DisplayType.TableColumnGroup;
     }
