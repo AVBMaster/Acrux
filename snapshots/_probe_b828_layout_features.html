@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:8px;font:12px monospace}
+.scroll{height:100px;overflow:auto;position:relative}
+.sticky{position:sticky;top:10px;background:yellow}
+.dcontents{display:contents;background:red;border:2px solid blue;padding:5px;margin:5px}
+.dflowroot{display:flow-root;background:lightblue}
+.list-item{display:list-item;margin-left:30px}
+</style></head><body>
+<div id="out" style="font:12px monospace"></div>
+<script>
+const out=[];
+function L(t,v){out.push("L~"+t+"~"+String(v).split(" ").join("_"));}
+// display:contents — child should be laid out as if parent doesn't exist
+const dc=document.createElement("div");dc.style.cssText="display:contents;background:red;border:2px solid blue";
+const inner=document.createElement("span");inner.textContent="inner";dc.appendChild(inner);
+document.body.appendChild(dc);
+const innerRect=inner.getBoundingClientRect();
+const dcRect=dc.getBoundingClientRect();
+L("dc-inner-w",Math.round(innerRect.width));
+L("dc-inner-x",Math.round(innerRect.x));
+L("dc-wrapper-w",Math.round(dcRect.width));
+L("dc-wrapper-h",Math.round(dcRect.height));
+dc.remove();
+// display:flow-root
+const df=document.createElement("div");df.style.cssText="display:flow-root;background:lightblue";
+const dfc=document.createElement("div");dfc.style.cssText="margin-top:20px;width:50px;height:20px";
+df.appendChild(dfc);document.body.appendChild(df);
+L("dfroot-h",Math.round(df.getBoundingClientRect().height));
+L("dfroot-child-y",Math.round(dfc.getBoundingClientRect().y-df.getBoundingClientRect().y));
+df.remove();
+// position:sticky
+const sc=document.createElement("div");sc.style.cssText="height:50px;overflow:auto;position:relative";
+const st=document.createElement("div");st.style.cssText="position:sticky;top:5px;height:20px;background:yellow";
+sc.appendChild(st);
+for(let i=0;i<5;i++){const f=document.createElement("div");f.style.height="20px";f.textContent="filler"+i;sc.appendChild(f);}
+document.body.appendChild(sc);
+L("sticky-pos",getComputedStyle(st).position);
+L("sticky-top",getComputedStyle(st).top);
+L("sticky-w",Math.round(st.getBoundingClientRect().width));
+sc.remove();
+// flex with margin:auto
+const fa=document.createElement("div");fa.style.cssText="display:flex;width:200px";
+const fc1=document.createElement("div");fc1.style.cssText="margin-left:auto;width:30px;height:10px";
+fa.appendChild(fc1);document.body.appendChild(fa);
+L("flex-auto-margin-x",Math.round(fc1.getBoundingClientRect().x-fa.getBoundingClientRect().x));
+L("flex-auto-margin-w",Math.round(fa.getBoundingClientRect().width));
+fa.remove();
+// flex gap
+const fg=document.createElement("div");fg.style.cssText="display:flex;gap:10px;width:200px";
+const fgc1=document.createElement("div");fgc1.style.cssText="width:30px;height:10px";
+const fgc2=document.createElement("div");fgc2.style.cssText="width:30px;height:10px";
+fg.appendChild(fgc1);fg.appendChild(fgc2);document.body.appendChild(fg);
+L("flex-gap-c2x",Math.round(fgc2.getBoundingClientRect().x-fg.getBoundingClientRect().x));
+fg.remove();
+document.getElementById("out").textContent=out.join("\n");
+</script></body></html>
