@@ -3566,7 +3566,12 @@ public class BlockLayoutAlgorithm : LayoutAlgorithm
     {
         var s = child.ComputedStyle;
         if (s == null) return false;
-        if (s.Display is DisplayType.InlineBlock or DisplayType.InlineFlex or DisplayType.InlineGrid or DisplayType.InlineTable)
+        if (s.Display is DisplayType.InlineBlock or DisplayType.InlineFlex or DisplayType.InlineGrid or DisplayType.InlineTable
+            // A ruby box is inline-level (CSS Ruby 1 §3) and sits on the line as an atomic
+            // box with shrink-to-fit width (measured: a div[display:ruby] is 64x17, the sum
+            // of its inline children, not a full-width block), so it routes to the inline
+            // path like the other atomic inlines.
+            or DisplayType.Ruby or DisplayType.RubyText)
             return true;
         if (s.Display == DisplayType.Inline)
             return s.Position is not (PositionType.Absolute or PositionType.Fixed);

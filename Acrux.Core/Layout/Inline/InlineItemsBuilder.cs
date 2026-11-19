@@ -146,7 +146,11 @@ public class InlineItemsBuilder
 
     private static bool IsAtomicInlineElement(Element el, ComputedStyle style)
     {
-        if (style.Display is DisplayType.InlineBlock or DisplayType.InlineFlex or DisplayType.InlineGrid or DisplayType.InlineTable)
+        if (style.Display is DisplayType.InlineBlock or DisplayType.InlineFlex or DisplayType.InlineGrid or DisplayType.InlineTable
+            // A ruby box is an atomic inline on the line (CSS Ruby 1 §3): it takes its own
+            // shrink-to-fit box from its inline children (measured: div[display:ruby] is
+            // 64x17, the sum of its children), so it must not recurse as a normal inline.
+            or DisplayType.Ruby or DisplayType.RubyText)
             return true;
         return el.TagName is "IMG" or "CANVAS" or "INPUT" or "SELECT" or "TEXTAREA" or "IFRAME" or "EMBED" or "OBJECT" or "VIDEO" or "AUDIO";
     }

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><style>
+body { margin: 0; }
+.block-rb { display: ruby; background: #9fc; }
+</style></head><body>
+<div class="block-rb"><span>base</span><span>annot</span></div>
+<script>
+const r = document.querySelector('.block-rb');
+const cs = getComputedStyle(r);
+const rect = r.getBoundingClientRect();
+document.title = "display=" + cs.display + " rect=" + rect.x + "," + rect.y + "," + rect.width + "," + rect.height;
+</script>
+</body></html>
