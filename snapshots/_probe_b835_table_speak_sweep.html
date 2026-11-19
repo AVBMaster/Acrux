@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><style>
+body { margin: 0; }
+</style></head><body>
+<div id="a" style="column-rule: 2px solid red"></div>
+<div id="b" style="outline-offset: 3px"></div>
+<div id="c" style="text-indent: 10px"></div>
+<div id="d" style="empty-cells: hide"></div>
+<div id="e" style="caption-side: bottom"></div>
+<div id="f" style="table-layout: fixed"></div>
+<div id="g" style="border-collapse: collapse"></div>
+<div id="h" style="border-spacing: 4px 7px"></div>
+<div id="i" style="speak: none"></div>
+<div id="j" style="accent-color: red"></div>
+<pre id="out"></pre>
+<script>
+const ids = ['a','b','c','d','e','f','g','h','i','j'];
+const props = ['columnRule','outlineOffset','textIndent','emptyCells','captionSide','tableLayout','borderCollapse','borderSpacing','speak','accentColor'];
+const lines = ids.map((id, k) => id + '|' + props[k] + '=' + getComputedStyle(document.getElementById(id))[props[k]]);
+document.getElementById('out').textContent = lines.join('\n');
+</script>
+</body></html>
