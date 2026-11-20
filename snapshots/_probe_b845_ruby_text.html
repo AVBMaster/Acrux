@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+</style></head><body>
+<div id=a style="text-transform: capitalize">hello world</div>
+<div id=b style="font-variant-caps: small-caps">Hello</div>
+<div id=c style="font-variant-position: super">x</div>
+<div id=d style="font-kerning: none">y</div>
+<div id=e style="font-synthesis: none">z</div>
+<div id=f style="font-size-adjust: 0.5">q</div>
+<div id=g style="font-optical-sizing: none">w</div>
+<div id=h style="text-emphasis: dot red">e</div>
+<div id=i style="text-underline-position: under left">r</div>
+<div id=j style="line-break: strict">t</div>
+<pre id=out></pre>
+<script>
+const ids=['a','b','c','d','e','f','g','h','i','j'];
+const props=['textTransform','fontVariantCaps','fontVariantPosition','fontKerning','fontSynthesis','fontSizeAdjust','fontOpticalSizing','textEmphasisStyle','textUnderlinePosition','lineBreak'];
+document.getElementById('out').textContent=ids.map((id,k)=>{try{return id+'|'+props[k]+'='+getComputedStyle(document.getElementById(id))[props[k]]}catch(e){return id+'|ERR '+e}}).join('\n');
+</script></body></html>
