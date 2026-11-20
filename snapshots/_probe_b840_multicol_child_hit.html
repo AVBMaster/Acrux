@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html><head><style>
+body { margin: 0; }
+.mc { columns: 2; column-gap: 10px; width: 210px; background: #eee; }
+.mc > .child { background: #7cf; }
+</style></head><body>
+<div class="mc" id="mc">
+  <div class="child" id="c1">AAAA</div>
+  <div class="child" id="c2">BBBB</div>
+</div>
+<pre id="out"></pre>
+<script>
+function probe(id) {
+  const el = document.getElementById(id);
+  const r = el.getBoundingClientRect();
+  // Sample the element's own background at a point inside it, avoiding text.
+  const cx = Math.round(r.x + 2), cy = Math.round(r.y + 2);
+  const hit = document.elementFromPoint(cx, cy);
+  return id + '|rect=' + Math.round(r.x) + ',' + Math.round(r.y) + ',' + Math.round(r.width) + ',' + Math.round(r.height) +
+    '|hitAt=' + (hit ? hit.id || hit.className : 'null');
+}
+document.getElementById('out').textContent = [
+  probe('mc'), probe('c1'), probe('c2')
+].join('\n');
+</script>
+</body></html>
