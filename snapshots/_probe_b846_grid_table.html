@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+div{width:80px;height:30px;background:#eee}
+</style></head><body>
+<div id=a style="grid-column-gap: 10px"></div>
+<div id=b style="grid-row-gap: 8px"></div>
+<div id=c style="grid-auto-flow: column"></div>
+<div id=d style="grid-auto-rows: 20px"></div>
+<div id=e style="justify-items: center"></div>
+<div id=f style="align-items: end"></div>
+<div id=g style="justify-content: space-between"></div>
+<div id=h style="align-content: center"></div>
+<div id=i style="place-items: center start"></div>
+<div id=j style="row-gap: 6px"></div>
+<pre id=out></pre>
+<script>
+const ids=['a','b','c','d','e','f','g','h','i','j'];
+const props=['columnGap','rowGap','gridAutoFlow','gridAutoRows','justifyItems','alignItems','justifyContent','alignContent','placeItems','rowGap'];
+document.getElementById('out').textContent=ids.map((id,k)=>{try{return id+'|'+props[k]+'='+getComputedStyle(document.getElementById(id))[props[k]]}catch(e){return id+'|ERR '+e}}).join('\n');
+</script></body></html>
