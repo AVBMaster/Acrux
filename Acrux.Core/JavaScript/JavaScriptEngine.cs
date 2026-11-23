@@ -305,6 +305,22 @@ public class JavaScriptEngine : IDisposable
         _adapter.SetGlobal("sessionStorage", StorageArea("sessionStorage"));
         _adapter.SetGlobal("console", new ConsoleHost { DevToolsConsole = new JsDevToolsConsole() });
 
+        // The wrappers this reinstall just made (navigator, screen, history, performance, the
+        // storage areas) sit on Object.prototype — the setup script's accessor getters and the
+        // bomSelf-guarded methods live on each interface's level and registration, which the setup
+        // script gives only to the wrappers it made. Without the level a sub-interface (wakeLock,
+        // geolocation, permissions, …) answers undefined and the host methods (getBattery,
+        // sendBeacon, on* on screen/history) refuse; without the registration those guarded reads
+        // throw Illegal invocation. Put both back on every reinstated wrapper (HTML §7.3,
+        // Web IDL §4.4.3). Idempotent, and a no-op when the bootstrap hook is absent.
+        _adapter.Execute("try {(function(){var hook=window.__acruxBomRegister;"
+            + "if(!hook)return;var levels=window.__domProto||{};"
+            + "var pairs=[['navigator','Navigator'],['screen','Screen'],"
+            + "['history','History'],['performance','Performance']];"
+            + "for(var i=0;i<pairs.length;i++){var g=window[pairs[i][0]],lv=levels[pairs[i][1]];"
+            + "if(!g||!lv)continue;try{Object.setPrototypeOf(g,lv);}catch(e){}"
+            + "try{hook(g,pairs[i][1]);}catch(e){}}})();}catch(e){}");
+
         // A restored realm already carries the bootstrap's definitions — the snapshot put every
         // global back and the repair undid the page's prototype writes. Only a realm that was not
         // restored needs the probe: it answers 1 while the definitions are untouched, and a page
@@ -9611,6 +9627,26 @@ public class JavaScriptEngine : IDisposable
             // (HTML §7.3, Fullscreen §5, CSSOM View §9, URL §2.5).
             (function () {
                 var protoMap = window.__domProto || {};
+                // The Navigator interface level: every accessor('Navigator', …) below installs its
+                // getter on it and the host wrapper is stamped with it, so the level has to exist
+                // before the first of those runs. Without it each accessor early-returns and the
+                // navigator answers its sub-interfaces (wakeLock, geolocation, permissions, …) as
+                // undefined — the wrapper then sits on Object.prototype, never on the interface
+                // (HTML §7.3, Web IDL §4.4.3).
+                if (!protoMap['Navigator']) {
+                    var navBase = protoMap['EventTarget'] || Object.prototype;
+                    var navProto = Object.create(navBase);
+                    protoMap['Navigator'] = navProto;
+                    var NavCtor = function () {
+                        throw new TypeError('Failed to construct Navigator: Illegal constructor');
+                    };
+                    NavCtor.prototype = navProto;
+                    Object.defineProperty(navProto, 'constructor',
+                        { value: NavCtor, writable: true, configurable: true });
+                    Object.defineProperty(navProto, Symbol.toStringTag,
+                        { value: 'Navigator', configurable: true });
+                    window.Navigator = NavCtor;
+                }
                 // A method of an interface sits on the prototype and is enumerable there, the way the
                 // reads are (Web IDL §4.4.3): a page that lists the interface reads its methods too.
                 function interfaceMethod(proto, name, body) {
@@ -10642,6 +10678,11 @@ public class JavaScriptEngine : IDisposable
                     if (object) { try { BOM_HOSTS.set(object, iface); } catch (e) { } }
                     return object;
                 }
+                // A CLR global the engine reinstalls after this script runs (navigator, on a
+                // navigation) gets a fresh wrapper that was never registered here, so the bomSelf-
+                // guarded methods the level carries would refuse it. Expose the registration so
+                // ReapplyGlobals can put the new wrapper in the same table.
+                window.__acruxBomRegister = bomRegister;
                 function bomSelf(receiver, iface) {
                     if (!receiver || BOM_HOSTS.get(receiver) !== iface) {
                         throw new TypeError('Illegal invocation');
