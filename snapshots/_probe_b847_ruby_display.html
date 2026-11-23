@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+</style></head><body>
+<div id=a style="display: ruby">ruby</div>
+<div id=b style="display: ruby-text">rt</div>
+<div id=c style="display: flow-root">fr</div>
+<div id=d style="display: contents">ct</div>
+<div id=e style="display: inline-block">ib</div>
+<div id=f style="display: inline-flex">if</div>
+<div id=g style="display: inline-grid">ig</div>
+<div id=h style="display: list-item">li</div>
+<div id=i style="display: table">tb</div>
+<div id=j style="display: table-cell">tc</div>
+<pre id=out></pre>
+<script>
+const ids=['a','b','c','d','e','f','g','h','i','j'];
+const props=['display','display','display','display','display','display','display','display','display','display'];
+document.getElementById('out').textContent=ids.map((id,k)=>{try{return id+'|display='+getComputedStyle(document.getElementById(id)).display}catch(e){return id+'|ERR '+e}}).join('\n');
+</script></body></html>
