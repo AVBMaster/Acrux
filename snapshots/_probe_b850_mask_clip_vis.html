@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+div{width:80px;height:30px;background:#eee}
+</style></head><body>
+<div id=a style="visibility: hidden"></div>
+<div id=b style="visibility: collapse"></div>
+<div id=c style="background-clip: padding-box"></div>
+<div id=d style="background-origin: content-box"></div>
+<div id=e style="background-attachment: fixed"></div>
+<div id=f style="border-collapse: collapse"></div>
+<div id=g style="border-spacing: 4px 6px"></div>
+<div id=h style="empty-cells: hide"></div>
+<div id=i style="table-layout: fixed"></div>
+<div id=j style="caption-side: bottom"></div>
+<div id=k style="vertical-align: middle"></div>
+<div id=l style="white-space: nowrap"></div>
+<pre id=out></pre>
+<script>
+const ids=['a','b','c','d','e','f','g','h','i','j','k','l'];
+const props=['visibility','visibility','backgroundClip','backgroundOrigin','backgroundAttachment','borderCollapse','borderSpacing','emptyCells','tableLayout','captionSide','verticalAlign','whiteSpace'];
+document.getElementById('out').textContent=ids.map((id,k)=>{try{return id+'|'+props[k]+'='+getComputedStyle(document.getElementById(id))[props[k]]}catch(e){return id+'|ERR '+e}}).join('\n');
+</script></body></html>
