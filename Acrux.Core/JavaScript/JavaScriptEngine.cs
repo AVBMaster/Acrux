@@ -8940,16 +8940,23 @@ public class JavaScriptEngine : IDisposable
                         if (key === 'length') return typeof host.length === 'number' ? host.length : 0;
                         return members[key];
                     }
+                    // A supported property name is a string; an array index is never one of the items.
+                    var IS_INDEX_KEY = /^\d+$/;
                     var named = new Proxy(target, {
                         get: function (unused, key) {
                             if (key === Symbol.toStringTag) return 'Storage';
                             if (typeof key !== 'string') return host[key];
                             if (STORAGE_MEMBERS[key] === 1) return readMember(key);
                             var value = host.getItem(key);
-                            // Web Storage §5.2: a name that is not an item reads as the null the host's
-                            // 'getItem' answers, not as a missing property (measured: 'localStorage.a'
-                            // after a delete is null, the same as 'localStorage.key(9)' past the end).
-                            return value === undefined ? null : value;
+                            // Web Storage §5.2: a string name that is not an item reads as the null the
+                            // host's 'getItem' answers (measured: 'localStorage.a' after a delete is
+                            // null, the same as 'localStorage.key(9)' past the end). A supported
+                            // property name is a string — the items are strings — so an array index is
+                            // not a stored name and reads as a plain missing property, undefined, not
+                            // the null getItem would answer for the string '0'.
+                            if (IS_INDEX_KEY.test(key)) return undefined;
+                            if (value === undefined) return null;
+                            return value;
                         },
                         set: function (unused, key, value) {
                             if (typeof key !== 'string') { target[key] = value; return true; }
