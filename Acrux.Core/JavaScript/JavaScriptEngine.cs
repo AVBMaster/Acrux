@@ -22200,25 +22200,9 @@ public class NavigatorHost : IDomPrototypeHost
     public bool onLine => true;
     public bool javaEnabled() => false;
 
-    /// <summary>Service Workers §3: the container the navigator hands out. The engine has no
-    /// service worker, so register answers a rejected promise and controller is null — but the
-    /// container is reachable so a page feature-testing with typeof succeeds.</summary>
-    public NavigatorServiceWorkerContainer serviceWorker => new();
-
     /// <summary>Gamepad §5: no gamepad is connected, so the interface answers four nulls — the
     /// slot count matches what the reference returns for a page with no connected gamepads.</summary>
     public object?[] getGamepads() => new object?[] { null, null, null, null };
-
-    /// <summary>MediaDevices §2: the engine has no capture device wired in. The methods (enumerate,
-    /// getUserMedia) are JS-side; the property is a real CLR getter so it is reachable on the wrapper.</summary>
-    public object? mediaDevices => MediaDevicesInstance ??= new NavigatorMediaDevices();
-    internal static NavigatorMediaDevices? MediaDevicesInstance;
-
-    /// <summary>Clipboard §4: the clipboard the navigator hands out. The engine has no system
-    /// clipboard, so readText answers empty and writeText is a no-op — but the object is reachable
-    /// so a page feature-testing with typeof succeeds.</summary>
-    public Acrux.Core.Dom.Html.Clipboard clipboard => ClipboardInstance ??= new Acrux.Core.Dom.Html.Clipboard();
-    internal static Acrux.Core.Dom.Html.Clipboard? ClipboardInstance;
 
     /// <summary>Beacon (Beacon §2): a fire-and-forget POST the page never waits on. The body — a
     /// string, or the text of a Blob/File — is queued as an async request and the call answers
