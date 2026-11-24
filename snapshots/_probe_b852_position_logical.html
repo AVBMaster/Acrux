@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+div{width:80px;height:30px;background:#eee;position:relative}
+</style></head><body>
+<div id=a style="top: 10px; left: 20px"></div>
+<div id=b style="right: 5px; bottom: 15px"></div>
+<div id=c style="inset: 3px 4px 5px 6px"></div>
+<div id=d style="inset-block-start: 8px"></div>
+<div id=e style="inset-inline-end: 9px"></div>
+<div id=f style="z-index: 3"></div>
+<div id=g style="float: right"></div>
+<div id=h style="clear: both"></div>
+<div id=i style="box-sizing: border-box"></div>
+<div id=j style="min-width: 40px"></div>
+<div id=k style="max-height: 25px"></div>
+<div id=l style="overflow: hidden"></div>
+<pre id=out></pre>
+<script>
+const g=(id,p)=>{try{return getComputedStyle(document.getElementById(id))[p]}catch(e){return 'ERR'}};
+document.getElementById('out').textContent=[
+ 'a|top='+g('a','top')+' left='+g('a','left'),
+ 'b|right='+g('b','right')+' bottom='+g('b','bottom'),
+ 'c|inset='+g('c','top')+' '+g('c','right')+' '+g('c','bottom')+' '+g('c','left'),
+ 'd|insetBlockStart='+g('d','insetBlockStart'),
+ 'e|insetInlineEnd='+g('e','insetInlineEnd'),
+ 'f|zIndex='+g('f','zIndex'),
+ 'g|float='+g('g','float'),
+ 'h|clear='+g('h','clear'),
+ 'i|boxSizing='+g('i','boxSizing'),
+ 'j|minWidth='+g('j','minWidth'),
+ 'k|maxHeight='+g('k','maxHeight'),
+ 'l|overflow='+g('l','overflow')
+].join('\n');
+</script></body></html>
