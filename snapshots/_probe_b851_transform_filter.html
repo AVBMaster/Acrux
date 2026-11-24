@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+div{width:80px;height:30px;background:#eee}
+</style></head><body>
+<div id=a style="transform: rotate(45deg)"></div>
+<div id=b style="transform: translate(10px, 20px)"></div>
+<div id=c style="transform: scale(2, 3)"></div>
+<div id=d style="transform: skewX(30deg)"></div>
+<div id=e style="filter: brightness(0.5)"></div>
+<div id=f style="filter: grayscale(100%)"></div>
+<div id=g style="filter: sepia(50%)"></div>
+<div id=h style="filter: invert(1)"></div>
+<div id=i style="filter: saturate(2)"></div>
+<div id=j style="filter: hue-rotate(90deg)"></div>
+<div id=k style="filter: contrast(2)"></div>
+<div id=l style="filter: drop-shadow(2px 3px red)"></div>
+<pre id=out></pre>
+<script>
+const ids=['a','b','c','d','e','f','g','h','i','j','k','l'];
+const props=['transform','transform','transform','transform','filter','filter','filter','filter','filter','filter','filter','filter'];
+document.getElementById('out').textContent=ids.map((id,k)=>{try{return id+'|'+props[k]+'='+getComputedStyle(document.getElementById(id))[props[k]]}catch(e){return id+'|ERR '+e}}).join('\n');
+</script></body></html>
