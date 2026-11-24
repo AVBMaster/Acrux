@@ -320,6 +320,11 @@ public class JavaScriptEngine : IDisposable
             + "for(var i=0;i<pairs.length;i++){var g=window[pairs[i][0]],lv=levels[pairs[i][1]];"
             + "if(!g||!lv)continue;try{Object.setPrototypeOf(g,lv);}catch(e){}"
             + "try{hook(g,pairs[i][1]);}catch(e){}}})();}catch(e){}");
+        // The 'CSS' wrapper this reinstall just made is a fresh host object, so the unit factories
+        // the setup script added to the old one (px, percent, number, …) are gone. Put them back
+        // (CSS Typed OM §2.3, §5.1); the hook is a no-op when the bootstrap has not run yet.
+        _adapter.Execute("try { if (typeof window.__acruxInstallCssFactories === 'function') "
+            + "window.__acruxInstallCssFactories(); } catch (e) { }");
 
         // A restored realm already carries the bootstrap's definitions — the snapshot put every
         // global back and the repair undid the page's prototype writes. Only a realm that was not
@@ -19739,30 +19744,37 @@ public class JavaScriptEngine : IDisposable
                         vw: 'vw', vmin: 'vmin', vmax: 'vmax', cm: 'cm', mm: 'mm', in: 'in',
                         pt: 'pt', pc: 'pc', ex: 'ex', ch: 'ch', s: 's', ms: 'ms', deg: 'deg',
                         rad: 'rad', turn: 'turn', dpi: 'dpi', dpcm: 'dpcm', dppx: 'dppx' };
-                    Object.keys(units).forEach(function (name) {
+                    // ReapplyGlobals reinstalls 'CSS' with a fresh host wrapper after this script runs,
+                    // which would drop every factory the setup script added here. Expose the install so
+                    // that reinstall can put the unit factories and 'number' back on the new wrapper
+                    // (CSS Typed OM §2.3, §5.1). Each install is idempotent: a name already present is
+                    // left alone.
+                    window.__acruxInstallCssFactories = function () {
                         if (typeof window.CSS !== 'object' || window.CSS === null) return;
-                        if (typeof window.CSS[name] === 'function') return;
-                        var made = function (value) {
-                            return new CSSUnitValue(Number(value), units[name]);
-                        };
-                        try {
-                            Object.defineProperty(made, 'name', { value: name, configurable: true });
-                            Object.defineProperty(window.CSS, name, { value: made, writable: true,
-                                enumerable: true, configurable: true });
-                        } catch (e) { }
-                    });
-                    if (typeof window.CSS === 'object' && window.CSS !== null
-                        && typeof window.CSS.number !== 'function') {
-                        var number = function number(value) {
-                            return new CSSUnitValue(Number(value), 'number');
-                        };
-                        try {
-                            Object.defineProperty(number, 'name', { value: 'number',
-                                configurable: true });
-                            Object.defineProperty(window.CSS, 'number', { value: number,
-                                writable: true, enumerable: true, configurable: true });
-                        } catch (e) { }
-                    }
+                        Object.keys(units).forEach(function (name) {
+                            if (typeof window.CSS[name] === 'function') return;
+                            var made = function (value) {
+                                return new CSSUnitValue(Number(value), units[name]);
+                            };
+                            try {
+                                Object.defineProperty(made, 'name', { value: name, configurable: true });
+                                Object.defineProperty(window.CSS, name, { value: made, writable: true,
+                                    enumerable: true, configurable: true });
+                            } catch (e) { }
+                        });
+                        if (typeof window.CSS.number !== 'function') {
+                            var number = function number(value) {
+                                return new CSSUnitValue(Number(value), 'number');
+                            };
+                            try {
+                                Object.defineProperty(number, 'name', { value: 'number',
+                                    configurable: true });
+                                Object.defineProperty(window.CSS, 'number', { value: number,
+                                    writable: true, enumerable: true, configurable: true });
+                            } catch (e) { }
+                        }
+                    };
+                    window.__acruxInstallCssFactories();
                 })();
 
                 // The three reads a page calls on the interface itself, where the specification
