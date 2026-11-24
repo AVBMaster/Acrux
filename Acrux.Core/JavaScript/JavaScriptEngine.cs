@@ -8946,9 +8946,10 @@ public class JavaScriptEngine : IDisposable
                             if (typeof key !== 'string') return host[key];
                             if (STORAGE_MEMBERS[key] === 1) return readMember(key);
                             var value = host.getItem(key);
-                            // A name that is not an item reads as the missing property, not as the null
-                            // the host's 'getItem' answers (measured: 'localStorage.a' after a delete).
-                            return value === null || value === undefined ? undefined : value;
+                            // Web Storage §5.2: a name that is not an item reads as the null the host's
+                            // 'getItem' answers, not as a missing property (measured: 'localStorage.a'
+                            // after a delete is null, the same as 'localStorage.key(9)' past the end).
+                            return value === undefined ? null : value;
                         },
                         set: function (unused, key, value) {
                             if (typeof key !== 'string') { target[key] = value; return true; }
