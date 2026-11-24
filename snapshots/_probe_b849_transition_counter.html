@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+div{width:80px;height:30px;background:#eee}
+ol{counter-reset: item}
+li{list-style:none}
+</style></head><body>
+<div id=a style="transition-property: color"></div>
+<div id=b style="transition-duration: 1s"></div>
+<div id=c style="transition-delay: 0.5s"></div>
+<div id=d style="cursor: pointer"></div>
+<div id=e style="resize: both"></div>
+<div id=f style="object-position: center center"></div>
+<div id=g style="image-rendering: pixelated"></div>
+<div id=h style="quotes: '«' '»'"></div>
+<div id=i style="content: 'text'"></div>
+<div id=j style="will-change: transform"></div>
+<div id=k style="filter: blur(2px)"></div>
+<div id=l style="clip-path: circle(50%)"></div>
+<div id=m style="counter-increment: item"></div>
+<div id=n style="opacity: 0.5"></div>
+<pre id=out></pre>
+<script>
+const ids=['a','b','c','d','e','f','g','h','i','j','k','l','m','n'];
+const props=['transitionProperty','transitionDuration','transitionDelay','cursor','resize','objectPosition','imageRendering','quotes','content','willChange','filter','clipPath','counterIncrement','opacity'];
+document.getElementById('out').textContent=ids.map((id,k)=>{try{return id+'|'+props[k]+'='+getComputedStyle(document.getElementById(id))[props[k]]}catch(e){return id+'|ERR '+e}}).join('\n');
+</script></body></html>
