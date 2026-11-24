@@ -325,6 +325,11 @@ public class JavaScriptEngine : IDisposable
         // (CSS Typed OM §2.3, §5.1); the hook is a no-op when the bootstrap has not run yet.
         _adapter.Execute("try { if (typeof window.__acruxInstallCssFactories === 'function') "
             + "window.__acruxInstallCssFactories(); } catch (e) { }");
+        // Each storage area this reinstall just handed out is a bare host wrapper; the setup script
+        // dresses its areas in a proxy that answers named access and 'Storage.prototype'. Dress the
+        // fresh ones the same way (Web Storage §5.2); a no-op when the bootstrap has not run yet.
+        _adapter.Execute("try { if (typeof window.__acruxDressStorage === 'function') "
+            + "window.__acruxDressStorage(); } catch (e) { }");
 
         // A restored realm already carries the bootstrap's definitions — the snapshot put every
         // global back and the repair undid the page's prototype writes. Only a realm that was not
@@ -8990,8 +8995,14 @@ public class JavaScriptEngine : IDisposable
                 // The areas were handed out as the host objects, so they are dressed here rather than
                 // where they were set; the setup script runs once per document, and each document gets
                 // one proxy per area that answers the same host every time it is read.
-                if (window.localStorage) window.localStorage = storageNamed(window.localStorage);
-                if (window.sessionStorage) window.sessionStorage = storageNamed(window.sessionStorage);
+                // ReapplyGlobals reinstalls each area with a fresh host wrapper after this script runs,
+                // dropping the proxy that answers named access and 'Storage.prototype'. Expose the
+                // dressing so that reinstall can wrap its new areas the same way (Web Storage §5.2).
+                window.__acruxDressStorage = function () {
+                    if (window.localStorage) window.localStorage = storageNamed(window.localStorage);
+                    if (window.sessionStorage) window.sessionStorage = storageNamed(window.sessionStorage);
+                };
+                window.__acruxDressStorage();
             })();
 
             // ── The collections, the media list and the legacy all-list (§2.8, MQ §3.1, HTML §4.10) ──
