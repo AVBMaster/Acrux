@@ -325,6 +325,10 @@ public class JavaScriptEngine : IDisposable
         // (CSS Typed OM §2.3, §5.1); the hook is a no-op when the bootstrap has not run yet.
         _adapter.Execute("try { if (typeof window.__acruxInstallCssFactories === 'function') "
             + "window.__acruxInstallCssFactories(); } catch (e) { }");
+        // The highlight registry the setup script hung off the old CSS wrapper is gone with it. Put
+        // it back (CSS Highlight 1 §3.1); a no-op when the bootstrap has not run yet.
+        _adapter.Execute("try { if (typeof window.__acruxInstallHighlights === 'function') "
+            + "window.__acruxInstallHighlights(); } catch (e) { }");
         // Each storage area this reinstall just handed out is a bare host wrapper; the setup script
         // dresses its areas in a proxy that answers named access and 'Storage.prototype'. Dress the
         // fresh ones the same way (Web Storage §5.2); a no-op when the bootstrap has not run yet.
@@ -8426,12 +8430,14 @@ public class JavaScriptEngine : IDisposable
                 FontFaceSet.prototype = Object.create(eventTargetProto);
                 Object.defineProperty(FontFaceSet.prototype, Symbol.toStringTag,
                     { value: 'FontFaceSet', configurable: true });
-                window.FontFaceSet = FontFaceSet;
+                // The reference does not expose FontFaceSet as a window global (measured:
+                // 'typeof window.FontFaceSet' is 'undefined'); the set is reached only through
+                // document.fonts.
                 // The 'constructor' is the EventTarget the set inherits from — the reference answers
                 // 'EventTarget' for 'document.fonts.constructor.name' while the tag the same object
                 // prints is 'FontFaceSet'.
                 Object.defineProperty(FontFaceSet.prototype, 'constructor', {
-                    value: Object.getPrototypeOf(Object.getPrototypeOf(FontFaceSet.prototype)).constructor,
+                    value: eventTargetProto.constructor,
                     writable: true, configurable: true
                 });
                 Object.defineProperty(FontFaceSet.prototype, 'status', {
@@ -8711,13 +8717,18 @@ public class JavaScriptEngine : IDisposable
                     { value: 'HighlightRegistry', configurable: true });
                 window.HighlightRegistry = HighlightRegistry;
                 var highlightRegistry = Object.create(HighlightRegistry.prototype);
-                if (window.CSS) {
+                // ReapplyGlobals reinstalls 'CSS' with a fresh host wrapper, dropping the registry the
+                // setup script hung off the old one. Expose the install so that reinstall can put it
+                // back (CSS Highlight 1 §3.1).
+                window.__acruxInstallHighlights = function () {
+                    if (!window.CSS) return;
                     try {
                         Object.defineProperty(window.CSS, 'highlights', {
                             value: highlightRegistry, writable: false, enumerable: true, configurable: true
                         });
                     } catch (e) { window.CSS.highlights = highlightRegistry; }
-                }
+                };
+                window.__acruxInstallHighlights();
 
                 // ── The payload a drag carries (HTML §5.3.4, Clipboard §3) ──────────
                 function DataTransferItem(type, read) {
@@ -19896,10 +19907,10 @@ public class JavaScriptEngine : IDisposable
                 // first, and the chain is the one the specification writes.
                 if (document.fonts && levels.FontFaceSet) {
                     try { Object.setPrototypeOf(document.fonts, levels.FontFaceSet); } catch (e) { }
-                    // The FontFaceSet constructor is exposed to the page so it can be used with
-                    // instanceof and new. The constructor is set to the FontFaceSet function that
-                    // was defined earlier, not the level's constructor.
-                    window.FontFaceSet = FontFaceSet;
+                    // The reference does not expose FontFaceSet as a window global (measured:
+                    // 'typeof window.FontFaceSet' is 'undefined'); the set is reached only through
+                    // document.fonts, and its 'constructor.name' answers 'EventTarget' (the level
+                    // inherits from the EventTarget level).
                 }
                 if (window.indexedDB === undefined) {
                     Object.defineProperty(window, 'indexedDB', {
