@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+#c{position:relative;width:200px;height:100px;background:#eee}
+#a{position:absolute;width:50px;height:30px}
+</style></head><body>
+<div id=c><div id=a></div></div>
+<pre id=out></pre><script>
+const a=document.getElementById('a');
+const probe=(css)=>{a.style.cssText=css;const c=getComputedStyle(a);
+ return css+' || top='+JSON.stringify(c.top)+' right='+JSON.stringify(c.right)+' bottom='+JSON.stringify(c.bottom)+' left='+JSON.stringify(c.left);};
+document.getElementById('out').textContent=[
+ probe('position:absolute;top:5px;right:6px;bottom:7px;left:8px'),
+ probe('position:absolute;top:5px;left:8px'),
+ probe('position:absolute;right:6px;bottom:7px'),
+].join('\n');
+</script></body></html>

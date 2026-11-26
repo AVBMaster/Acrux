@@ -1468,16 +1468,46 @@ public class ComputedStyleHost
     {
         if (_style == null) return null;
         if (_style.Position == Acrux.Core.Dom.PositionType.Static) return null;
-        // A side the page left 'auto' still answers the USED offset from the laid-out geometry
-        // (CSS 2.1 §10.3.7, measured): an absolute box that wrote only 'left: 30px' answers
-        // 'right' as the containing block's content edge past the box, and a relative box answers
-        // the negation of the offset it applied. Written lengths/percentages keep the pricing
-        // below ('%' priced against the containing block), which is the box's used offset anyway.
+        // A side the page WROTE answers the written length resolved against the containing block,
+        // which is the value the reference engine prints for it (measured: an absolute box that
+        // wrote all four insets '5px 6px 7px 8px' answers 5/6/7/8 — the written side, not the
+        // laid-out edge distance the geometry happens to give for the side the box is not
+        // anchored by). Only a side left 'auto', or a percentage (which the geometry prices to
+        // the same used offset), falls through to the used offset below.
+        var written = name switch
+        {
+            "top" or "inset-block-start" => _style.Top,
+            "bottom" or "inset-block-end" => _style.Bottom,
+            "left" => _style.Left,
+            "right" => _style.Right,
+            "inset-inline-start" => string.Equals(_style.Direction, "rtl", StringComparison.OrdinalIgnoreCase) ? _style.Right : _style.Left,
+            "inset-inline-end" => string.Equals(_style.Direction, "rtl", StringComparison.OrdinalIgnoreCase) ? _style.Left : _style.Right,
+            _ => null,
+        };
         if (text.IndexOf('%') < 0)
         {
-            var used = PositionedInsetUsed(name, box);
-            if (used != null) return used;
+            // A side the page wrote as a definite length answers that written value; a side left
+            // 'auto' carries an AutoLength here (the applier stores 'auto' as an AutoLength, not
+            // null), which must fall through to the geometry below (measured: an absolute box
+            // with 'right:6px' and no left answers left as the free space, not 'auto').
+            if (written is not null and not Acrux.Core.Dom.AutoLength)
+            {
+                float writeBase = vertical
+                    ? box.ContainingBlock?.ContentBox.Height ?? box.Parent?.ContentBox.Height
+                      ?? _style.ComputedViewportHeight
+                    : box.ContainingBlock?.ContentBox.Width ?? box.Parent?.ContentBox.Width
+                      ?? _style.ComputedViewportWidth;
+                if (writeBase > 0)
+                    return _style.ComputedLengthCss(written, percentageBase: writeBase);
+            }
         }
+        // A side the page left 'auto' answers the USED offset from the laid-out geometry
+        // (CSS 2.1 §10.3.7, measured): an absolute box that wrote only 'left: 30px' answers
+        // 'right' as the containing block's content edge past the box, and a relative box
+        // answers the negation of the offset it applied. A written percentage also reports the
+        // geometry-derived used offset, which is the box's used inset anyway.
+        var used = PositionedInsetUsed(name, box);
+        if (used != null) return used;
         float baseSize = vertical
             ? box.ContainingBlock?.ContentBox.Height ?? box.Parent?.ContentBox.Height
               ?? _style.ComputedViewportHeight
