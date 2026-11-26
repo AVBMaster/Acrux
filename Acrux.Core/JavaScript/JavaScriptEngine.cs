@@ -216,8 +216,6 @@ public class JavaScriptEngine : IDisposable
 
     public void LoadDocument(DomDocument document)
     {
-        bool firstDocument = !_hasLoadedDocument;
-        _hasLoadedDocument = true;
         _currentDocument = document;
         _documentHost = new DocumentHost(document);
         _documentHost.Engine = this;
@@ -251,9 +249,7 @@ public class JavaScriptEngine : IDisposable
                 Acrux.Core.PerfTrace.TraceMs("js.TryRestoreRealm", realmPerfT);
             }
             _integrationService?.LoadDocument(document, realmRestored: _realmRestored);
-            // SetupGlobals already installed the first document's global surface.
-            if (!firstDocument || JsEngineBridge.IsRemote(_adapter))
-                ReapplyGlobals();
+            ReapplyGlobals();
             if (!JsEngineBridge.IsRemote(_adapter))
                 _adapter.SetGlobal("document", _documentHost);
         }
@@ -265,7 +261,6 @@ public class JavaScriptEngine : IDisposable
     private StorageHost? _sessionStorageHost;
     private CookieStore? _cookieStore;
     private bool _realmRestored;
-    private bool _hasLoadedDocument;
 
     /// <summary>HTML §8.4 with RFC 6265 §5.3: the cookie store belongs to the user agent and not to one
     /// document, so the engine keeps the one store and hands it to every page it runs — a cookie a page
@@ -5480,19 +5475,6 @@ public class JavaScriptEngine : IDisposable
                         journal.push({ generation: journalGeneration, seq: ++journalSequence, change: change });
                     }
                     pruneJournal();
-                    scheduleDelivery();
-                }
-
-                // DOM §4.5.6.1: the callback runs as a microtask once the current operation finishes,
-                // not synchronously inside the mutation. Schedule one delivery per turn.
-                var deliveryScheduled = false;
-                function scheduleDelivery() {
-                    if (deliveryScheduled) return;
-                    deliveryScheduled = true;
-                    window.queueMicrotask(function () {
-                        deliveryScheduled = false;
-                        deliver(null);
-                    });
                 }
 
                 // A registration only hears about mutations made after it was put in place, and an entry
