@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><body>
+<div id=d tabindex=0>text</div>
+<input id=i>
+<pre id=out></pre><script>
+const c=getComputedStyle(document.getElementById('d'));
+const i=getComputedStyle(document.getElementById('i'));
+document.getElementById('out').textContent=[
+ 'caret-color='+JSON.stringify(c.getPropertyValue('caret-color')),
+ 'accent-color='+JSON.stringify(c.getPropertyValue('accent-color')),
+ 'forced-color-adjust='+JSON.stringify(c.getPropertyValue('forced-color-adjust')),
+ 'print-color-adjust='+JSON.stringify(c.getPropertyValue('print-color-adjust')),
+ 'color-scheme='+JSON.stringify(c.getPropertyValue('color-scheme')),
+ 'interactivity='+JSON.stringify(c.getPropertyValue('interactivity')),
+ 'caret-animation='+JSON.stringify(c.getPropertyValue('caret-animation')),
+ 'scroll-initial-target='+JSON.stringify(c.getPropertyValue('scroll-initial-target')),
+ 'anim-composition='+JSON.stringify(c.getPropertyValue('animation-composition')),
+ 'text-autospace='+JSON.stringify(c.getPropertyValue('text-autospace')),
+ 'i-accent='+JSON.stringify(i.getPropertyValue('accent-color')),
+ 'i-caret='+JSON.stringify(i.getPropertyValue('caret-color')),
+].join('\n');
+</script></body></html>

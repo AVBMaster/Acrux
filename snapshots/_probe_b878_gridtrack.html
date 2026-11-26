@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><head><style>
+#g{display:grid;grid-template-columns:100px minmax(50px,1fr) auto max-content min-content;grid-template-rows:40px minmax(20px,auto);row-gap:8px;column-gap:16px}
+#s{display:grid;grid-template-columns:repeat(3,1fr)}
+</style></head><body>
+<div id=g><div>aa bb cc</div><div>b</div><div>c</div></div>
+<div id=s><div>x</div><div>y</div><div>z</div></div>
+<pre id=out></pre><script>
+const g=id=>{const c=getComputedStyle(document.getElementById(id));return id+': gtc='+JSON.stringify(c.getPropertyValue('grid-template-columns'))+' gtr='+JSON.stringify(c.getPropertyValue('grid-template-rows'))+' rgap='+JSON.stringify(c.getPropertyValue('row-gap'))+' cgap='+JSON.stringify(c.getPropertyValue('column-gap'));};
+document.getElementById('out').textContent=[g('g'),g('s')].join('\n');
+</script></body></html>

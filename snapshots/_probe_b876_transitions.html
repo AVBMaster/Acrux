@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><style>
+#a{transition:width 2s ease-in-out 1s}
+#b{transition-property:opacity,color;transition-duration:1s,2s;transition-timing-function:linear,ease}
+#c{animation:spin 3s linear infinite}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+#e{transition:all .5s}
+</style></head><body>
+<div id=a></div><div id=b></div><div id=c></div><div id=e></div>
+<pre id=out></pre><script>
+const g=(id,p)=>{try{return id+':'+p+'='+JSON.stringify(getComputedStyle(document.getElementById(id)).getPropertyValue(p));}catch(e){return id+':'+p+'=ERR';}};
+document.getElementById('out').textContent=[
+ g('a','transition-property'),g('a','transition-duration'),g('a','transition-timing-function'),g('a','transition-delay'),
+ g('b','transition-duration'),g('b','transition-timing-function'),
+ g('c','animation-name'),g('c','animation-duration'),g('c','animation-iteration-count'),g('c','animation-timing-function'),
+ g('e','transition-property'),g('e','transition-duration'),
+].join('\n');
+</script></body></html>

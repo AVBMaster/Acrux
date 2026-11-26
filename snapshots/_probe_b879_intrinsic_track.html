@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+#g{display:grid;grid-template-columns:max-content min-content auto;width:400px;background:#eee}
+</style></head><body>
+<div id=g><div>aaa bbb ccc</div><div>x</div><div>yy</div></div>
+<pre id=out></pre><script>
+const c=getComputedStyle(document.getElementById('g'));
+document.getElementById('out').textContent='gtc='+JSON.stringify(c.getPropertyValue('grid-template-columns'));
+</script></body></html>

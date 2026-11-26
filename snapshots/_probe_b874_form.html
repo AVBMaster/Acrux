@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body>
+<input id=i type=text>
+<input id=c type=checkbox checked>
+<textarea id=t></textarea>
+<select id=s><option>o</option></select>
+<button id=b>x</button>
+<fieldset id=f><legend>l</legend></fieldset>
+<progress id=p value=5 max=10></progress>
+<meter id=m value=0.5></meter>
+<pre id=out></pre><script>
+const P=['display','appearance','font','color','background-color','border','padding','margin','line-height','text-transform','letter-spacing'];
+const ids=['i','c','t','s','b','f','p','m'];
+const rows=ids.map(id=>{const c=getComputedStyle(document.getElementById(id));return id+': ap='+c.getPropertyValue('appearance')+' disp='+c.getPropertyValue('display')+' ff='+c.getPropertyValue('font-family')+' fs='+c.getPropertyValue('font-size');});
+document.getElementById('out').textContent=rows.join('\n');
+</script></body></html>

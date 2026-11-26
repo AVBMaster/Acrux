@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+#g1{display:grid;grid-template-columns:auto auto;width:400px;background:#eee}
+#g2{display:grid;grid-template-columns:auto auto}
+</style></head><body>
+<div id=g1><div>aaa bbb</div><div>x</div></div>
+<div id=g2><div>aaa bbb</div><div>x</div></div>
+<pre id=out></pre><script>
+const g=id=>'gtc='+JSON.stringify(getComputedStyle(document.getElementById(id)).getPropertyValue('grid-template-columns'));
+document.getElementById('out').textContent=[g('g1'),g('g2')].join('\n');
+</script></body></html>

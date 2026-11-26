@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><style>
+#g{display:grid;grid-template-columns:100px 1fr 2fr;grid-template-rows:50px auto;gap:10px 20px;justify-items:center;align-items:start;justify-content:space-between;align-content:end;grid-auto-flow:dense}
+#i1{grid-column:1/3;grid-row:1}
+#i2{grid-area:2/2/3/4;justify-self:end;align-self:stretch}
+</style></head><body>
+<div id=g><div id=i1>a</div><div id=i2>b</div></div>
+<pre id=out></pre><script>
+const g=id=>{const c=getComputedStyle(document.getElementById(id));return [
+ 'gtc='+JSON.stringify(c.getPropertyValue('grid-template-columns')),
+ 'gtr='+JSON.stringify(c.getPropertyValue('grid-template-rows')),
+ 'gap='+JSON.stringify(c.getPropertyValue('gap')),
+ 'ji='+JSON.stringify(c.getPropertyValue('justify-items')),
+ 'ai='+JSON.stringify(c.getPropertyValue('align-items')),
+ 'jc='+JSON.stringify(c.getPropertyValue('justify-content')),
+ 'ac='+JSON.stringify(c.getPropertyValue('align-content')),
+ 'gaf='+JSON.stringify(c.getPropertyValue('grid-auto-flow')),
+].join(' ');};
+const i=(id)=>{const c=getComputedStyle(document.getElementById(id));return id+': gc='+JSON.stringify(c.getPropertyValue('grid-column'))+' gr='+JSON.stringify(c.getPropertyValue('grid-row'))+' ga='+JSON.stringify(c.getPropertyValue('grid-area'))+' js='+JSON.stringify(c.getPropertyValue('justify-self'))+' as='+JSON.stringify(c.getPropertyValue('align-self'));};
+document.getElementById('out').textContent=[g('g'),i('i1'),i('i2')].join('\n');
+</script></body></html>
