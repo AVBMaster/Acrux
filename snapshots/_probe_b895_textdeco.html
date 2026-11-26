@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('text-decoration:underline','text-decoration-line'),
+ s('text-decoration:underline overline','text-decoration-line'),
+ s('text-decoration:underline red','text-decoration-color'),
+ s('text-decoration:underline wavy','text-decoration-style'),
+ s('text-decoration:underline 2px','text-decoration-thickness'),
+ s('text-decoration:none','text-decoration-line'),
+ s('text-transform:uppercase','text-transform'),
+ s('text-transform:capitalize','text-transform'),
+ s('text-transform:none','text-transform'),
+ s('letter-spacing:normal','letter-spacing'),
+ s('letter-spacing:3px','letter-spacing'),
+ s('word-spacing:10px','word-spacing'),
+ s('text-indent:20px','text-indent'),
+ s('white-space:nowrap','white-space'),
+].join('\n');
+</script></body></html>
