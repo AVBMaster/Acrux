@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><style>
+body{color:purple}
+#nosel{color:orange}
+#onlybg::selection{background:yellow}
+#noth::selection{color:green}
+#both::selection{background:lime;color:inherit}
+</style></head><body>
+<div id=nosel>nosel</div>
+<div id=onlybg>onlybg</div>
+<div id=noth>noth</div>
+<div id=both>both</div>
+<pre id=out></pre><script>
+const g=(id,ps,p)=>JSON.stringify(getComputedStyle(document.getElementById(id),ps).getPropertyValue(p));
+const r=id=>id+': plain='+g(id,'','color')+' sel-color='+g(id,'::selection','color')+' sel-bg='+g(id,'::selection','background-color');
+document.getElementById('out').textContent=['nosel','onlybg','noth','both'].map(r).join('\n');
+</script></body></html>

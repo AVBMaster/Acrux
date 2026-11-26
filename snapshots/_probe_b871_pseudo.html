@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><style>
+#d::before{content:"B";color:red}
+#d::after{content:"A"}
+#d::first-line{color:blue}
+#d::selection{background:yellow}
+#e::marker{color:green}
+</style></head><body>
+<div id=d>text</div><p id=e>item</p><pre id=out></pre><script>
+const g=(id,ps)=>{const el=document.getElementById(id);const c=getComputedStyle(el,ps);
+ return id+ps+': content='+JSON.stringify(c.getPropertyValue('content'))+' color='+JSON.stringify(c.getPropertyValue('color'))+' bg='+JSON.stringify(c.getPropertyValue('background-color'));};
+document.getElementById('out').textContent=[
+ g('d','::before'),g('d','::after'),g('d','::first-line'),g('d','::selection'),g('e','::marker'),
+ 'plain:'+JSON.stringify(getComputedStyle(document.getElementById('d')).getPropertyValue('color'))
+].join('\n');
+</script></body></html>

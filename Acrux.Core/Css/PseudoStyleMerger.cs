@@ -62,6 +62,18 @@ public static class PseudoStyleMerger
         {
             var name = entry.Key.ToLowerInvariant();
             var value = entry.Value;
+            // A CSS-wide keyword is resolved here, not handed to the applier: 'inherit' takes the
+            // originating element's already-computed value (a '::selection{color:inherit}' inside
+            // a purple element answers purple), while 'initial'/'unset' revert to the property's
+            // own initial by simply not applying (the style is a clone of the origin, so restoring
+            // the origin value the same way does both) — CSS Cascading 4 §4.3. Handed through,
+            // 'inherit' would be parsed as a colour and answered transparent.
+            if (Css.Resolver.CssPropertyTraits.IsCssWideKeyword(value.Trim()))
+            {
+                if (value.Trim().Equals("inherit", StringComparison.OrdinalIgnoreCase))
+                    Css.Resolver.CssPropertyTraits.Copy(style, baseStyle, name);
+                continue;
+            }
             // A generated box's 'content' is read through the same half-evaluation the cascade
             // gives it: 'attr()' becomes the attribute's value and 'var()' its substitution, while
             // a counter stays the function the page wrote (CssFunctionEvaluator

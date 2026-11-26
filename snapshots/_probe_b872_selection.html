@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><style>
+body{color:purple}
+#a::selection{background:yellow}
+#b{color:red}
+#b::selection{background:cyan;color:inherit}
+</style></head><body>
+<div id=a>text a</div>
+<div id=b>text b</div>
+<pre id=out></pre><script>
+const g=(id,ps,p)=>JSON.stringify(getComputedStyle(document.getElementById(id),ps).getPropertyValue(p));
+document.getElementById('out').textContent=[
+ 'a-plain-color='+g('a','','color'),
+ 'a-sel-color='+g('a','::selection','color'),
+ 'a-sel-bg='+g('a','::selection','background-color'),
+ 'b-plain-color='+g('b','','color'),
+ 'b-sel-color='+g('b','::selection','color'),
+ 'b-sel-bg='+g('b','::selection','background-color'),
+].join('\n');
+</script></body></html>

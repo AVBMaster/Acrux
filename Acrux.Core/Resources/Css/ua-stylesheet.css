@@ -824,11 +824,10 @@ search {
   outline: auto 2px -webkit-focus-ring-color;
 }
 
-/* Selection */
-::selection {
-  background-color: highlight;
-  color: highlighttext;
-}
+/* Selection: the reference engine inherits 'color' from the originating element and only
+   honours an explicit '::selection' declaration the page wrote. The painted highlight is
+   derived from the origin's own foreground/background by HighlightOverlay, so a UA rule
+   here would leak 'highlighttext' into getComputedStyle and break the inheritance. */
 
 /* Inert */
 [inert] {
