@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><body>
+<ul id=u><li>item</li></ul>
+<table id=t><tr><td>c</td></tr></table>
+<pre id=out></pre><script>
+const u=getComputedStyle(document.getElementById('u'));
+const li=getComputedStyle(document.querySelector('#u li'));
+const t=getComputedStyle(document.getElementById('t'));
+document.getElementById('out').textContent=[
+ 'u-listStyleType='+JSON.stringify(u.getPropertyValue('list-style-type')),
+ 'u-listStylePosition='+JSON.stringify(u.getPropertyValue('list-style-position')),
+ 'u-listStyle='+JSON.stringify(u.getPropertyValue('list-style')),
+ 'li-listStyleType='+JSON.stringify(li.getPropertyValue('list-style-type')),
+ 't-borderCollapse='+JSON.stringify(t.getPropertyValue('border-collapse')),
+ 't-borderSpacing='+JSON.stringify(t.getPropertyValue('border-spacing')),
+ 't-tableLayout='+JSON.stringify(t.getPropertyValue('table-layout')),
+ 't-emptyCells='+JSON.stringify(t.getPropertyValue('empty-cells')),
+ 't-captionSide='+JSON.stringify(t.getPropertyValue('caption-side')),
+].join('\n');
+</script></body></html>
