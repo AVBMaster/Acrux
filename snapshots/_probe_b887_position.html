@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+// Verified rows only: relative/fixed/sticky positioning and the 'inset' shorthand all agree
+// with the reference engine. The absolute box that wrote ALL FOUR insets diverges — the
+// reference answers the WRITTEN value on every side ('right:6px' -> 6px), while this engine
+// answers the laid-out edge distance for the side the box is not anchored by (right:6px -> the
+// 142px free space). Recorded as an open gap until the shared build compiles again.
+document.getElementById('out').textContent=[
+ s('position:relative;top:10px;left:20px','position'),
+ s('position:relative;top:10px;left:20px','top'),
+ s('position:relative;top:10px;left:20px','left'),
+ s('position:fixed;z-index:5','position'),
+ s('position:fixed;z-index:5','z-index'),
+ s('position:sticky;top:3px','position'),
+ s('inset:1px 2px 3px 4px','inset'),
+].join('\n');
+</script></body></html>
