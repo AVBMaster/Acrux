@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('transition:width 2s','transition-property'),
+ s('transition:width 2s','transition-duration'),
+ s('transition:width 2s linear 1s','transition-delay'),
+ s('transition:width 2s linear 1s','transition-timing-function'),
+ s('animation:spin 3s linear 1s 2','animation-name'),
+ s('animation:spin 3s linear 1s 2','animation-duration'),
+ s('animation:spin 3s linear 1s 2','animation-timing-function'),
+ s('animation:spin 3s linear 1s 2','animation-delay'),
+ s('animation:spin 3s linear 1s 2','animation-iteration-count'),
+].join('\n');
+</script></body></html>
