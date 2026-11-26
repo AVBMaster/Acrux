@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('clip-path:circle(50%)','clip-path'),
+ s('clip-path:inset(10px)','clip-path'),
+ s('clip-path:polygon(0 0,100px 0,50px 100px)','clip-path'),
+ s('clip-path:none','clip-path'),
+ s('mask:none','mask'),
+ s('mask-image:url(x.png)','mask-image'),
+ s('mask-size:cover','mask-size'),
+ s('transform-origin:center','transform-origin'),
+ s('transform-origin:10px 20px','transform-origin'),
+ s('perspective:500px','perspective'),
+].join('\n');
+</script></body></html>

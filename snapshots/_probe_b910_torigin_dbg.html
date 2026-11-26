@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+document.getElementById('out').textContent=[
+ 'cssText='+JSON.stringify(d.style.transformOrigin),
+ 'computed='+JSON.stringify(getComputedStyle(d).getPropertyValue('transform-origin')),
+ 'offsetW='+d.offsetWidth+' offsetH='+d.offsetHeight,
+].join('\n');
+</script></body></html>

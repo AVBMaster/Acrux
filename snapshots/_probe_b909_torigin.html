@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body><pre id=out></pre><script>
+const mk=(css,p)=>{const d=document.createElement('div');document.body.appendChild(d);d.style.cssText=css;const v=getComputedStyle(d).getPropertyValue(p);d.remove();return css+' => '+p+'='+JSON.stringify(v);};
+const out=[
+ mk('width:200px;height:100px;transform-origin:center','transform-origin'),
+ mk('width:200px;height:100px;transform-origin:50% 50%','transform-origin'),
+ mk('width:0;height:0;transform-origin:center','transform-origin'),
+ mk('width:100px;transform-origin:25%','transform-origin'),
+ mk('width:100px;transform-origin:10px 20px','transform-origin'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
