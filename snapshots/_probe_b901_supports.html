@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body><pre id=out></pre><script>
+const out=[];
+const t=(q)=>{try{return q+' => '+JSON.stringify(CSS.supports(q));}catch(e){return q+' => ERR';}};
+out.push(t('display: flex'));
+out.push(t('display: bogus'));
+out.push(t('color: red'));
+out.push(t('color: bogus'));
+out.push(t('(display: flex)'));
+out.push(t('width: calc(1px + 2px)'));
+out.push(t('--custom: value'));
+out.push(t('margin: 10px'));
+// two-arg form: property, value
+try{out.push('two-arg flex => '+JSON.stringify(CSS.supports('display','flex')));}catch(e){out.push('two-arg ERR');}
+try{out.push('two-arg bogus => '+JSON.stringify(CSS.supports('display','bogus')));}catch(e){out.push('two-arg ERR');}
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
