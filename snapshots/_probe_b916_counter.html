@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><head><style>
+#l1{counter-reset: item}
+#l1 li::before{content: counter(item) ". "; counter-increment: item}
+#l2{counter-reset: ch 2}
+#l2 li::before{content: counter(ch) " "; counter-increment: ch}
+#l3{counter-reset: outer}
+#l3 li::before{content: counters(outer, ".") " "; counter-increment: outer}
+</style></head><body>
+<ol id=l1><li>first</li><li>second</li></ol>
+<ol id=l2><li>a</li><li>b</li></ol>
+<ol id=l3><li>x</li><li>y</li></ol>
+<pre id=out></pre><script>
+const g=(sel,ps)=>{const e=document.querySelector(sel);const cs=getComputedStyle(e,ps);return sel+ps+': content='+JSON.stringify(cs.getPropertyValue('content'));};
+document.getElementById('out').textContent=[
+ g('#l1 li','::before'),
+ g('#l1 li:nth-child(2)','::before'),
+ g('#l2 li','::before'),
+ g('#l2 li:nth-child(2)','::before'),
+ g('#l3 li','::before'),
+].join('\n');
+</script></body></html>
