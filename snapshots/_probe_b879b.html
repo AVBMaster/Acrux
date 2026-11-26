@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><head><style>body{margin:0}
+#g1{display:grid;grid-template-columns:max-content min-content auto;width:400px}
+#g2{display:grid;grid-template-columns:auto auto;width:400px;align-content:normal}
+</style></head><body><div id=g1><div>aaa bbb ccc</div><div>x</div><div>yy</div></div>
+<div id=g2><div>aa bb</div><div>x</div></div>
+<pre id=out></pre><script>
+const g=id=>{const c=getComputedStyle(document.getElementById(id));return id+': gtc='+JSON.stringify(c.getPropertyValue('grid-template-columns'))+' ac='+JSON.stringify(c.getPropertyValue('align-content'))+' jc='+JSON.stringify(c.getPropertyValue('justify-content'));};
+document.getElementById('out').textContent=[g('g1'),g('g2')].join('\n');
+</script></body></html>

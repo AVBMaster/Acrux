@@ -25,6 +25,11 @@ public class GridLayoutAlgorithm
     private float _containerWidth;
     private float _containerHeight;
     private bool _containerHeightAuto;
+    /// <summary>Whether the container's inline size is definite (an authored 'width'). A
+    /// shrink-to-fit grid — no 'width', sized by its tracks — must not stretch its auto tracks,
+    /// since the container itself grows to fit them (measured: 'grid-template-columns:auto auto'
+    /// with no width reads back the content sizes, not the viewport width).</summary>
+    private bool _containerWidthDefinite;
 
     /// <summary>Sum of resolved column base sizes + inter-column gaps, set by
     /// <see cref="Layout"/>. Used by the adapter to size a 'width: max-content'
@@ -60,6 +65,7 @@ public class GridLayoutAlgorithm
         _containerWidth = containerBox.ContentBox.Width;
         _containerHeight = containerBox.ContentBox.Height;
         _containerHeightAuto = _containerStyle.Height is not PixelLength;
+        _containerWidthDefinite = _containerStyle.Width is PixelLength;
 
 
         // Gap percentages resolve against the container's own content box (CSS Box
@@ -1168,7 +1174,8 @@ public class GridLayoutAlgorithm
         // content-sized for the alignment to be visible (measured: a single auto
         // column under 'justify-content: center' lands centred, not stretched).
         if (freeSpace > 0 && !tracks.Any(IsFlexible)
-            && LeavesFreeSpaceUndistributed(contentAlignment))
+            && LeavesFreeSpaceUndistributed(contentAlignment)
+            && (isColumn ? _containerWidthDefinite : !_containerHeightAuto))
         {
             int autoCount = tracks.Count(t => t.SizeType == TrackSizeType.Auto);
             if (autoCount > 0)
@@ -1197,13 +1204,17 @@ public class GridLayoutAlgorithm
     }
 
     /// <summary>Whether a content-alignment value leaves the free track space undistributed, so
-    /// §12.6 may stretch it into the auto tracks. 'normal' and 'stretch' do; every keyword that
-    /// positions or distributes the tracks ('center', 'end', 'space-between', …) consumes that
-    /// space itself, so the tracks must stay content-sized for the alignment to be visible.</summary>
+    /// §12.6 may stretch it into the auto tracks. 'normal', 'stretch', and the start-packing values
+    /// ('flex-start' — the computed default, and 'start') leave that space unassigned, so it may
+    /// grow the auto tracks; every keyword that positions or distributes the tracks ('center',
+    /// 'flex-end', 'space-between', …) consumes that space itself, so the tracks must stay
+    /// content-sized for the alignment to be visible (measured: a single auto column under
+    /// 'justify-content: center' lands centred, not stretched, while one under the default
+    /// 'normal' — which the enum prints as 'FlexStart' — absorbs the container's free space).</summary>
     private static bool LeavesFreeSpaceUndistributed(string contentAlignment)
     {
         var key = (contentAlignment ?? "normal").Trim().ToLowerInvariant().Replace("-", "");
-        return key is "normal" or "stretch";
+        return key is "normal" or "stretch" or "flexstart" or "start";
     }
 
     /// <summary>
