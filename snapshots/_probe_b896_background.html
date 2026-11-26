@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('background-color:red','background-color'),
+ s('background-image:url(x.png)','background-image'),
+ s('background-image:linear-gradient(red,blue)','background-image'),
+ s('background-position:center','background-position'),
+ s('background-position:10px 20px','background-position'),
+ s('background-size:cover','background-size'),
+ s('background-size:100px 50px','background-size'),
+ s('background-repeat:no-repeat','background-repeat'),
+ s('background:red url(x.png) no-repeat center','background-color'),
+ s('background:red url(x.png) no-repeat center','background-image'),
+].join('\n');
+</script></body></html>
