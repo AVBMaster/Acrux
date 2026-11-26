@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><body><style>div{}</style><pre id=out></pre><script>
+function info(e){return 'ctor='+e.constructor.name+' name='+e.name+' isDOMEx='+(e instanceof DOMException)+' isErr='+(e instanceof Error);}
+function t(fn){try{fn();return 'NOTHROW';}catch(e){return info(e);}}
+const s=document.styleSheets[0];
+let constructed;
+try{ throw new DOMException('m','IndexSizeError'); }catch(e){ constructed=info(e); }
+document.getElementById('out').textContent=[
+ 'CLR_deleteRule99='+t(()=>s.deleteRule(99)),
+ 'JS_constructed='+constructed
+].join('\n');
+</script></body></html>

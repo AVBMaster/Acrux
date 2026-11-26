@@ -106,6 +106,16 @@ public class JintEngineAdapter : IJavaScriptEngineAdapter, IDisposable
                 error.FastSetProperty("message", new PropertyDescriptor(
                     JsValue.FromObject(engine, message),
                     PropertyFlag.ConfigurableEnumerableWritable));
+                // The engine's setup script gives DOMException its own prototype (one that still
+                // descends from Error.prototype), so a refused call reports `e instanceof
+                // DOMException` and `e.constructor.name === 'DOMException'` the way a browser does.
+                // Jint hands the CLR exception over on the bare Error prototype, so move it across.
+                if (engine.GetValue("DOMException") is { } ctor
+                    && ctor.AsObject().GetOwnProperty("prototype").Value is { } domProto
+                    && !domProto.IsUndefined())
+                {
+                    error.Prototype = domProto.AsObject();
+                }
             };
         });
     }

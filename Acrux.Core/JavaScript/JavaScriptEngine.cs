@@ -5383,17 +5383,21 @@ public class JavaScriptEngine : IDisposable
                 }
             }
 
-            // ── DOMException (WebIDL §2.9) ───────────────────────────────────────
-            // The object a specification names for a refused call. A page tests the name, so the
-            // exception is built on the one prototype every engine already unwinds through catch.
+            // A page tests `e.constructor.name` and `e instanceof DOMException`, so the exception
+            // carries its own prototype — one that still descends from Error.prototype, so the
+            // existing catch/`instanceof Error` handling keeps unwinding it. Pointing the prototype
+            // straight at Error.prototype (the old shape) made `e.constructor` resolve through the
+            // Error chain and answer 'Error' instead of 'DOMException'.
             function DOMException(message, name) {
                 var err = new Error(message || '');
                 err.name = name || 'Error';
                 err.message = message || '';
                 err.code = domExceptionLegacyCode(err.name);
+                try { Object.setPrototypeOf(err, DOMException.prototype); } catch (e) {}
                 return err;
             }
-            DOMException.prototype = Error.prototype;
+            DOMException.prototype = Object.create(Error.prototype);
+            DOMException.prototype.constructor = DOMException;
 
             function domExceptionLegacyCode(name) {
                 // The numeric codes legacy pages still read; 0 says none of the old ones.
