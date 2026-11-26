@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body><pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.body.appendChild(d);d.style.cssText=css;const w=getComputedStyle(d).width;d.remove();return css+' => '+JSON.stringify(w);};
+const out=[
+ mk('width:auto'),
+ mk('width:var(--missing)'),
+ mk('width:var(--missing,50px)'),
+ mk('width:calc(var(--missing) + 5px)'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
