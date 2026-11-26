@@ -22418,29 +22418,6 @@ public class HistoryHost : IDomPrototypeHost
     public void back() => Traverse(-1);
     public void forward() => Traverse(1);
 
-    /// <summary>HTML §5.6: the interface's 'pushState' is a real method on the host class so the
-    /// bootstrap's interface shim can install it — Jint's Object.setPrototypeOf silently fails to
-    /// link the History interface level to this CLR wrapper.</summary>
-    public void pushState(object? state, string title, string? url = null)
-    {
-        while (_stack.Count > _currentIndex + 1) _stack.RemoveAt(_stack.Count - 1);
-        _stack.Add(new Entry(state, url));
-        _currentIndex = _stack.Count - 1;
-        _location.SetStateUrl(url);
-    }
-
-    public void replaceState(object? state, string title, string? url = null)
-    {
-        if (_currentIndex >= 0 && _currentIndex < _stack.Count)
-            _stack[_currentIndex] = new Entry(state, url ?? _stack[_currentIndex].Url);
-        else
-        {
-            _stack.Add(new Entry(state, url));
-            _currentIndex = _stack.Count - 1;
-        }
-        _location.SetStateUrl(url);
-    }
-
     /// <summary>HTML §5.6: the entry the history moves to, and the 'popstate' event the window hears
     /// when it is a different one. The address moves with it, because the entry remembers the one that
     /// was written when it was pushed.</summary>
