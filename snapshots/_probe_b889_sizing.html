@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('width:100px;height:50px;box-sizing:border-box','box-sizing'),
+ s('width:100px;height:50px;box-sizing:border-box','width'),
+ s('width:100px;height:50px;box-sizing:border-box;padding:10px','width'),
+ s('width:auto;max-width:200px;min-width:50px','max-width'),
+ s('width:auto;max-width:200px;min-width:50px','min-width'),
+ s('min-height:30px','min-height'),
+ s('max-height:none','max-height'),
+ s('width:calc(100px + 20px)','width'),
+ s('aspect-ratio:16 / 9','aspect-ratio'),
+].join('\n');
+</script></body></html>
