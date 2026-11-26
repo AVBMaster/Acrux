@@ -22515,7 +22515,6 @@ public class ScreenOrientationHost : IDomPrototypeHost
 
     // 'angle' is a number, not its spelling (measured: 'typeof screen.orientation.angle' is 'number').
     public int angle => 0;
-    public object? onchange => null;
     public override string ToString() => DomHostString.Tagged(this);
 
     // 'lock' is answered by the interface level rather than here: a page that awaits the request has
