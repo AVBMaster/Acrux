@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><style>
+#p{--x:10px;--c:red}
+#ch{color:var(--c)}
+</style></head><body>
+<div id=p><div id=ch>text</div></div>
+<pre id=out></pre><script>
+const p=getComputedStyle(document.getElementById('p'));
+const ch=getComputedStyle(document.getElementById('ch'));
+const out=[];
+out.push('p--x='+JSON.stringify(p.getPropertyValue('--x')));
+out.push('p--c='+JSON.stringify(p.getPropertyValue('--c')));
+out.push('ch--x='+JSON.stringify(ch.getPropertyValue('--x')));
+out.push('ch--c='+JSON.stringify(ch.getPropertyValue('--c')));
+out.push('ch-color='+JSON.stringify(ch.getPropertyValue('color')));
+out.push('p--missing='+JSON.stringify(p.getPropertyValue('--missing')));
+out.push('setProperty');
+document.getElementById('p').style.setProperty('--y','5px');
+out.push('p--y='+JSON.stringify(getComputedStyle(document.getElementById('p')).getPropertyValue('--y')));
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>

@@ -133,6 +133,13 @@ public static class CssInheritance
             if (value != null) child.SetEchoed(echo.Name, value);
         }
 
+        // Custom properties inherit by default (CSS Variables 1 §3.1): a child that wrote none of
+        // its own keeps the parent's (measured: a child of '--x: 10px' answers '10px'). One the
+        // child DID write stays as written — copying only the missing ones below.
+        foreach (var kv in parent.GetAllCustomProperties())
+            if (child.GetCustomProperty(kv.Key) == null)
+                child.SetCustomProperty(kv.Key, kv.Value);
+
         // Box, direction and interaction.
         child.Visibility = parent.Visibility;
         // SVG 2 §11: 'paint-order' is a property of the element's painting and runs down the tree
