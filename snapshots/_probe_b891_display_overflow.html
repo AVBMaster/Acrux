@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('display:block','display'),
+ s('display:inline','display'),
+ s('display:inline-block','display'),
+ s('display:flex','display'),
+ s('display:inline-flex','display'),
+ s('display:grid','display'),
+ s('display:none','display'),
+ s('display:table','display'),
+ s('display:list-item','display'),
+ s('display:contents','display'),
+ s('overflow:hidden','overflow'),
+ s('overflow-x:auto;overflow-y:scroll','overflow'),
+ s('overflow-x:auto;overflow-y:scroll','overflow-x'),
+ s('z-index:-1','z-index'),
+].join('\n');
+</script></body></html>
