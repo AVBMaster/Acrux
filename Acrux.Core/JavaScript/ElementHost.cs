@@ -755,11 +755,18 @@ public partial class ElementHost : IDomPrototypeHost
 
     public void focus()
     {
+        // HTML §6.6.1: focusing an element makes it the document's active element (the one
+        // 'document.activeElement' answers), before the focus event the page listens for.
+        _element.OwnerDocument.ActiveElement = _element;
         DispatchEvent(new ScriptEvent("focus", this));
     }
 
     public void blur()
     {
+        // HTML §6.6.1: blurring moves the active element back to the body.
+        var doc = _element.OwnerDocument;
+        if (doc != null && doc.ActiveElement == _element && doc.Body != null)
+            doc.ActiveElement = doc.Body;
         DispatchEvent(new ScriptEvent("blur", this));
     }
 
