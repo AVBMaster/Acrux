@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><head><style>
+@import url("nonexistent.css");
+@media screen{ #d{color:red} }
+@supports (display:flex){ #d{background:blue} }
+</style></head><body><div id=d></div><pre id=out></pre><script>
+const out=[];
+const sheet=document.styleSheets[0];
+out.push('rules='+sheet.cssRules.length);
+for(let i=0;i<sheet.cssRules.length;i++){
+  const r=sheet.cssRules[i];
+  out.push(i+': '+r.constructor.name+' csstext='+JSON.stringify(r.cssText.slice(0,60)));
+}
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
