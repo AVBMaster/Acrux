@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('text-emphasis:filled dot red','text-emphasis'),
+ s('text-emphasis:none','text-emphasis'),
+ s('text-underline-position:under','text-underline-position'),
+ s('text-underline-position:from-font','text-underline-position'),
+ s('white-space:pre','white-space'),
+ s('white-space:pre-wrap','white-space'),
+ s('white-space:break-spaces','white-space'),
+ s('word-break:break-all','word-break'),
+ s('word-break:keep-all','word-break'),
+ s('overflow-wrap:break-word','overflow-wrap'),
+ s('overflow-wrap:anywhere','overflow-wrap'),
+ s('line-break:strict','line-break'),
+ s('hyphens:auto','hyphens'),
+ s('tab-size:8','tab-size'),
+ s('text-rendering:optimizeLegibility','text-rendering'),
+].join('\n');
+</script></body></html>
