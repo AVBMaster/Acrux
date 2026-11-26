@@ -5421,6 +5421,12 @@ public class JavaScriptEngine : IDisposable
                     case 'InvalidStateError': return 11;
                     case 'SyntaxError': return 12;
                     case 'InvalidModificationError': return 13;
+                    // The later specifications added names too; each had a number before the
+                    // names came in (DOM §4.15, measured: 'DataCloneError'.code is 25).
+                    case 'URLMismatchError': return 21;
+                    case 'QuotaExceededError': return 22;
+                    case 'InvalidNodeTypeError': return 24;
+                    case 'DataCloneError': return 25;
                     default: return 0;
                 }
             }
