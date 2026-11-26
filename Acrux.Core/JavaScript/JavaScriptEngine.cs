@@ -989,10 +989,20 @@ public class JavaScriptEngine : IDisposable
                 // anything else (a query string) is parsed. The argument is optional, so the
                 // constructor reports no required arguments at all (measured: 'length' 0).
                 var seedValue = arguments.length > 0 ? arguments[0] : '';
-                if (seedValue && typeof seedValue !== 'string' && typeof seedValue.forEach === 'function') {
+                // URL §6.2: the initialiser is either a sequence<sequence<USVString>> or a record
+                // <USVString, USVString>. A record is a plain object whose entries are the pairs, so
+                // {x:'1'} answers 'x=1' — the value converted to a string, not treated as a query.
+                if (seedValue && typeof seedValue !== 'string'
+                    && typeof seedValue.forEach === 'function') {
                     var seed = [];
                     seedValue.forEach(function (pair) { seed.push(pair); });
                     for (var si = 0; si < seed.length; si++) pairs.push([String(seed[si][0]), String(seed[si][1])]);
+                } else if (seedValue && typeof seedValue === 'object') {
+                    for (var key in seedValue) {
+                        if (Object.prototype.hasOwnProperty.call(seedValue, key)) {
+                            pairs.push([String(key), String(seedValue[key])]);
+                        }
+                    }
                 } else {
                     var q = (seedValue === null || seedValue === undefined) ? '' : String(seedValue);
                     if (q.charAt(0) === '?') q = q.slice(1);
