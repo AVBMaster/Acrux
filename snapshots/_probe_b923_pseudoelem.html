@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><head><style>
+#p::before{content:"B"}
+#p::after{content:"A"}
+#m::marker{content:"M"}
+#f::first-line{color:red}
+#fl::first-letter{color:blue;font-size:2em}
+#sel::selection{background:yellow}
+</style></head><body>
+<div id=p>mid</div>
+<li id=m>item</li>
+<div id=f>first line text</div>
+<div id=fl>Letter</div>
+<div id=sel>selectable</div>
+<pre id=out></pre><script>
+const g=(id,ps,p)=>{const e=document.getElementById(id);return id+ps+': '+p+'='+JSON.stringify(getComputedStyle(e,ps).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ g('p','::before','content'),
+ g('p','::after','content'),
+ g('p','::before','color'),
+ g('m','::marker','content'),
+ g('f','::first-line','color'),
+ g('fl','::first-letter','color'),
+ g('sel','::selection','background-color'),
+].join('\n');
+</script></body></html>
