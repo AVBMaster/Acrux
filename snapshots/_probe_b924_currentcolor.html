@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('color:red;border-color:currentColor','border-color'),
+ s('color:red;border:2px solid currentColor','border-color'),
+ s('color:red;background-color:currentColor','background-color'),
+ s('color:red','color'),
+ s('color:inherit','color'),
+ s('color:initial','color'),
+ s('color:unset','color'),
+].join('\n');
+</script></body></html>
