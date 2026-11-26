@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body>
+<a id=x href="https://example.com">link</a>
+<input id=y type="text">
+<pre id=out></pre><script>
+const g=(id,p)=>{const el=document.getElementById(id);return id+': '+p+'='+JSON.stringify(el.matches(p));};
+document.getElementById('out').textContent=[
+ g('x','[href]'),
+ g('x','[href="https://example.com"]'),
+ g('x','[href^="https"]'),
+ g('x','[href*="example"]'),
+ g('x','[href$=".com"]'),
+ g('y','[type="text"]'),
+ g('y','[type=TEXT]'),
+ g('x','[title]'),
+].join('\n');
+</script></body></html>
