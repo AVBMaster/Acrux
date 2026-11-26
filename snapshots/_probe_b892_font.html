@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('font:bold 16px Arial','font'),
+ s('font:italic 12px/1.5 serif','font-style'),
+ s('font:italic 12px/1.5 serif','font-size'),
+ s('font:italic 12px/1.5 serif','line-height'),
+ s('font:italic 12px/1.5 serif','font-family'),
+ s('font-weight:700','font-weight'),
+ s('font-size:1.5em','font-size'),
+ s('font-family:Arial,sans-serif','font-family'),
+ s('font-variant:small-caps','font-variant'),
+ s('font-stretch:condensed','font-stretch'),
+].join('\n');
+</script></body></html>
