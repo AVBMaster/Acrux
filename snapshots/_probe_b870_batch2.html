@@ -1,0 +1,5 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const P=['scroll-behavior','overscroll-behavior','overscroll-behavior-x','overscroll-behavior-y','scrollbar-gutter','scrollbar-width','scrollbar-color','touch-action','user-select','caret-color','accent-color','appearance','cursor','pointer-events','resize','outline-offset','outline-style','column-rule-style','column-span','column-fill','object-position','object-fit','image-rendering','image-orientation','mix-blend-mode','isolation','background-blend-mode','filter','backdrop-filter','clip-path','mask-type','shape-rendering','paint-order','vector-effect'];
+const c=getComputedStyle(document.getElementById('d'));
+document.getElementById('out').textContent=P.map(p=>p+'='+JSON.stringify(c.getPropertyValue(p))).join('\n');
+</script></body></html>

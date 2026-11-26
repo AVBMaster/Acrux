@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body>
+<div id=a style="interest-delay:normal"></div>
+<div id=b style="interest-delay:0s"></div>
+<div id=c style="interest-delay:500ms"></div>
+<div id=d style="interest-delay:1s"></div>
+<div id=e style="interest-delay:0.25s"></div>
+<div id=f style="interest-delay:start 200ms"></div>
+<div id=g style="interest-delay:end"></div>
+<div id=h style="interest-delay:bogus"></div>
+<div id=i style="interest-delay:0"></div>
+<div id=j></div>
+<pre id=out></pre><script>
+const ids=['a','b','c','d','e','f','g','h','i','j'];
+const g=id=>id+':'+JSON.stringify(getComputedStyle(document.getElementById(id)).getPropertyValue('interest-delay'));
+document.getElementById('out').textContent=ids.map(g).join('\n');
+</script></body></html>

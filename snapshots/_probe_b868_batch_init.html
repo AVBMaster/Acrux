@@ -1,0 +1,5 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const P=['interactivity','caret-animation','scroll-initial-target','animation-composition','text-autospace','text-spacing-trim','text-wrap-style','white-space-collapse','line-height-step','scroll-marker-group','interest-delay','field-sizing','font-language-override','font-size-adjust','hyphenate-limit-chars','line-fit-edge','math-style','ruby-merge','text-spacing','text-underline-offset','text-decoration-thickness','shape-margin','shape-outside','initial-letter','initial-letter-align','box-decoration-break'];
+const c=getComputedStyle(document.getElementById('d'));
+document.getElementById('out').textContent=P.map(p=>p+'='+JSON.stringify(c.getPropertyValue(p))).join('\n');
+</script></body></html>

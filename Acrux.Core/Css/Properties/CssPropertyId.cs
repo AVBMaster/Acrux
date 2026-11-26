@@ -576,6 +576,9 @@ public enum CssPropertyId
     // CSS Reading Order 1. 'reading-flow' names a grid flow axis; the reference engine reads it
     // and it has to reach the cascade as a declared property, which needs an id here.
     ReadingFlow,
+    // CSS View Transitions 2 / Interest Events: the delay before an interest-triggered animation
+    // starts. The reference engine reads it and it has to reach the cascade, so it needs an id.
+    InterestDelay,
     CaretAnimation,
     Interactivity,
     ScrollInitialTarget,

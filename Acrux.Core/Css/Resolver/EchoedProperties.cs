@@ -334,6 +334,13 @@ public static class EchoedProperties
             new() { Name = "reading-flow", Initial = "normal",
                 Normalize = Single("normal", "grid-rows", "grid-columns") },
 
+            // ===== CSS View Transitions 2 / Interest Events: the delay before an
+            // interest-triggered animation starts. The reference engine takes 'normal' or a <time>,
+            // and prints the time in seconds whichever way the page spelled it (measured: '0s' →
+            // '0s', '500ms' → '0.5s', '1s' → '1s'); anything else ('start 200ms', 'end', a bogus
+            // word) drops back to the initial 'normal'.
+            new() { Name = "interest-delay", Initial = "normal", Normalize = NormalizeInterestDelay },
+
             // ===== Motion Path 1 §3. Nothing here lays a box on a path yet, but every one of these
             // values is read, inherited and echoed correctly (snapshots/_b265_*): the path is echoed
             // the way the engine reads it — command letter, then its numbers, each separated
@@ -1618,6 +1625,25 @@ public static class EchoedProperties
         if (canonical.Equals("auto-add", StringComparison.OrdinalIgnoreCase)) return "0";
         int open = canonical.IndexOf('('), close = canonical.IndexOf(')');
         return open >= 0 && close > open ? canonical[(open + 1)..close].Trim() : canonical;
+    }
+
+    /// <summary>The <c>interest-delay</c> value the reference engine takes: 'normal' or a <time>,
+    /// the time printed in seconds whichever unit the page spelled it in (measured: '0s' → '0s',
+    /// '500ms' → '0.5s', '1s' → '1s'). Anything else is refused, which the caller reads back as the
+    /// initial 'normal'.</summary>
+    private static string? NormalizeInterestDelay(string text)
+    {
+        var trimmed = text.Trim();
+        if (trimmed.Equals("normal", StringComparison.OrdinalIgnoreCase)) return "normal";
+        var t = trimmed.ToLowerInvariant();
+        // A time carries a unit; a bare number ('0', '500') is refused the way the reference does.
+        if (t.EndsWith("ms", StringComparison.Ordinal))
+            return double.TryParse(t[..^2], NumberStyles.Float, CultureInfo.InvariantCulture, out var ms)
+                ? Acrux.Core.Css.CssMathValue.Number(ms * 0.001) + "s" : null;
+        if (t.EndsWith("s", StringComparison.Ordinal))
+            return double.TryParse(t[..^1], NumberStyles.Float, CultureInfo.InvariantCulture, out var s)
+                ? Acrux.Core.Css.CssMathValue.Number(s) + "s" : null;
+        return null;
     }
 
     /// <summary>The geometry boxes <c>offset-path</c> reads (CSS Motion Path 1 §3.2). The
