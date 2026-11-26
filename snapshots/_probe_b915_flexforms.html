@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><body><div id=d style="display:flex"></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{const c=document.createElement('div');d.appendChild(c);c.style.cssText=css;const v=getComputedStyle(c).getPropertyValue(p);c.remove();return css+' => '+p+'='+JSON.stringify(v);};
+document.getElementById('out').textContent=[
+ s('flex:1','flex'),
+ s('flex:1 1 0%','flex'),
+ s('flex:auto','flex'),
+ s('flex:none','flex'),
+ s('flex:2 3','flex'),
+ s('flex:100px','flex'),
+ s('flex:1 2 30px','flex'),
+ s('flex-grow:1','flex-grow'),
+].join('\n');
+</script></body></html>
