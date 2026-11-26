@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><style>
+#c{display:flex;flex-direction:column-reverse;flex-wrap:wrap-reverse;gap:5px 15px;justify-content:flex-end;align-items:baseline;align-content:center}
+#i1{flex:2 1 100px;order:3;align-self:flex-end}
+#i2{flex-grow:0;flex-shrink:2;flex-basis:auto;order:-1}
+</style></head><body>
+<div id=c><div id=i1>a</div><div id=i2>b</div></div>
+<pre id=out></pre><script>
+const g=id=>{const c=getComputedStyle(document.getElementById(id));return [
+ 'disp='+JSON.stringify(c.getPropertyValue('display')),
+ 'fd='+JSON.stringify(c.getPropertyValue('flex-direction')),
+ 'fw='+JSON.stringify(c.getPropertyValue('flex-wrap')),
+ 'gap='+JSON.stringify(c.getPropertyValue('gap')),
+ 'jc='+JSON.stringify(c.getPropertyValue('justify-content')),
+ 'ai='+JSON.stringify(c.getPropertyValue('align-items')),
+ 'ac='+JSON.stringify(c.getPropertyValue('align-content')),
+].join(' ');};
+const i=id=>{const c=getComputedStyle(document.getElementById(id));return id+': flex='+JSON.stringify(c.getPropertyValue('flex'))+' fg='+JSON.stringify(c.getPropertyValue('flex-grow'))+' fs='+JSON.stringify(c.getPropertyValue('flex-shrink'))+' fb='+JSON.stringify(c.getPropertyValue('flex-basis'))+' order='+JSON.stringify(c.getPropertyValue('order'))+' as='+JSON.stringify(c.getPropertyValue('align-self'));};
+document.getElementById('out').textContent=[g('c'),i('i1'),i('i2')].join('\n');
+</script></body></html>
