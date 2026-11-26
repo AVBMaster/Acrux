@@ -1514,13 +1514,32 @@ public class ComputedStyleHost
 
         if (position == Acrux.Core.Dom.PositionType.Relative)
         {
-            // A relative box is displaced from its static position by the authored offset on this
-            // axis; the opposite side then sits at the negation of that displacement.
-            var authored = horizontal
-                ? (name is "inset-inline-end" ? _style.Right : _style.Left)
-                : (name is "bottom" or "inset-block-end" ? _style.Bottom : _style.Top);
-            float px = authored?.ToPixels(_style.FontSize, 16, 0, 0) ?? 0;
-            return Px(-px);
+            // A relative box is displaced from its static position by the offsets it wrote, and the
+            // reference reports the written side of each pair POSITIVELY while the unwritten
+            // opposite answers the negation of whatever displaced it — or 0 when nothing displaced
+            // that axis (measured: 'left:20px' answers left 20px / right -20px; 'right:5px'
+            // answers right 5px / left -5px; writing both sides answers both positive, left 20px /
+            // right 5px; the axis with nothing written answers 0px on both sides). The rule is
+            // per physical side, RTL included: 'right:5px' on a dir=rtl box is still right 5px.
+            bool dirRtl = string.Equals(_style.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
+            Acrux.Core.Dom.Length? Written(bool horiz, bool end) => horiz
+                ? (end ? _style.Right : _style.Left)
+                : (end ? _style.Bottom : _style.Top);
+            float Price(Acrux.Core.Dom.Length len) => len.ToPixels(_style.FontSize, 16, 0, 0);
+            float Side(bool horiz, bool end)
+            {
+                if (Written(horiz, end) is { } own)
+                    return Price(own);
+                if (Written(horiz, !end) is { } opposite)
+                    return -Price(opposite);
+                return 0;
+            }
+
+            bool end = name is "right" or "bottom" or "inset-inline-end" or "inset-block-end";
+            // inset-inline-* resolves against the direction; the physical pair does not.
+            if (name is "inset-inline-start" or "inset-inline-end")
+                end = dirRtl ? !end : end;
+            return Px(Side(horizontal, end));
         }
 
         bool rtl = string.Equals(_style.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
