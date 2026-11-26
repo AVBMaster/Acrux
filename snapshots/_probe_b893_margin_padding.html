@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('margin:10px 20px','margin'),
+ s('margin:10px 20px','margin-top'),
+ s('margin:10px 20px','margin-right'),
+ s('margin:10px 20px 30px 40px','margin'),
+ s('margin:0 auto','margin-left'),
+ s('padding:5px 10px 15px','padding'),
+ s('padding:5px 10px 15px','padding-top'),
+ s('padding:5px 10px 15px','padding-bottom'),
+ s('margin-top:2em','margin-top'),
+ s('padding-left:10%','padding-left'),
+].join('\n');
+</script></body></html>
