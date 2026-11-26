@@ -573,6 +573,9 @@ public enum CssPropertyId
     TextBoxTrim,
     TextBoxEdge,
     TextBox,
+    // CSS Reading Order 1. 'reading-flow' names a grid flow axis; the reference engine reads it
+    // and it has to reach the cascade as a declared property, which needs an id here.
+    ReadingFlow,
     CaretAnimation,
     Interactivity,
     ScrollInitialTarget,

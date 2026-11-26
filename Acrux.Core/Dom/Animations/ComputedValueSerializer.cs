@@ -2160,8 +2160,11 @@ public static class ComputedValueSerializer
     /// The reference engine elides the default 'trim-both' only when an edge is set beside it
     /// ('trim-both cap text' reads 'cap text') but says a bare 'trim-both' when no edge is
     /// (measured), and the initial reads 'normal'. Both longhands are echo-only, so they are read
-    /// through <see cref="ComputedStyle.GetEchoed"/> rather than <see cref="Longhand"/>.</summary>
-    private static string TextBoxText(ComputedStyle style)
+    /// through <see cref="ComputedStyle.GetEchoed"/> rather than <see cref="Longhand"/>. The
+    /// 'text-box' echo-table entry folds through this too, so a box that named only the longhands
+    /// still answers the shorthand (measured: 'text-box-trim: trim-both; text-box-edge: cap
+    /// alphabetic' reads 'cap alphabetic', not the initial 'normal').</summary>
+    internal static string TextBoxText(ComputedStyle style)
     {
         var trim = style.GetEchoed("text-box-trim") ?? "none";
         var edge = style.GetEchoed("text-box-edge") ?? "auto";

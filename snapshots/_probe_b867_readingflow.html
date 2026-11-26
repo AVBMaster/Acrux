@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><body>
+<div id=a style="reading-flow:grid-rows"></div>
+<div id=b style="reading-flow:grid-columns"></div>
+<div id=c style="reading-flow:grid"></div>
+<div id=d style="reading-flow:row"></div>
+<div id=e></div>
+<pre id=out></pre><script>
+const g=id=>id+':'+JSON.stringify(getComputedStyle(document.getElementById(id)).getPropertyValue('reading-flow'));
+document.getElementById('out').textContent=['a','b','c','d','e'].map(g).join('\n');
+</script></body></html>

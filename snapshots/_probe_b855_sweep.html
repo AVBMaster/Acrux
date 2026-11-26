@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><style>
+#a { corner-shape: bevel squircle; }
+#b { text-box-trim: trim-both; text-box-edge: cap alphabetic; }
+#c { field-sizing: content; }
+#d { caret-shape: underscore; }
+#e { line-clamp: 3; }
+#f { mask-clip: border-box content-box; }
+#g { anchor-name: --foo; }
+#h { position-area: top center; }
+#i { text-spacing-trim: space-all; }
+#j { reading-flow: row; }
+</style></head><body>
+<div id=a></div><div id=b></div><div id=c></div><div id=d></div><div id=e></div>
+<div id=f></div><div id=g></div><div id=h></div><div id=i></div><div id=j></div>
+<pre id=out></pre><script>
+const ids=['a','b','c','d','e','f','g','h','i','j'];
+const props=['corner-shape','corner-top-left-shape','text-box-trim','text-box-edge','text-box','field-sizing','caret-shape','line-clamp','-webkit-line-clamp','mask-clip','anchor-name','position-area','text-spacing-trim','reading-flow'];
+const rows=[];
+for(const id of ids){
+  const el=document.getElementById(id);
+  const cs=getComputedStyle(el);
+  for(const p of props){
+    const v=cs.getPropertyValue(p);
+    if(v!=='' && v!==null) rows.push(id+':'+p+'='+v);
+  }
+}
+document.getElementById('out').textContent=rows.join('\n');
+</script></body></html>

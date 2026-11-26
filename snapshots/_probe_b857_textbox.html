@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><body>
+<div id=a style="text-box: cap alphabetic"></div>
+<div id=b style="text-box: trim-both cap alphabetic"></div>
+<div id=c style="text-box: trim-both"></div>
+<div id=d style="text-box: trim-start cap"></div>
+<div id=e style="text-box-trim: trim-both; text-box-edge: cap alphabetic"></div>
+<pre id=out></pre><script>
+const ids=['a','b','c','d','e'];
+const rows=ids.map(id=>{const c=getComputedStyle(document.getElementById(id));return id+': text-box='+c.getPropertyValue('text-box')+' trim='+c.getPropertyValue('text-box-trim')+' edge='+c.getPropertyValue('text-box-edge');});
+document.getElementById('out').textContent=rows.join('\n');
+</script></body></html>

@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><body><div id=d style="corner-shape: bevel squircle"></div>
+<pre id=out></pre><script>
+const cs=getComputedStyle(document.getElementById('d'));
+document.getElementById('out').textContent=[
+ 'shorthand='+cs.getPropertyValue('corner-shape'),
+ 'tl='+cs.getPropertyValue('corner-top-left-shape'),
+ 'tr='+cs.getPropertyValue('corner-top-right-shape'),
+ 'br='+cs.getPropertyValue('corner-bottom-right-shape'),
+ 'bl='+cs.getPropertyValue('corner-bottom-left-shape'),
+].join('\n');
+</script></body></html>

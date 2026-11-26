@@ -325,6 +325,15 @@ public static class EchoedProperties
             new() { Name = "math-depth", Initial = "0", Normalize = NormalizeMathDepth,
                 ComputedText = MathDepthComputed },
 
+            // ===== CSS Reading Order 1. The reference engine reads 'reading-flow' as a grid flow
+            // axis — only 'grid-rows' and 'grid-columns' stand, and 'grid'/'row'/'column'/'none' it
+            // drops back to the initial 'normal' (measured). 'reading-order' (an <integer> or
+            // 'auto') is left out: its value would have to reach the computed style through the
+            // cascade, and a name with no CssPropertyId is dropped before the applier sees it, so
+            // echoing it here would answer the initial for a value the page did set.
+            new() { Name = "reading-flow", Initial = "normal",
+                Normalize = Single("normal", "grid-rows", "grid-columns") },
+
             // ===== Motion Path 1 §3. Nothing here lays a box on a path yet, but every one of these
             // values is read, inherited and echoed correctly (snapshots/_b265_*): the path is echoed
             // the way the engine reads it — command letter, then its numbers, each separated
@@ -504,7 +513,13 @@ public static class EchoedProperties
             new() { Name = "text-box-edge", Initial = "auto", Inherited = true,
                 Normalize = NormalizeTextBoxEdge },
             new() { Name = "text-box", Initial = "normal", Inherited = true,
-                Normalize = NormalizeTextBox },
+                Normalize = NormalizeTextBox,
+                // The shorthand folds from its two longhands, so a box that named only them still
+                // answers it (measured: 'text-box-trim: trim-both; text-box-edge: cap alphabetic'
+                // reads 'cap alphabetic', not the initial 'normal'). ComputedText runs on every
+                // read, written or not, so it always sees the longhands.
+                ComputedText = (_, style) =>
+                    Acrux.Core.Dom.Animations.ComputedValueSerializer.TextBoxText(style) },
         };
 
         var map = new Dictionary<string, Entry>(StringComparer.Ordinal);
@@ -792,7 +807,10 @@ public static class EchoedProperties
     private static string? CornerShapeText(string word)
     {
         var lower = word.ToLowerInvariant();
-        if (lower is "round" or "square" or "scoop" or "notch" or "bevel") return lower;
+        // 'squircle' is the reference engine's own word for the superellipse(2) it prints for a
+        // rounded-square (measured: it is accepted as a keyword on its own and answers
+        // 'squircle', beside the five the spec names explicitly).
+        if (lower is "round" or "square" or "scoop" or "notch" or "bevel" or "squircle") return lower;
         int open = word.IndexOf('(');
         if (open <= 0 || !word.EndsWith(")", StringComparison.Ordinal)
             || !word[..open].Equals("superellipse", StringComparison.OrdinalIgnoreCase)) return null;
