@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('outline:2px solid red','outline'),
+ s('outline:2px solid red','outline-width'),
+ s('outline:2px solid red','outline-style'),
+ s('outline:2px solid red','outline-color'),
+ s('outline-offset:3px','outline-offset'),
+ s('resize:both','resize'),
+ s('object-fit:contain','object-fit'),
+ s('object-position:10px 20px','object-position'),
+ s('pointer-events:none','pointer-events'),
+ s('visibility:hidden','visibility'),
+ s('opacity:0.3','opacity'),
+ s('cursor:pointer','cursor'),
+].join('\n');
+</script></body></html>
