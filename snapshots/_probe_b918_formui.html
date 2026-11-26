@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><body>
+<input id=txt><input id=chk type=checkbox checked><input id=dis disabled><button id=btn>go</button>
+<pre id=out></pre><script>
+const g=(id,p)=>{const e=document.getElementById(id);return id+': '+p+'='+JSON.stringify(e.matches(p));};
+document.getElementById('out').textContent=[
+ g('chk',':checked'),
+ g('chk',':disabled'),
+ g('dis',':disabled'),
+ g('dis',':enabled'),
+ g('btn',':enabled'),
+ g('txt',':focus'),
+ g('txt',':placeholder-shown'),
+].join('\n');
+</script></body></html>
