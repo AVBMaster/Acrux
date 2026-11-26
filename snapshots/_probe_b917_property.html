@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><style>
+@property --registered{syntax:'<length>';inherits:true;initial-value:0px}
+#p{--x:10px}
+</style></head><body>
+<div id=p><div id=ch></div></div>
+<div id=reg></div>
+<pre id=out></pre><script>
+const out=[];
+const p=getComputedStyle(document.getElementById('p'));
+const ch=getComputedStyle(document.getElementById('ch'));
+const reg=getComputedStyle(document.getElementById('reg'));
+out.push('p--x='+JSON.stringify(p.getPropertyValue('--x')));
+out.push('ch--x='+JSON.stringify(ch.getPropertyValue('--x')));
+out.push('reg--registered='+JSON.stringify(reg.getPropertyValue('--registered')));
+out.push('ch--registered='+JSON.stringify(ch.getPropertyValue('--registered')));
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
