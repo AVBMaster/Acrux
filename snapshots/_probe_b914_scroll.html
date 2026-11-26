@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><body><div id=d style="width:100px;height:100px;overflow:scroll">x</div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('overflow:scroll','overflow'),
+ s('overflow:scroll','overflow-x'),
+ s('overflow:scroll','overflow-y'),
+ s('scrollbar-gutter:auto','scrollbar-gutter'),
+ s('scrollbar-width:thin','scrollbar-width'),
+ s('scrollbar-color:red blue','scrollbar-color'),
+ s('overscroll-behavior:contain','overscroll-behavior'),
+ s('scroll-behavior:smooth','scroll-behavior'),
+].join('\n');
+</script></body></html>
