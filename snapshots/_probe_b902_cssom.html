@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body><pre id=out></pre><script>
+const out=[];
+const sheet=new CSSStyleSheet();
+out.push('type='+JSON.stringify(sheet.constructor.name));
+sheet.insertRule('div{color:red}');
+out.push('rulesLen='+sheet.cssRules.length);
+out.push('rule0cssText='+JSON.stringify(sheet.cssRules[0].cssText));
+out.push('rule0styleColor='+JSON.stringify(sheet.cssRules[0].style.color));
+sheet.insertRule('p{color:blue}',0);
+out.push('afterInsert0='+JSON.stringify(sheet.cssRules[0].cssText));
+try{sheet.deleteRule(5);out.push('del99=NO_THROW');}catch(e){out.push('del99='+e.constructor.name);}
+sheet.deleteRule(0);
+out.push('afterDelLen='+sheet.cssRules.length);
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
