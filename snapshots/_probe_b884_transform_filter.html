@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('transform:translate(10px,20px) rotate(45deg)','transform'),
+ s('transform:scale(2) skew(10deg)','transform'),
+ s('filter:blur(5px) brightness(1.2)','filter'),
+ s('filter:drop-shadow(2px 3px 4px red)','filter'),
+ s('opacity:0.5','opacity'),
+ s('mix-blend-mode:multiply','mix-blend-mode'),
+ s('isolation:isolate','isolation'),
+].join('\n');
+</script></body></html>

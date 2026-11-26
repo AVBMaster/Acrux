@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const g=p=>{try{return p+'='+JSON.stringify(getComputedStyle(document.getElementById('d')).getPropertyValue(p));}catch(e){return p+'=ERR';}};
+document.getElementById('out').textContent=[
+ g('border-radius'),
+ g('border-top-left-radius'),
+ g('border-top-right-radius'),
+ g('box-shadow'),
+ g('text-shadow'),
+ g('background-position'),
+ g('background-size'),
+ g('background-repeat'),
+ g('background-origin'),
+ g('background-clip'),
+ g('background-attachment'),
+].join('\n');
+</script></body></html>

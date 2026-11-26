@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('border-radius:10px 20px','border-radius'),
+ s('border-radius:10px 20px 30px 40px','border-radius'),
+ s('border-radius:10px 20px / 5px 8px','border-radius'),
+ s('border-radius:10px 20px 30px 40px / 5px 6px 7px 8px','border-radius'),
+ s('border-top-left-radius:5px 10px','border-top-left-radius'),
+ s('border-radius:50%','border-radius'),
+ s('box-shadow:2px 3px 4px 5px rgba(0,0,0,.5)','box-shadow'),
+ s('box-shadow:inset 1px 2px red, 3px 4px blue','box-shadow'),
+].join('\n');
+</script></body></html>
