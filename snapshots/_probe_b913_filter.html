@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('filter:blur(5px)','filter'),
+ s('filter:brightness(0.5)','filter'),
+ s('filter:contrast(0.5)','filter'),
+ s('filter:grayscale(1)','filter'),
+ s('filter:sepia(1)','filter'),
+ s('filter:saturate(2)','filter'),
+ s('filter:hue-rotate(90deg)','filter'),
+ s('filter:invert(1)','filter'),
+ s('filter:opacity(0.5)','filter'),
+ s('filter:drop-shadow(2px 3px red)','filter'),
+ s('filter:none','filter'),
+ s('backdrop-filter:blur(5px)','backdrop-filter'),
+].join('\n');
+</script></body></html>
