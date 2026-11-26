@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body>
+<div id=outer><p id=p1>one</p><span id=s1><p id=p2>two</p></span><p id=p3>three</p></div>
+<pre id=out></pre><script>
+const g=(id,p)=>{const el=document.getElementById(id);return id+': '+p+'='+JSON.stringify(el.matches(p));};
+document.getElementById('out').textContent=[
+ g('p2','#outer p'),
+ g('p1','#outer > p'),
+ g('p3','p + p'),
+ g('p2','p ~ p'),
+ g('p1',':not(span)'),
+ g('p1',':is(p)'),
+ g('p1',':is(#outer p)'),
+ g('p1',':where(p)'),
+].join('\n');
+</script></body></html>
