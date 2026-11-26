@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><body><pre id=out></pre><script>
+const out=[];
+out.push('fontFaceCtor='+JSON.stringify(window.FontFace?.name));
+try{
+  const ff=new FontFace('MyFont','url(x.woff)');
+  out.push('ffFamily='+JSON.stringify(ff.family));
+  out.push('ffStatus='+JSON.stringify(ff.status));
+  out.push('ffWeight='+JSON.stringify(ff.weight));
+  out.push('ffStyle='+JSON.stringify(ff.style));
+  out.push('ffInstanceof='+JSON.stringify(ff instanceof FontFace));
+}catch(e){out.push('FontFace ERR='+e.constructor.name);}
+try{
+  out.push('documentFonts='+JSON.stringify(document.fonts.constructor.name));
+  out.push('fontsStatus='+JSON.stringify(document.fonts.status));
+}catch(e){out.push('fonts ERR='+e.constructor.name);}
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
