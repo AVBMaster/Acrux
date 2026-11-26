@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><body>
+<ul id=u><li id=a>1</li><li id=b>2</li><li id=c>3</li></ul>
+<div id=e></div>
+<div id=f>text</div>
+<pre id=out></pre><script>
+const g=(id,p)=>{const el=document.getElementById(id);return id+': '+p+'='+JSON.stringify(el.matches(p));};
+document.getElementById('out').textContent=[
+ g('a',':first-child'),
+ g('b',':first-child'),
+ g('c',':last-child'),
+ g('b',':nth-child(2)'),
+ g('a',':nth-child(odd)'),
+ g('b',':nth-child(even)'),
+ g('e',':empty'),
+ g('f',':empty'),
+ g('a',':only-child'),
+].join('\n');
+</script></body></html>
