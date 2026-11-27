@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.body.appendChild(d);d.style.cssText=css;const w=getComputedStyle(d).width;const mw=getComputedStyle(d).maxWidth;d.remove();return css+' => w='+JSON.stringify(w)+' maxW='+JSON.stringify(mw);};
+const out=[
+ mk('width:max-content'),
+ mk('width:min-content'),
+ mk('width:fit-content'),
+ mk('max-width:max-content'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>

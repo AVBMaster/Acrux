@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=p style="width:200px;height:100px"><div id=d></div></div>
+<pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('width:max-content','width'),
+ s('width:min-content','width'),
+ s('width:fit-content','width'),
+ s('min-width:min-content','min-width'),
+ s('max-width:max-content','max-width'),
+].join('\n');
+</script></body></html>
