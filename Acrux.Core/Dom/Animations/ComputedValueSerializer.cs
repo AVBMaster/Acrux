@@ -2535,7 +2535,11 @@ public static class ComputedValueSerializer
         var durations = List(Longhand(style, "transition-duration"));
         var timings = List(Longhand(style, "transition-timing-function"));
         var delays = List(Longhand(style, "transition-delay"));
-        int layers = System.Math.Max(properties.Count, durations.Count);
+        // The number of transitions is the number of properties named (CSS Transitions 1 §2): the
+        // duration/timing/delay lists cycle against it, and a longer one is truncated rather than
+        // growing the count (measured: 'transition-duration:1s,2s' with 'transition-property' at
+        // its initial 'all' is one transition, so the shorthand reads '1s' and not '1s, 2s').
+        int layers = properties.Count;
         var items = new List<string>(System.Math.Max(1, layers));
         for (int i = 0; i < System.Math.Max(1, layers); i++)
         {
