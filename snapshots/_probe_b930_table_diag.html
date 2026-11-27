@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0;font:16px/1 sans-serif}
+div{background:#eee}
+#d1{display:table}
+#d2{display:inline-table}
+#d3{display:table;border:2px solid red}
+</style></head><body>
+<div id=d1>block table</div>
+<div id=d2>inline-table</div>
+<div id=d3>table border</div>
+<pre id=out></pre><script>
+const ids=['d1','d2','d3'];
+document.getElementById('out').textContent=ids.map(id=>{
+  const r=document.getElementById(id).getBoundingClientRect();
+  return id+' rect='+Math.round(r.width)+'x'+Math.round(r.height)+'@'+Math.round(r.left)+','+Math.round(r.top);
+}).join('\n');
+</script></body></html>

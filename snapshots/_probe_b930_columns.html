@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+#cols{width:400px;height:120px;column-count:3;column-gap:20px;column-rule:2px solid red;background:#eef}
+</style></head><body>
+<div id=cols>abc def ghi jkl mno pqr stu vwx yz abc def ghi jkl mno pqr stu vwx yz abc def ghi jkl mno pqr stu vwx yz</div>
+<pre id=out></pre><script>
+const cs=(el)=>getComputedStyle(el);
+const c=cs(document.getElementById('cols'));
+const row=(k)=>k+'='+JSON.stringify(c[k]);
+const out=[
+ row('columnCount'),row('columnWidth'),row('columnGap'),
+ row('columnRuleStyle'),row('columnRuleWidth'),row('columnRuleColor'),
+ row('columnFill'),row('columnSpan'),
+];
+// shorthand echo
+const mk=(css)=>{const d=document.createElement('div');document.body.appendChild(d);d.style.cssText=css;const v=cs(d);const r=[css];for(const k of ['columnCount','columnWidth','columnGap','columnRuleStyle','columnRuleWidth','columnRuleColor','columnFill','columnSpan'])r.push(k+'='+JSON.stringify(v[k]));d.remove();return r.join(' ');};
+out.push(mk('column-rule:3px dashed blue'));
+out.push(mk('columns:2 100px'));
+out.push(mk('column-width:80px'));
+out.push(mk('column-count:4'));
+out.push(mk('column-fill:auto'));
+out.push(mk('column-span:all'));
+out.push(mk('column-rule-color:green'));
+out.push(mk('column-rule-style:dotted'));
+out.push(mk('column-rule-width:thick'));
+out.push(mk('column-gap:40px'));
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>

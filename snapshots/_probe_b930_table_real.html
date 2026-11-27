@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0;font:16px/1 sans-serif}
+#t1{background:#eee}
+#d1{display:table;background:#eef}
+#d2{display:table;background:#efe}
+</style></head><body>
+<table id=t1><tr><td>real table</td></tr></table>
+<div id=d1>block table bare</div>
+<div id=d2><div style="display:table-cell">table with cell</div></div>
+<pre id=out></pre><script>
+const ids=['t1','d1','d2'];
+document.getElementById('out').textContent=ids.map(id=>{
+  const r=document.getElementById(id).getBoundingClientRect();
+  return id+' rect='+Math.round(r.width)+'x'+Math.round(r.height)+'@'+Math.round(r.left)+','+Math.round(r.top);
+}).join('\n');
+</script></body></html>

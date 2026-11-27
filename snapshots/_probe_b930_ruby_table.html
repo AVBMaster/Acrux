@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0;font:16px/1 sans-serif}
+span{color:#fff}
+#r1{display:ruby;background:cyan}
+#r2{display:block ruby;background:orange}
+#t1{display:table;background:purple}
+#t2{display:inline-table;background:green}
+#t3{display:inline table;background:teal}
+</style></head><body>
+<div id=host>
+<span id=r1>ruby</span>
+<span id=r2>block ruby</span>
+<span id=t1>table</span>
+<span id=t2>inline-table</span>
+<span id=t3>inline table</span>
+</div>
+<pre id=out></pre><script>
+const ids=['r1','r2','t1','t2','t3'];
+const out=ids.map(id=>{
+  const el=document.getElementById(id);
+  const r=el.getBoundingClientRect();
+  const d=getComputedStyle(el).display;
+  return id+' disp='+d+' rect='+Math.round(r.width)+'x'+Math.round(r.height)+'@'+Math.round(r.left)+','+Math.round(r.top);
+});
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>

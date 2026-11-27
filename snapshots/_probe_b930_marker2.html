@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+#a{column-rule-width:medium}
+#b{column-rule:3px solid red}
+#c{width:max-content}
+</style></head><body>
+<pre id=out></pre><script>
+const cs=(id)=>getComputedStyle(document.getElementById(id));
+const a=cs('a'),b=cs('b'),c=cs('c');
+const out=[
+ 'A_ruleW='+a.columnRuleWidth,
+ 'B_ruleS='+b.columnRuleStyle,
+ 'B_ruleW='+b.columnRuleWidth,
+ 'B_ruleC='+b.columnRuleColor,
+ 'C_w='+c.width,
+];
+document.title=out.join(' | ');
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>

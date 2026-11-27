@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+#a{column-rule-width:medium}
+#b{column-rule:3px solid red}
+#c{width:max-content}
+</style></head><body>
+<pre id=out></pre><script>
+const cs=(id)=>getComputedStyle(document.getElementById(id));
+const a=cs('a'),b=cs('b'),c=cs('c');
+const out=[
+ 'A columnRuleWidth='+JSON.stringify(a.columnRuleWidth),
+ 'B columnRuleStyle='+JSON.stringify(b.columnRuleStyle),
+ 'B columnRuleWidth='+JSON.stringify(b.columnRuleWidth),
+ 'B columnRuleColor='+JSON.stringify(b.columnRuleColor),
+ 'C width='+JSON.stringify(c.width),
+ 'UA='+navigator.userAgent,
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>

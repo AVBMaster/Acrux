@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><style>body{margin:0;font:16px/1 sans-serif}</style></head><body>
+<div id=d1 style="display:table;background:#eef">block table bare</div>
+<div id=d2 style="display:table;background:#efe"><div style="display:table-cell">cell child</div></div>
+<div id=d3 style="display:inline-table;background:#fef">inline table</div>
+<pre id=out></pre><script>
+const ids=['d1','d2','d3'];
+document.getElementById('out').textContent=ids.map(id=>{
+  const el=document.getElementById(id);
+  const r=el.getBoundingClientRect();
+  return id+' rect='+r.width+'x'+r.height+'@'+r.left+','+r.top;
+}).join('\n');
+</script></body></html>
