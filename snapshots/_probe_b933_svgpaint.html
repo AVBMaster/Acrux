@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+svg{color:rgb(10,20,30)}
+</style></head><body>
+<svg width="10" height="10">
+  <rect id="r1" fill="currentColor" stroke="red" stroke-width="3"/>
+  <rect id="r2" stroke-width="3px" fill="none"/>
+  <rect id="r3" fill="url(#grad)" stroke="green"/>
+  <rect id="r4" stroke-width="0.5" stroke-linecap="round" stroke-dasharray="4 2"/>
+  <rect id="r5" fill="#abc" fill-opacity="0.5" fill-rule="evenodd" stroke-opacity="0.25"/>
+</svg>
+<pre id=out></pre><script>
+const ids=['r1','r2','r3','r4','r5'];
+const keys=['fill','stroke','strokeWidth','strokeLinecap','strokeDasharray','fillOpacity','strokeOpacity','fillRule'];
+const out=ids.map(id=>{
+  const v=getComputedStyle(document.getElementById(id));
+  return id+': '+keys.map(k=>k+'='+JSON.stringify(v[k])).join(' ');
+});
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>

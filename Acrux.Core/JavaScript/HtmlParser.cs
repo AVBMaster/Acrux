@@ -49,8 +49,10 @@ public static class HtmlParser
             return null;
 
         // The same factory the document parser uses, so a fragment gets the element
-        // class its tag names for.
-        var el = HtmlElementFactory.Create(element.LocalName);
+        // class its tag names for. The parser's own namespace travels with it, or an
+        // inline <svg> subtree would land in the HTML namespace and its presentation
+        // attributes would stop being CSS declarations (HTML §13.2.5).
+        var el = HtmlElementFactory.Create(element.LocalName, element.NamespaceUri);
         foreach (var attr in element.Attributes)
             el.Attributes[attr.Name] = attr.Value;
         // A template's markup is not its children: the parser keeps it in the element's content

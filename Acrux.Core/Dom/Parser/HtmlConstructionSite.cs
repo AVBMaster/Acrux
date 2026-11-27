@@ -166,6 +166,26 @@ internal class HtmlConstructionSite
             _openElements.Push(new HtmlStackItem(element, token, namespaceUri));
     }
 
+    /// <summary>HTML §13.2.5.5: an end tag inside foreign content closes the nearest element on the
+    /// stack that is foreign and matches the name, popping back into HTML when the SVG subtree's
+    /// root element closes. A tag that matches nothing foreign is ignored, as the standard has it.
+    /// The stack is a linked list, so the walk counts the elements above the match to pop them.</summary>
+    public void ProcessForeignEndTag(string tagName, string namespaceUri)
+    {
+        int depth = 0;
+        for (HtmlStackItem? item = _openElements.TopStackItem; item != null; item = item.NextItemInStack)
+        {
+            if (item.IsInHtmlNamespace) return;
+            depth++;
+            if (string.Equals(item.Name, tagName, StringComparison.OrdinalIgnoreCase))
+            {
+                for (int i = 0; i < depth; i++)
+                    _openElements.Pop();
+                return;
+            }
+        }
+    }
+
     public void InsertTextNode(string text)
     {
         if (string.IsNullOrEmpty(text)) return;
@@ -268,7 +288,12 @@ internal class HtmlConstructionSite
         var tagName = token.GetName();
         if (namespaceUri == "http://www.w3.org/1999/xhtml")
             return HtmlElementFactory.Create(tagName);
-        return new HtmlElement(tagName) { NamespaceUri = namespaceUri };
+        // HTML §13.2.5: a foreign element's node name and tag name are the lowercase spelling
+        // the page reads (measured: an inline 'rect' answers tagName 'rect', not 'RECT'). The
+        // Element constructor uppercases for HTML, so a foreign element overrides both.
+        var element = new HtmlElement(tagName) { NamespaceUri = namespaceUri };
+        element.TagName = tagName.ToLowerInvariant();
+        return element;
     }
 
     private static void SetAttributes(Element element, AtomicHtmlToken token)

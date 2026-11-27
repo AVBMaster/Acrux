@@ -4,6 +4,11 @@ namespace Acrux.Core.Dom.Parser;
 
 internal class HtmlTreeBuilder
 {
+    // The SVG namespace an inline <svg> subtree lives in (SVG 2 §1.1, HTML §4.8.2). An element
+    // under it is foreign content: its presentation attributes are CSS declarations, its tag name
+    // keeps the lowercase spelling, and namespace selectors match it.
+    internal const string SvgNamespaceUri = "http://www.w3.org/2000/svg";
+
     private enum InsertionMode
     {
         Initial,
@@ -79,6 +84,22 @@ internal class HtmlTreeBuilder
 
         _tree.Flush();
         _shouldSkipLeadingNewline = false;
+
+        // HTML §13.2.5: once the insertion mode is past the document's HTML scaffolding, a token
+        // is processed in foreign content when the current node is not in the HTML namespace. This
+        // is what makes an inline <svg> subtree its own world — the presentation attributes become
+        // CSS declarations, the casing rules differ, and namespace selectors match.
+        if (_insertionMode is not (InsertionMode.BeforeHtml or InsertionMode.BeforeHead
+                or InsertionMode.InHead or InsertionMode.AfterHead or InsertionMode.AfterBody
+                or InsertionMode.AfterAfterBody))
+        {
+            var topNamespace = _tree.OpenElements.TopStackItem?.NamespaceUri;
+            if (topNamespace != null && topNamespace != "http://www.w3.org/1999/xhtml")
+            {
+                ProcessTokenInForeignContent(token);
+                return;
+            }
+        }
 
         switch (token.Type)
         {
@@ -230,12 +251,52 @@ internal class HtmlTreeBuilder
                 goto case InsertionMode.InBody;
 
             case InsertionMode.InBody:
+                // HTML §4.8.2: an <svg> start tag switches to foreign content. Everything until
+                // its matching end tag is parsed in the SVG namespace (§13.2.5.5).
+                if (tagName == "svg")
+                {
+                    _tree.InsertForeignElement(token, SvgNamespaceUri);
+                    return;
+                }
                 ProcessStartTagForInBody(token);
                 break;
 
             default:
                 ProcessStartTagForInBody(token);
                 break;
+        }
+    }
+
+    /// <summary>Processes a token while the current node is foreign content (HTML §13.2.5). For the
+    /// SVG subtree this engine supports — presentation attributes, plain character data and
+    /// self-closing shapes — the element is inserted into the SVG namespace, and an end tag matching
+    /// the SVG element on the stack closes back into HTML.</summary>
+    private void ProcessTokenInForeignContent(AtomicHtmlToken token)
+    {
+        switch (token.Type)
+        {
+            case HtmlToken.TokenType.StartTag:
+                var startName = token.GetName().ToLowerInvariant();
+                if (startName == "svg")
+                {
+                    // A nested <svg> is its own element, not a re-entry (SVG 2 §2.3).
+                    _tree.InsertForeignElement(token, SvgNamespaceUri);
+                    return;
+                }
+                _tree.InsertForeignElement(token, SvgNamespaceUri);
+                return;
+
+            case HtmlToken.TokenType.EndTag:
+                var endName = token.GetName().ToLowerInvariant();
+                _tree.ProcessForeignEndTag(endName, SvgNamespaceUri);
+                return;
+
+            case HtmlToken.TokenType.Character:
+                ProcessCharacter(token);
+                return;
+
+            default:
+                return;
         }
     }
 

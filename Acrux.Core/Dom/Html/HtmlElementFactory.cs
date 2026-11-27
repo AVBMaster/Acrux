@@ -219,6 +219,26 @@ public static class HtmlElementFactory
         return new HTMLUnknownElement(null, lower);
     }
 
+    /// <summary>The SVG namespace. An element AngleSharp built inside an inline <c>&lt;svg&gt;</c>
+    /// carries this, not the HTML one, and the whole SVG surface keys on it: presentation attributes
+    /// become CSS declarations, the casing rules differ, and namespace selectors match.</summary>
+    public const string SvgNamespace = "http://www.w3.org/2000/svg";
+
+    /// <summary>Creates an element preserving the namespace the parser gave it. HTML keeps its
+    /// defaults; an SVG element is recorded in the SVG namespace and its tag name is the lowercase
+    /// local name (HTML §4.8.2: inline SVG is foreign content, and its adjusted tag name is lowercase
+    /// — measured: 'rect.tagName' is 'rect', not 'RECT').</summary>
+    public static HtmlElement Create(string tagName, string? namespaceUri)
+    {
+        var el = Create(tagName);
+        if (namespaceUri == SvgNamespace)
+        {
+            el.NamespaceUri = SvgNamespace;
+            el.TagName = tagName.ToLowerInvariant();
+        }
+        return el;
+    }
+
     /// <summary>HTML §4.13.2: ':defined' matches a known HTML element. A tag the parser built as an
     /// HTMLUnknownElement (measured: a <code>&lt;unknown-el&gt;</code>) does not match it — the
     /// reference only answers true for tags that name a real interface.</summary>
