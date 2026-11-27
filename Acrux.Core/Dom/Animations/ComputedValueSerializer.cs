@@ -855,7 +855,12 @@ public static class ComputedValueSerializer
             // computed value (measured: 'text-emphasis: filled circle' reads back as 'circle').
             case "text-emphasis-style": return TextEmphasisStyleText(style.TextEmphasisStyle);
             case "text-emphasis-position": return EmphasisPositionText(style.TextEmphasisPosition);
-            case "will-change": return style.WillChange ?? "auto";
+            // The computed value of 'will-change' keeps the page's identifiers but folds the list
+            // the way the reference engine prints it: identifiers comma-separated with no spaces
+            // (measured: 'will-change: transform,opacity' reads back 'transform,opacity' and
+            // 'transform, opacity' — written with a space — reads back the same, so the separator
+            // the page used is not carried through). A single keyword or 'auto' is left as it is.
+            case "will-change": return WillChangeComputedText(style.WillChange);
             // The computed value of 'content' is the list the page wrote, with the substitutions
             // the property owns already made (see CssFunctionEvaluator.EvaluateForContent). A lone
             // 'none' is left as it is here: whether it stands for a generated box that draws
@@ -1568,6 +1573,22 @@ public static class ComputedValueSerializer
             else if (p == "left") kept.Add(p);
         }
         return kept.Count == 0 ? "over" : string.Join(" ", kept);
+    }
+
+    /// <summary>The computed value of 'will-change' is the list of identifiers the page named, each
+    /// trimmed and joined by a comma with no space (measured: the reference reads
+    /// 'will-change: transform,opacity' and 'transform, opacity' back the same way). A custom
+    /// property name is left as written — it is an identifier like the rest, and the page's own
+    /// spelling of it is preserved; 'auto' and a single keyword pass through unchanged.</summary>
+    private static string WillChangeComputedText(string? stored)
+    {
+        var value = stored?.Trim();
+        if (string.IsNullOrEmpty(value) || value == "auto") return "auto";
+        if (value.IndexOf(',') < 0) return value;
+        var parts = value.Split(',');
+        for (int i = 0; i < parts.Length; i++)
+            parts[i] = parts[i].Trim();
+        return string.Join(",", parts);
     }
 
     /// <summary>One logical corner's radius, read off the physical corner the box's direction places

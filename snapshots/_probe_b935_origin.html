@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+// A definite-width box removes the viewport artifact: transform-origin percentages resolve
+// against the box's own border box, not the viewport.
+const mk=(css,w)=>{const d=document.createElement('div');d.style.width=w+'px';d.style.height='40px';document.getElementById('host').appendChild(d);d.style.cssText+=';'+css;const v=getComputedStyle(d);
+return w+'px '+css+' => origin='+JSON.stringify(v.transformOrigin);};
+const out=[
+ mk('',100),
+ mk('transform-origin:50% 50%',100),
+ mk('transform-origin:center',100),
+ mk('transform-origin:top left',100),
+ mk('transform-origin:25% 75%',200),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>

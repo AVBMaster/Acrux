@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => tf='+JSON.stringify(v.transform)+' origin='+JSON.stringify(v.transformOrigin)+' style='+JSON.stringify(v.transformStyle)+' wc='+JSON.stringify(v.willChange)+' bi='+JSON.stringify(v.backfaceVisibility)+' persp='+JSON.stringify(v.perspective);};
+const out=[
+ mk('transform:translate(10px,20px)'),
+ mk('transform:rotate(45deg)'),
+ mk('transform:scale(2)'),
+ mk('transform:matrix(1,0,0,1,0,0)'),
+ mk('transform:none'),
+ mk('transform:translateX(5px) rotate(30deg) scale(1.5)'),
+ mk('transform-origin:top left'),
+ mk('transform-origin:50% 50%'),
+ mk('transform-style:preserve-3d'),
+ mk('will-change:transform'),
+ mk('will-change:transform,opacity'),
+ mk('backface-visibility:hidden'),
+ mk('perspective:1000px'),
+ mk('perspective:none'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
