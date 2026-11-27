@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => deco='+JSON.stringify(v.textDecoration)+' line='+JSON.stringify(v.textDecorationLine)+' style='+JSON.stringify(v.textDecorationStyle)+' color='+JSON.stringify(v.textDecorationColor)+' thick='+JSON.stringify(v.textDecorationThickness)+' skip='+JSON.stringify(v.textDecorationSkipInk)+' uoff='+JSON.stringify(v.textUnderlineOffset);};
+const out=[
+ mk('text-decoration:underline'),
+ mk('text-decoration:underline wavy red'),
+ mk('text-decoration:line-through overline dotted'),
+ mk('text-decoration:none'),
+ mk('text-decoration-line:underline overline'),
+ mk('text-decoration-thickness:3px'),
+ mk('text-decoration-skip-ink:none'),
+ mk('text-underline-offset:4px'),
+ mk('text-underline-offset:20%'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
