@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+// Elements stay in the DOM: a computed value read back after removal answers '' in the
+// reference engine, so each row keeps its box and the <pre> only records the strings.
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);return css+' => '+['overflow','overflowX','overflowY','overscrollBehavior','scrollBehavior','textOverflow','whiteSpace','boxDecorationBreak','orphans','widows'].map(k=>k+'='+JSON.stringify(v[k])).join(' ');};
+const out=[
+ mk('overflow:hidden'),
+ mk('overflow:auto scroll'),
+ mk('overflow-x:scroll'),
+ mk('overflow-y:clip'),
+ mk('overscroll-behavior:contain'),
+ mk('overscroll-behavior-x:auto'),
+ mk('scroll-behavior:smooth'),
+ mk('text-overflow:ellipsis'),
+ mk('white-space:pre-wrap'),
+ mk('box-decoration-break:clone'),
+ mk('orphans:3'),
+ mk('widows:4'),
+ mk('overflow:hidden;text-overflow:ellipsis;white-space:nowrap'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
