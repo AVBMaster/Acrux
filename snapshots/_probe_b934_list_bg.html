@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<ul id=host></ul>
+<pre id=out></pre><script>
+const mk=(css)=>{const li=document.createElement('li');document.getElementById('host').appendChild(li);li.style.cssText=css;const v=getComputedStyle(li);
+return css+' => list='+JSON.stringify(v.listStyle)+' type='+JSON.stringify(v.listStyleType)+' pos='+JSON.stringify(v.listStylePosition)+' img='+JSON.stringify(v.listStyleImage)+' bgAtt='+JSON.stringify(v.backgroundAttachment)+' bgPos='+JSON.stringify(v.backgroundPosition);};
+const out=[
+ mk('list-style:square inside'),
+ mk('list-style:none'),
+ mk('list-style:decimal outside'),
+ mk('list-style-position:inside'),
+ mk('background-attachment:fixed'),
+ mk('background-attachment:scroll local'),
+ mk('background-position:center top'),
+ mk('background-position:10px 20px'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
