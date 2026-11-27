@@ -1436,6 +1436,16 @@ public static class ComputedValueSerializer
     /// slash at all because the line-height it did not set is still 'normal').</summary>
     private static string FontShorthandText(ComputedStyle style)
     {
+        // The 'font' shorthand's variant keyword only spells 'normal' or 'small-caps' (CSS Fonts 4
+        // §3.1), so a font-variant-caps value it cannot spell — or a font-variant-ligatures value,
+        // which the shorthand does not control at all — makes it unserializable, and the reference
+        // engine answers the empty string for it then (measured: 'font-variant-caps:
+        // all-small-caps' and 'font-variant-ligatures: common-ligatures' both read font as '',
+        // while 'font-variant: small-caps' still reads through it as 'small-caps ...').
+        var caps = style.FontVariantCaps;
+        if (caps != "normal" && caps != "small-caps") return "";
+        var ligatures = style.GetEchoed("font-variant-ligatures");
+        if (!string.IsNullOrEmpty(ligatures) && ligatures != "normal") return "";
         var parts = new System.Collections.Generic.List<string>(8);
         if (style.FontStyleCssText != "normal") parts.Add(style.FontStyleCssText);
         if (style.FontVariantCaps != "normal") parts.Add(style.FontVariantCaps);

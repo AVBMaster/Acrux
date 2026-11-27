@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => font='+JSON.stringify(v.font)+' ls='+JSON.stringify(v.letterSpacing)+' ws='+JSON.stringify(v.wordSpacing)+' fv='+JSON.stringify(v.fontVariant)+' fvl='+JSON.stringify(v.fontVariantLigatures)+' fvc='+JSON.stringify(v.fontVariantCaps)+' fw='+JSON.stringify(v.fontWeight)+' fst='+JSON.stringify(v.fontStretch);};
+const out=[
+ mk('letter-spacing:2px'),
+ mk('letter-spacing:normal'),
+ mk('word-spacing:5px'),
+ mk('font-variant:small-caps'),
+ mk('font-variant-ligatures:common-ligatures'),
+ mk('font-variant-caps:all-small-caps'),
+ mk('font-weight:bold'),
+ mk('font-stretch:condensed'),
+ mk('letter-spacing:0.1em'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
