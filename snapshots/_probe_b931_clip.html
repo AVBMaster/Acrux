@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><head><style>
+body{margin:0}
+.c{width:80px;height:60px;padding:10px;border:8px solid rgba(0,0,0,.25);
+   background-color:#48c;background-repeat:no-repeat;background-image:none;box-sizing:border-box;
+   display:inline-block;vertical-align:top;margin:2px}
+</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+// background-clip x background-origin matrix; a padding-box origin + content-box clip is the
+// discriminating pair, and border-box clip is the default (paints under the border).
+const clips=['border-box','padding-box','content-box','text'];
+const origins=['border-box','padding-box','content-box'];
+const host=document.getElementById('host');
+const rows=[];
+let i=0;
+for(const clip of clips)for(const origin of origins){
+  const d=document.createElement('div');
+  d.className='c';
+  d.id='k'+(i++);
+  d.style.backgroundClip=clip;
+  d.style.backgroundOrigin=origin;
+  // a painted image so clip/origin have something to bound
+  d.style.backgroundImage='linear-gradient(#f00,#f00)';
+  host.appendChild(d);
+  const v=getComputedStyle(d);
+  rows.push(d.id+' clip='+v.backgroundClip+' origin='+v.backgroundOrigin);
+}
+document.getElementById('out').textContent=rows.join('\n');
+</script></body></html>
