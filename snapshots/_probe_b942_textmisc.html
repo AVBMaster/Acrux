@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => te='+JSON.stringify(v.textEmphasis)+' tes='+JSON.stringify(v.textEmphasisStyle)+' tec='+JSON.stringify(v.textEmphasisColor)+' tep='+JSON.stringify(v.textEmphasisPosition)+' to='+JSON.stringify(v.textOrientation)+' wm='+JSON.stringify(v.writingMode)+' va='+JSON.stringify(v.verticalAlign)+' lh='+JSON.stringify(v.lineHeight);};
+const out=[
+ mk('text-emphasis:filled circle'),
+ mk('text-emphasis:dot'),
+ mk('text-emphasis-style:double-circle'),
+ mk('text-emphasis-position:under right'),
+ mk('text-orientation:vertical'),
+ mk('writing-mode:vertical-rl'),
+ mk('writing-mode:horizontal-tb'),
+ mk('vertical-align:super'),
+ mk('vertical-align:5px'),
+ mk('line-height:1.5'),
+ mk('line-height:20px'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
