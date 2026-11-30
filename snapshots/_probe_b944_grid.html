@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => tc='+JSON.stringify(v.gridTemplateColumns)+' tr='+JSON.stringify(v.gridTemplateRows)+' gap='+JSON.stringify(v.gap)+' ac='+JSON.stringify(v.gridAutoColumns)+' af='+JSON.stringify(v.gridAutoFlow)+' ar='+JSON.stringify(v.gridAutoRows)+' area='+JSON.stringify(v.gridArea);};
+const out=[
+ mk('grid-template-columns:100px 1fr'),
+ mk('grid-template-columns:repeat(3,1fr)'),
+ mk('grid-template-rows:auto auto'),
+ mk('grid-gap:10px'),
+ mk('grid-gap:10px 20px'),
+ mk('grid-auto-columns:100px'),
+ mk('grid-auto-flow:row dense'),
+ mk('grid-area:span 2'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
