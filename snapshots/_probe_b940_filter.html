@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => filter='+JSON.stringify(v.filter)+' clip='+JSON.stringify(v.clipPath);};
+const out=[
+ mk('filter:blur(5px)'),
+ mk('filter:brightness(1.5)'),
+ mk('filter:blur(2px) brightness(0.8) sepia(0.5)'),
+ mk('filter:none'),
+ mk('filter:drop-shadow(4px 4px 2px red)'),
+ mk('clip-path:circle(50%)'),
+ mk('clip-path:inset(10px)'),
+ mk('clip-path:polygon(0 0, 100% 0, 50% 100%)'),
+ mk('clip-path:none'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
