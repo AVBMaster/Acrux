@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => g='+JSON.stringify(v.flexGrow)+' s='+JSON.stringify(v.flexShrink)+' b='+JSON.stringify(v.flexBasis)+' flex='+JSON.stringify(v.flex)+' al='+JSON.stringify(v.alignSelf)+' just='+JSON.stringify(v.justifySelf)+' ord='+JSON.stringify(v.order);};
+const out=[
+ mk('flex:1'),
+ mk('flex:2 0 100px'),
+ mk('flex:none'),
+ mk('flex:auto'),
+ mk('flex-grow:0.5'),
+ mk('flex-basis:content'),
+ mk('align-self:center'),
+ mk('order:3'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
