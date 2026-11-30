@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');d.style.width='100px';d.style.height='60px';document.getElementById('host').appendChild(d);d.style.cssText+=';'+css;const v=getComputedStyle(d);
+return css+' => fit='+JSON.stringify(v.objectFit)+' pos='+JSON.stringify(v.objectPosition)+' ovb='+JSON.stringify(v.objectViewBox);};
+const out=[
+ mk('object-fit:cover'),
+ mk('object-fit:contain'),
+ mk('object-fit:none'),
+ mk('object-fit:scale-down'),
+ mk('object-fit:fill'),
+ mk('object-position:center'),
+ mk('object-position:25% 75%'),
+ mk('object-position:10px 20px'),
+ mk('object-view-box:25% 25% 50% 50%'),
+ mk('object-view-box:none'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
