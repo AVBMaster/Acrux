@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => bc='+JSON.stringify(v.borderCollapse)+' bs='+JSON.stringify(v.borderSpacing)+' tl='+JSON.stringify(v.tableLayout)+' cs='+JSON.stringify(v.captionSide)+' es='+JSON.stringify(v.emptyCells)+' vp='+JSON.stringify(v.visibility);};
+const out=[
+ mk('border-collapse:collapse'),
+ mk('border-collapse:separate'),
+ mk('border-spacing:5px'),
+ mk('border-spacing:5px 10px'),
+ mk('table-layout:fixed'),
+ mk('caption-side:bottom'),
+ mk('empty-cells:hide'),
+ mk('visibility:hidden'),
+ mk('visibility:collapse'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
