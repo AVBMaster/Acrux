@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => name='+JSON.stringify(v.animationName)+' dur='+JSON.stringify(v.animationDuration)+' iter='+JSON.stringify(v.animationIterationCount)+' dir='+JSON.stringify(v.animationDirection)+' fill='+JSON.stringify(v.animationFillMode)+' play='+JSON.stringify(v.animationPlayState)+' an='+JSON.stringify(v.animation);};
+const out=[
+ mk('animation:slide 2s'),
+ mk('animation:slide 2s linear 1s 3'),
+ mk('animation:slide 2s infinite alternate both'),
+ mk('animation-name:slide'),
+ mk('animation-iteration-count:infinite'),
+ mk('animation-fill-mode:forwards'),
+ mk('animation-direction:reverse'),
+ mk('animation-play-state:paused'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
