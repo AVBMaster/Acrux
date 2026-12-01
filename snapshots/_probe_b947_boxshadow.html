@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');d.style.width='50px';d.style.height='30px';document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => bs='+JSON.stringify(v.boxShadow)+' resize='+JSON.stringify(v.resize)+' caret='+JSON.stringify(v.caretColor)+' oi='+JSON.stringify(v.outline)+' ow='+JSON.stringify(v.outlineWidth)+' oc='+JSON.stringify(v.outlineColor)+' os='+JSON.stringify(v.outlineStyle);};
+const out=[
+ mk('box-shadow:2px 2px red'),
+ mk('box-shadow:1px 1px 2px black'),
+ mk('box-shadow:inset 0 0 5px blue'),
+ mk('box-shadow:2px 2px red, 0 0 4px blue'),
+ mk('box-shadow:none'),
+ mk('resize:both'),
+ mk('caret-color:red'),
+ mk('outline:1px solid red'),
+ mk('outline:2px'),
+ mk('outline:none'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
