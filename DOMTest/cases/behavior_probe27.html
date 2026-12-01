@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  // Promise combinators (async via then)
+  row('P1 Promise.resolve then', function(){return typeof Promise.resolve(5).then==='function'});
+  row('P2 Promise.all exists', function(){return typeof Promise.all});
+  row('P3 Promise.race exists', function(){return typeof Promise.race});
+  row('P4 Promise.allSettled exists', function(){return typeof Promise.allSettled});
+  row('P5 Promise.any exists', function(){return typeof Promise.any});
+  row('P6 Promise.resolve is thenable', function(){return Promise.resolve(1) instanceof Promise});
+  // AbortController/Signal
+  row('AB1 AbortController.signal.aborted', function(){var c=new AbortController();return c.signal.aborted===false});
+  row('AB2 abort sets aborted', function(){var c=new AbortController();c.abort();return c.signal.aborted===true});
+  row('AB3 signal.addEventListener', function(){var c=new AbortController();var hit=false;c.signal.addEventListener('abort',function(){hit=true});c.abort();return hit});
+  // Web APIs existence
+  row('W1 typeof fetch', function(){return typeof fetch});
+  row('W2 typeof WebSocket', function(){return typeof WebSocket});
+  row('W3 typeof Worker', function(){return typeof Worker});
+  row('W4 typeof MessageChannel', function(){return typeof MessageChannel});
+  row('W5 typeof BroadcastChannel', function(){return typeof BroadcastChannel});
+  row('W6 typeof indexedDB', function(){return typeof indexedDB});
+  row('W7 typeof crypto.subtle', function(){return typeof crypto.subtle});
+  row('W8 typeof crypto.randomUUID', function(){return typeof crypto.randomUUID});
+})();
+</script></body></html>

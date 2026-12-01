@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,50)}window.__T(l,true,'v=['+String(v)+']')}
+  var s = window.screen;
+  row('A1 initial onchange', function(){return String(s.onchange)});
+  row('A2 set to function', function(){s.onchange=function(){}; return typeof s.onchange});
+  row('A3 read back', function(){return s.onchange===null?'NULL':typeof s.onchange});
+  // Now the same for a fresh read
+  var s2 = window.screen;
+  row('A4 same object?', function(){return String(s===s2)});
+  row('A5 read again onchange', function(){return s2.onchange===null?'NULL':typeof s2.onchange});
+})();
+</script></body></html>

@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><body><pre id=out></pre><script>
+const out=[];
+out.push('scheme='+JSON.stringify(window.matchMedia('(prefers-color-scheme: light)').matches));
+out.push('schemeDark='+JSON.stringify(window.matchMedia('(prefers-color-scheme: dark)').matches));
+out.push('reduced='+JSON.stringify(window.matchMedia('(prefers-reduced-motion: reduce)').matches));
+out.push('noPref='+JSON.stringify(window.matchMedia('(prefers-reduced-motion: no-preference)').matches));
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>

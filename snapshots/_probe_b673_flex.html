@@ -1,0 +1,60 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:8px;font:14px monospace}
+.row{white-space:pre;font:12px monospace}
+</style></head><body><div id="out"></div>
+<script>
+const out=[];
+function L(t,v){out.push("L~"+t+"~"+String(v).split(" ").join("_"));}
+function rect(el){const r=el.getBoundingClientRect();return Math.round(r.width)+"x"+Math.round(r.height);}
+function mk(html,css){const d=document.createElement("div");d.setAttribute("style",css);d.innerHTML=html;document.body.appendChild(d);return d;}
+
+// flex grow/shrink with various basis
+let f=mk("<div style='flex:1;background:#fcc'>A</div><div style='flex:2;background:#ccf'>B</div>","display:flex;width:300px");
+let a=f.children[0].getBoundingClientRect().width, b=f.children[1].getBoundingClientRect().width;
+L("flex-grow-1-2",Math.round(a)+"_"+Math.round(b));
+f.remove();
+// flex-basis 0
+f=mk("<div style='flex:1 1 0;background:#fcc'>A</div><div style='flex:1 1 0;background:#ccf'>B</div>","display:flex;width:300px");
+L("flex-basis-0",Math.round(f.children[0].getBoundingClientRect().width)+"_"+Math.round(f.children[1].getBoundingClientRect().width));
+f.remove();
+// flex-wrap
+f=mk("<div style='flex:0 0 200px;background:#fcc'>A</div><div style='flex:0 0 200px;background:#ccf'>B</div>","display:flex;flex-wrap:wrap;width:300px");
+L("flex-wrap-w",Math.round(f.getBoundingClientRect().width)+"_"+Math.round(f.getBoundingClientRect().height));
+f.remove();
+// justify-content space-between
+f=mk("<div style='width:50px;background:#fcc'>A</div><div style='width:50px;background:#ccf'>B</div>","display:flex;justify-content:space-between;width:300px");
+L("jc-between-a",Math.round(f.children[0].getBoundingClientRect().x));
+L("jc-between-b",Math.round(f.children[1].getBoundingClientRect().x));
+f.remove();
+// align-items center
+f=mk("<div style='width:50px;height:20px;background:#fcc'>A</div><div style='width:50px;height:40px;background:#ccf'>B</div>","display:flex;align-items:center;width:200px;height:60px");
+L("ai-center-a-y",Math.round(f.children[0].getBoundingClientRect().y));
+f.remove();
+// flex-direction column
+f=mk("<div style='width:50px;background:#fcc'>A</div><div style='width:50px;background:#ccf'>B</div>","display:flex;flex-direction:column;width:100px;height:100px");
+L("fd-col-a",rect(f.children[0]));
+L("fd-col-b",rect(f.children[1]));
+f.remove();
+// order
+f=mk("<div style='order:2;background:#fcc'>A</div><div style='order:1;background:#ccf'>B</div>","display:flex;width:200px");
+L("order-first",f.children[0].getBoundingClientRect().x);
+L("order-second",f.children[1].getBoundingClientRect().x);
+f.remove();
+// gap
+f=mk("<div style='width:50px;background:#fcc'>A</div><div style='width:50px;background:#ccf'>B</div>","display:flex;gap:20px;width:200px");
+L("flex-gap-b",Math.round(f.children[1].getBoundingClientRect().x));
+f.remove();
+
+// grid auto-placement
+let g=mk("<div style='background:#fcc'>A</div><div style='background:#ccf'>B</div><div style='background:#cfc'>C</div>","display:grid;grid-template-columns:50px 50px;width:200px");
+L("grid-auto-a",rect(g.children[0]));
+L("grid-auto-b",rect(g.children[1]));
+L("grid-auto-c",rect(g.children[2]));
+g.remove();
+// grid column span
+g=mk("<div style='grid-column:span 2;background:#fcc'>A</div>","display:grid;grid-template-columns:50px 50px;width:200px");
+L("grid-span2",rect(g.children[0]));
+g.remove();
+
+document.getElementById("out").textContent=out.join("\n");
+</script></body></html>

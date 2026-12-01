@@ -43,7 +43,8 @@ public sealed class PageEngine : IDisposable
     /// does, so a tab renders the same frame here as it does there.
     /// </summary>
     private readonly Acrux.Core.Dom.Animations.CssAnimationEngine _animations = new();
-    /// <summary>True while the last sample left a live effect behind.</summary>
+    /// <summary>True while at least one effect needs a future autonomous sample.
+    /// Paused animations and completed fills remain in the engine but stay asleep.</summary>
     private bool _animationsRunning;
     // Whether the last animation sample changed something layout consumes, as opposed
     // to something only paint consumes. Decides the dirt level of the next stage.
@@ -72,8 +73,8 @@ public sealed class PageEngine : IDisposable
     private float _animDamageScrollX, _animDamageScrollY;
     private float _animDamageViewportW, _animDamageViewportH;
     private int _animDamageTargets;
-    // Set by the sample that observed the last effect retire, which is what asks the
-    // pipeline for its extra style round (see RunPipeline).
+    // Set when an effect stops contributing, which asks the pipeline for an extra
+    // cascade/layout round to restore its underlying value (see UpdatePipeline).
     private bool _animEffectsEnded;
     /// <summary>Resolves replaced-element intrinsic sizes against this document's own image
     /// cache and base URL. Installed for the duration of every pipeline pass.</summary>
@@ -280,6 +281,8 @@ public sealed class PageEngine : IDisposable
 
     /// <summary>Timeline time the last animation sample was taken at.</summary>
     private double _lastSampleTimelineMs;
+    private long _observedImageCompletion;
+    private bool _imagesAffectLayout;
 
     /// <summary>
     /// How long the host may sleep before calling <see cref="UpdatePipeline"/>
@@ -288,7 +291,8 @@ public sealed class PageEngine : IDisposable
     /// This is the difference between an animation that runs at the display rate
     /// and one that runs at whatever the host's idle poll happens to be. An idle
     /// page with no timers and no effects waits the full idle interval; a page
-    /// with a live effect waits only until its next frame boundary.
+    /// with a time-advancing effect waits only until its next frame boundary;
+    /// retained paused/fill effects do not schedule animation frames.
     /// </summary>
     public int NextWorkDelayMs
     {
@@ -296,6 +300,8 @@ public sealed class PageEngine : IDisposable
         {
             int due = NextTimerDelayMs;
             int waitMs = due == int.MaxValue ? IdleWaitMs : Math.Clamp(due, 1, IdleWaitMs);
+            if (_imageCache.HasPendingLoads)
+                waitMs = Math.Min(waitMs, 16);
 
             if (!_animationsRunning) return waitMs;
 
@@ -418,11 +424,15 @@ public sealed class PageEngine : IDisposable
         {
             var preT0 = Acrux.Core.PerfTrace.Now();
             _imageCache.Clear();
+            _observedImageCompletion = _imageCache.CompletionVersion;
+            _imagesAffectLayout = false;
             _typefaceCache.Clear();
             PaintOpPool.Clear(); // recycle the previous page's pooled ops
+            Acrux.Rendering.ScrollLayerCache.ClearAll();
             // This document's images decode through this engine's cache, not whichever
             // engine installed last into the shared seam (see RunPipeline's scope).
-            _replacedResolver = Acrux.Rendering.PaintVisitor.BuildReplacedIntrinsicResolver(_imageCache, baseUrl);
+            _replacedResolver = Acrux.Rendering.PaintVisitor.BuildReplacedIntrinsicResolver(
+                _imageCache, baseUrl, () => _imagesAffectLayout = true);
             Acrux.Core.Layout.ReplacedIntrinsicSizes.Resolver = _replacedResolver;
             Acrux.Core.PerfTrace.TraceMs("engine.LoadHtml.pre", preT0);
             _sink.ReportLoadProgress();
@@ -434,6 +444,7 @@ public sealed class PageEngine : IDisposable
             _sink.ReportLoadProgress();
 
             _document = load.Document;
+            long loadedStyleVersion = DomMutationTracker.Version;
             _baseUrl = baseUrl;
             _styleComputer = load.StyleComputer;
             _incremental = null; // fresh node tree — drop the layout cache
@@ -474,6 +485,9 @@ public sealed class PageEngine : IDisposable
             _sink.ReportLoadProgress();
 
             MarkLayout();
+            // The loader already computed styles; reuse them when scripts changed nothing.
+            if (DomMutationTracker.Version == loadedStyleVersion)
+                _styleDirty = false;
             _sink.InvalidateFrameBaseline();
             _title = load.Document.Title ?? "";
             _sink.ReportTitle(_title);
@@ -502,17 +516,29 @@ public sealed class PageEngine : IDisposable
                 if (c is Element ce) queue.Enqueue(ce);
         }
 
-        foreach (var s in scripts)
+        // Downloads overlap, while execution below remains in document order.
+        var downloads = new Task<string?>?[scripts.Count];
+        for (int i = 0; i < scripts.Count; i++)
         {
+            var src = scripts[i].GetAttribute("src");
+            if (string.IsNullOrEmpty(src)) continue;
+            var url = ResolveUrl(src, baseUrl);
+            if (url != null)
+                downloads[i] = Task.Run(() => FetchHtml(url));
+        }
+
+        for (int i = 0; i < scripts.Count; i++)
+        {
+            var s = scripts[i];
             var src = s.GetAttribute("src");
             try
             {
                 if (!string.IsNullOrEmpty(src))
                 {
+                    if (downloads[i] == null) continue;
                     var url = ResolveUrl(src, baseUrl);
-                    if (url == null) continue;
-                    var code = FetchHtml(url);
-                    _js.Execute(code, url);
+                    var code = downloads[i]!.GetAwaiter().GetResult();
+                    _js.Execute(code, url!);
                 }
                 else
                 {
@@ -2129,14 +2155,12 @@ public sealed class PageEngine : IDisposable
             _stSampleMs += (Stopwatch.GetTimestamp() - sT) * 1000 / Stopwatch.Frequency;
             _stSampleN++;
 
-            bool wasRunning = _animationsRunning;
             _animationsRunning = result.HasActiveAnimations;
-            if (wasRunning && !_animationsRunning)
+            if (result.EffectsEnded)
             {
-                // The last effect just ended, and it leaves its final values written into
-                // the computed styles. Only the cascade can take them back away, so an
-                // animation ending is a style change: without this an element that
-                // animated away and back would stay where the animation left it.
+                // A no-fill effect (or a cancelled contribution) leaves its last
+                // animated value in ComputedStyle. Re-resolve even when another effect
+                // is still active, then lay out and paint the restored underlying value.
                 _styleDirty = true;
                 _dlDirty = true;
                 _paintVisible = true;
@@ -2163,12 +2187,13 @@ public sealed class PageEngine : IDisposable
                         $"tab{_id} t={_animations.Timeline.CurrentTimeMs:F1}ms " +
                         $"kf={_styleComputer.CollectKeyframeRules(_document).Count} " +
                         $"active={result.HasActiveAnimations} effects={_animations.ActiveEffectCount} " +
+                        $"advanced={result.TimeAdvanced} ended={result.EffectsEnded} " +
                         $"animated={result.AnimatedElements} layout={result.NeedsLayout} " +
                         $"live={_animations.DescribeActiveEffectsForDiagnostics()}\n");
                 }
                 catch { }
             }
-            return result.HasActiveAnimations;
+            return result.TimeAdvanced || result.EffectsEnded;
         }
         catch (Exception ex)
         {
@@ -2345,6 +2370,15 @@ public sealed class PageEngine : IDisposable
     public bool UpdatePipeline()
     {
         if (_document == null) return false;
+        long imageCompletion = _imageCache.CompletionVersion;
+        if (imageCompletion != _observedImageCompletion)
+        {
+            _observedImageCompletion = imageCompletion;
+            if (_imagesAffectLayout)
+                _layoutDirty = true;
+            _dlDirty = true;
+            _paintVisible = true;
+        }
         // Layout and paint below ask the seam for replaced-element sizes; claim it for this
         // document, so a second engine in the same process cannot answer with its own cache.
         using IDisposable? replacedScope = _replacedResolver == null
@@ -2359,16 +2393,9 @@ public sealed class PageEngine : IDisposable
         long ffStart = firstFrame ? Stopwatch.GetTimestamp() : 0;
         long ffAfterStyle = 0, ffAfterLayout = 0;
 
-        // A live effect is itself a reason to run the pipeline again: nothing else
-        // about the page has changed, but its style has. Asking for the next pass
-        // is what keeps an animation running after the first frame. An effect that
-        // is entirely off-screen is the exception — its sample advances, but its
-        // output cannot be seen, so neither the paint walk nor the raster runs for
-        // it (see AnimDamageVisible).
-        if (_animationsRunning && !_animOffscreen)
-        {
-            _dlDirty = true;
-        }
+        // Do not pre-dirty the display list merely because an effect is retained:
+        // paused and completed fill effects are asleep. AdvanceAnimations below
+        // reports TimeAdvanced/NeedsRepaint, and only that result dirties paint.
 
         // Style is re-resolved when the document changed. It is NOT re-resolved for
         // an animation frame where nothing else is dirty: the animation overwrites
@@ -2377,11 +2404,10 @@ public sealed class PageEngine : IDisposable
         // real page it is the single most expensive thing in the frame. The engine
         // is told which case this is, so it knows a transition may not start.
         //
-        // The two stages may need one extra round together, for exactly one case: the
-        // last effect ending. That re-dirties style, because restoring the values the
-        // animation had overridden is something only the cascade can do — and the paint
-        // walk must not run before that restore, or it bakes in the animated value and
-        // the element keeps the look of a frame that no longer exists.
+        // The two stages may need one extra round together when an effect stops
+        // contributing. That re-dirties style, because restoring overridden values is
+        // something only the cascade can do — and paint must not run before the restore,
+        // or it bakes in the animated value of a frame that no longer exists.
         for (int round = 0; ; round++)
         {
             bool styleRecomputed = _styleDirty;

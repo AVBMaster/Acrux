@@ -50,6 +50,12 @@ public sealed class CssAnimation
     /// <summary>Iteration indices already reported through animationiteration.</summary>
     public HashSet<double> ReportedIterations { get; } = new();
 
+    /// <summary>Sampling bookkeeping for paused and filled effects, which stay in the
+    /// animation list after their timeline value has stopped moving.</summary>
+    internal bool HasSampled { get; set; }
+    internal double LastLocalTimeMs { get; set; } = double.NaN;
+    internal Dictionary<string, string> LastValues { get; } = new(StringComparer.Ordinal);
+
     public CssAnimation(string name, CssKeyframes keyframes, int index)
     {
         Name = name;
@@ -101,6 +107,9 @@ public sealed class CssTransition
 
     /// <summary>True once transitionstart has been queued.</summary>
     public bool StartEventSent { get; set; }
+
+    /// <summary>Last timeline instant sampled into the computed style.</summary>
+    internal double LastSampleTimeMs { get; set; } = double.NaN;
 
     public CssTransition(string property, string fromValue, string toValue, double startTimeMs,
         double durationMs, AnimationTimingFunction easing)

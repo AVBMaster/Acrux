@@ -1,0 +1,45 @@
+<!doctype html><html><head><meta charset=utf-8><style>
+body{font:12px monospace}#r0{ position-anchor: initial }
+#r1{ position-anchor: unset }
+#r2{ anchor-name: initial }
+#r3{ text-spacing-trim: initial }
+#r4{ container-name: unset }
+#r5{ view-transition-name: initial }
+#r6{ text-underline-offset: initial }
+#r7{ caret-shape: unset }
+#r8{ forced-color-adjust: initial }
+#r9{ content-visibility: initial }
+#r10{ scrollbar-gutter: initial }
+#r11{ touch-action: initial }
+#r12{ user-select: unset }
+#r13{ aspect-ratio: initial }
+#r14{ will-change: initial }
+#r15{ interpolate-size: initial }
+#r16{ text-box: normal }
+#r17{ field-sizing: content }
+#r18{ position-area: center }
+</style></head><body><div id="r0">x</div>
+<div id="r1">x</div>
+<div id="r2">x</div>
+<div id="r3">x</div>
+<div id="r4">x</div>
+<div id="r5">x</div>
+<div id="r6">x</div>
+<div id="r7">x</div>
+<div id="r8">x</div>
+<div id="r9">x</div>
+<div id="r10">x</div>
+<div id="r11">x</div>
+<div id="r12">x</div>
+<div id="r13">x</div>
+<div id="r14">x</div>
+<div id="r15">x</div>
+<div id="r16">x</div>
+<div id="r17">x</div>
+<div id="r18">x</div>
+<pre id="o"></pre>
+<script>(() => {
+  const rows = [["position-anchor","initial"],["position-anchor","unset"],["anchor-name","initial"],["text-spacing-trim","initial"],["container-name","unset"],["view-transition-name","initial"],["text-underline-offset","initial"],["caret-shape","unset"],["forced-color-adjust","initial"],["content-visibility","initial"],["scrollbar-gutter","initial"],["touch-action","initial"],["user-select","unset"],["aspect-ratio","initial"],["will-change","initial"],["interpolate-size","initial"],["text-box","normal"],["field-sizing","content"],["position-area","center"]];
+  const out = rows.map((r, i) => i + "=" + getComputedStyle(document.getElementById("r" + i)).getPropertyValue(r[0]));
+  document.getElementById("o").textContent = out.join("\n");
+})()</script></body></html>

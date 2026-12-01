@@ -1,0 +1,42 @@
+<!DOCTYPE html><html><body><div id="root"></div>
+<script>
+(function () {
+    function safe(fn) {
+        try { return 'ok:' + fn(); }
+        catch (e) { return 'ERR:' + String(e && e.name) + ':' + String(e && e.message).slice(0, 40); }
+    }
+    function eq(label, got, wantValue) {
+        window.__T(label, String(got) === String(wantValue),
+            'got=[' + String(got) + '] want=[' + String(wantValue) + ']');
+    }
+    var root = document.getElementById('root');
+    function mk(inner) {
+        var made = document.createElement('div');
+        made.innerHTML = '<form id=f>' + inner + '</form>';
+        root.appendChild(made);
+        return made;
+    }
+    // B1: how does fieldset.form resolve?
+    var b1 = mk('<fieldset><input></fieldset>');
+    var fs = b1.querySelector('fieldset');
+    eq('B1a fieldset.form', String(fs.form), '?');
+    eq('B1b fieldset.form === form', String(fs.form === b1.querySelector('form')), '?');
+    // B2: does a fieldset disabled propagate to the input?
+    var b2 = mk('<fieldset disabled><input id=i2></fieldset>');
+    var fs2 = b2.querySelector('fieldset');
+    eq('B2a fs.disabled', String(fs2.disabled), '?');
+    eq('B2b input.disabled', String(b2.querySelector('#i2').disabled), '?');
+    // E1: label.form
+    var e1 = mk('<label id=lb><input></label>');
+    eq('E1a label.form', String(e1.querySelector('label').form), '?');
+    eq('E1b label.form === form', String(e1.querySelector('label').form === e1.querySelector('form')), '?');
+    // F2: checkbox after reset
+    var f2 = mk('<input type=checkbox checked>');
+    var c = f2.querySelector('input');
+    c.checked = false;
+    eq('F2a after uncheck', String(c.checked), '?');
+    eq('F2b hasAttribute checked', String(c.hasAttribute('checked')), '?');
+    f2.querySelector('form').reset();
+    eq('F2c after reset', String(c.checked), '?');
+})();
+</script></body></html>

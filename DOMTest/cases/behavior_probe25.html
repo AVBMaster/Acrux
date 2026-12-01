@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var host=document.getElementById('host');
+  // Shadow DOM
+  row('SD1 attachShadow', function(){var sr=host.attachShadow({mode:'open'});return sr instanceof ShadowRoot});
+  row('SD2 shadowRoot mode', function(){return host.shadowRoot.mode});
+  row('SD3 shadowRoot host', function(){return host.shadowRoot.host===host});
+  row('SD4 shadow innerHTML', function(){host.shadowRoot.innerHTML='<slot></slot><p>shadow</p>';return host.shadowRoot.innerHTML.indexOf('shadow')>=0});
+  row('SD5 shadow querySelector', function(){return host.shadowRoot.querySelector('p').textContent});
+  row('SD6 shadow getElementById empty', function(){return host.shadowRoot.getElementById('host')});
+  // attachShadow twice fails
+  row('SD7 attachShadow twice fails', function(){try{host.attachShadow({mode:'open'});return 'no-throw';}catch(e){return e.name}});
+  // Custom Elements
+  row('CE1 customElements defined', function(){return typeof customElements.define==='function'});
+  row('CE2 customElements get', function(){customElements.define('my-el',class extends HTMLElement{});return customElements.get('my-el')!==undefined});
+  // Event on shadow
+  row('SD8 event on shadow element', function(){var p=host.shadowRoot.querySelector('p');var hit=false;p.addEventListener('click',function(){hit=true});p.dispatchEvent(new MouseEvent('click'));return hit});
+  host.innerHTML='';
+})();
+</script></body></html>

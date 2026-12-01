@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><body><div id="h">
+<a href="page1" class="link" data-id="10">A</a>
+<a href="page2" class="link ext" data-id="20" target="_blank">B</a>
+<ul><li class="on">1</li><li>2</li><li class="on">3</li></ul>
+</div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  row('S1 attribute equals', function(){return document.querySelectorAll('#h [data-id="10"]').length});
+  row('S2 attribute prefix', function(){return document.querySelectorAll('#h [href^="page"]').length});
+  row('S3 attribute suffix', function(){return document.querySelectorAll('#h [href$="2"]').length});
+  row('S4 attribute contains', function(){return document.querySelectorAll('#h [class*="ext"]').length});
+  row('S5 comma selector', function(){return document.querySelectorAll('#h a, #h li').length});
+  row('S6 child combinator', function(){return document.querySelectorAll('#h > a').length});
+  row('S7 adjacent sibling', function(){return document.querySelectorAll('#h li + li').length});
+  row('S8 pseudo nth-child(2n)', function(){return document.querySelectorAll('#h li:nth-child(2n)').length});
+  row('S9 matches complex', function(){return document.querySelector('#h a.ext').matches('a.link[target]')});
+  row('S10 closest chain', function(){return document.querySelector('#h li').closest('div').id});
+  row('S11 not with class', function(){return document.querySelectorAll('#h a:not(.ext)').length});
+  row('S12 has data attr', function(){return document.querySelectorAll('#h [data-id]').length});
+})();
+</script></body></html>

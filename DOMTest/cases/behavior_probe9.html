@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  // Element properties roundtrip
+  row('P1 Element.dir', function(){var e=document.createElement('div');e.dir='rtl';return e.dir});
+  row('P2 Element.lang', function(){var e=document.createElement('div');e.lang='en';return e.lang});
+  row('P3 Element.draggable', function(){var e=document.createElement('div');e.draggable=true;return e.draggable});
+  row('P4 Element.contentEditable', function(){var e=document.createElement('div');e.contentEditable='true';return e.contentEditable});
+  row('P5 Element.spellcheck', function(){var e=document.createElement('div');e.spellcheck=false;return e.spellcheck});
+  // Element methods
+  row('M1 Element.setAttribute/getAttribute roundtrip', function(){var e=document.createElement('div');e.setAttribute('data-x','1');return e.getAttribute('data-x')});
+  row('M2 Element.removeAttribute', function(){var e=document.createElement('div');e.setAttribute('data-x','1');e.removeAttribute('data-x');return e.getAttribute('data-x')});
+  row('M3 Element.hasAttribute', function(){var e=document.createElement('div');e.setAttribute('data-x','1');return e.hasAttribute('data-x')});
+  row('M4 Element.classList.toggle', function(){var e=document.createElement('div');e.classList.toggle('foo');return e.classList.contains('foo')});
+  // dataset
+  row('D1 dataset get', function(){var e=document.createElement('div');e.setAttribute('data-foo','bar');return e.dataset.foo});
+  row('D2 dataset set', function(){var e=document.createElement('div');e.dataset.foo='bar';return e.getAttribute('data-foo')});
+  row('D3 dataset delete', function(){var e=document.createElement('div');e.dataset.foo='bar';delete e.dataset.foo;return e.getAttribute('data-foo')});
+})();
+</script></body></html>

@@ -13,6 +13,7 @@ public class DocumentManager
     private static readonly Stylesheet _uaStylesheet;
     private static readonly string _defaultHtml;
     private static readonly CssParser _cssParser = new();
+    private static readonly HttpClient _httpClient = new() { Timeout = TimeSpan.FromSeconds(10) };
 
     /// <summary>When true, uses the custom HTML parser (default). When false, uses AngleSharp.</summary>
     public static bool UseCustomParser { get; set; } = true;
@@ -130,7 +131,9 @@ public class DocumentManager
                 try
                 {
                     var stylesheet = _cssParser.Parse(cssText);
-                    ProcessImports(stylesheet, styleComputer, baseUrl);
+                    var importedSheets = await ProcessImports(stylesheet, baseUrl, new HashSet<string>(StringComparer.Ordinal));
+                    foreach (var importedSheet in importedSheets)
+                        styleComputer.AddStylesheet(importedSheet);
                     // The owning element is remembered so the style engine can tell a
                     // sheet the document already contributed from one a script added later.
                     styleComputer.AddStylesheet(stylesheet, owner: styleElement);
@@ -146,48 +149,95 @@ public class DocumentManager
             e.TagName.ToLowerInvariant() == "link" &&
             e.GetAttribute("rel")?.ToLowerInvariant() == "stylesheet");
 
+        // Start every top-level request before awaiting any of them. Parsing and nested
+        // imports can then run concurrently, but the completed trees are committed below
+        // in document link order so completion timing cannot change the cascade.
+        var linkLoads = new List<(Element Link, Task<List<Stylesheet>?> Load)>();
         foreach (var link in linkElements)
         {
             var href = link.GetAttribute("href");
             if (string.IsNullOrEmpty(href)) continue;
             var url = ResolveUrl(baseUrl, href);
             if (url == null) continue;
-            try
-            {
-                using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-                var cssText = await client.GetStringAsync(url);
-                var stylesheet = _cssParser.Parse(cssText);
-                await ProcessImports(stylesheet, styleComputer, url);
-                // Owned by the link element: taking the link out of the document takes its
-                // sheet out too.
-                styleComputer.AddStylesheet(stylesheet, owner: link);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[CSS] Failed to load stylesheet '{url}': {ex}");
-            }
+            linkLoads.Add((link, LoadLinkStylesheetAsync(url)));
+        }
+
+        var loadedLinks = await Task.WhenAll(linkLoads.Select(item => item.Load));
+        for (int linkIndex = 0; linkIndex < loadedLinks.Length; linkIndex++)
+        {
+            var loadedLink = loadedLinks[linkIndex];
+            if (loadedLink == null || loadedLink.Count == 0) continue;
+            for (int i = 0; i < loadedLink.Count - 1; i++)
+                styleComputer.AddStylesheet(loadedLink[i]);
+            // Owned by the link element: taking the link out of the document takes its
+            // sheet out too. Imports remain unowned, as before.
+            styleComputer.AddStylesheet(loadedLink[^1], owner: linkLoads[linkIndex].Link);
         }
     }
 
-    private async Task ProcessImports(Stylesheet stylesheet, StyleComputer styleComputer, string? baseUrl)
+    private async Task<List<Stylesheet>?> LoadLinkStylesheetAsync(string url)
     {
+        try
+        {
+            var cssText = await _httpClient.GetStringAsync(url);
+            var stylesheet = _cssParser.Parse(cssText);
+            var loadingPath = new HashSet<string>(StringComparer.Ordinal) { url };
+            var importedSheets = await ProcessImports(stylesheet, url, loadingPath);
+            importedSheets.Add(stylesheet);
+            return importedSheets;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CSS] Failed to load stylesheet '{url}': {ex}");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Fetches sibling imports in parallel and returns their trees in the original
+    /// ImportRules order, with each imported sheet following its own nested imports.
+    /// The path set belongs to this load only and is copied down each branch.
+    /// </summary>
+    private async Task<List<Stylesheet>> ProcessImports(
+        Stylesheet stylesheet, string? baseUrl, HashSet<string> loadingPath)
+    {
+        var importTasks = new List<Task<List<Stylesheet>>>();
         foreach (var importRule in stylesheet.ImportRules)
         {
             if (string.IsNullOrEmpty(importRule.Url)) continue;
             var url = ResolveUrl(baseUrl, importRule.Url);
             if (url == null) continue;
-            try
+            if (loadingPath.Contains(url))
             {
-                using var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-                var cssText = await client.GetStringAsync(url);
-                var importedStylesheet = _cssParser.Parse(cssText);
-                await ProcessImports(importedStylesheet, styleComputer, url);
-                styleComputer.AddStylesheet(importedStylesheet);
+                Console.WriteLine($"[CSS] Skipping cyclic @import '{importRule.Url}'");
+                continue;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[CSS] Failed to process @import '{importRule.Url}': {ex}");
-            }
+            importTasks.Add(LoadImportedStylesheetAsync(url, importRule.Url, loadingPath));
+        }
+
+        var importedTrees = await Task.WhenAll(importTasks);
+        var result = new List<Stylesheet>();
+        foreach (var importedTree in importedTrees)
+            result.AddRange(importedTree);
+        return result;
+    }
+
+    private async Task<List<Stylesheet>> LoadImportedStylesheetAsync(
+        string url, string importUrl, HashSet<string> loadingPath)
+    {
+        try
+        {
+            var cssText = await _httpClient.GetStringAsync(url);
+            var stylesheet = _cssParser.Parse(cssText);
+            var branchPath = new HashSet<string>(loadingPath, StringComparer.Ordinal) { url };
+            var importedSheets = await ProcessImports(stylesheet, url, branchPath);
+            importedSheets.Add(stylesheet);
+            return importedSheets;
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[CSS] Failed to process @import '{importUrl}': {ex}");
+            return new List<Stylesheet>();
         }
     }
 
@@ -220,7 +270,7 @@ public class DocumentManager
 
     private static Element ConvertHtmlToDom(AngleSharp.Dom.IElement source, Document target)
     {
-        var element = HtmlElementFactory.Create(source.LocalName ?? "unknown");
+        var element = HtmlElementFactory.Create(source.LocalName ?? "unknown", source.NamespaceUri);
         if (element == null) return null!;
         foreach (var attr in source.Attributes)
         {
@@ -238,7 +288,7 @@ public class DocumentManager
         {
             if (child is AngleSharp.Dom.IElement childElement)
             {
-                var el = HtmlElementFactory.Create(childElement.LocalName ?? "unknown");
+                var el = HtmlElementFactory.Create(childElement.LocalName ?? "unknown", childElement.NamespaceUri);
                 if (el != null)
                 {
                     foreach (var attr in childElement.Attributes)
@@ -259,7 +309,7 @@ public class DocumentManager
 
     private static Element? ConvertHtmlToDomElement(AngleSharp.Dom.IElement source)
     {
-        var element = HtmlElementFactory.Create(source.LocalName ?? "unknown");
+        var element = HtmlElementFactory.Create(source.LocalName ?? "unknown", source.NamespaceUri);
         if (element == null) return null;
         foreach (var attr in source.Attributes)
         {

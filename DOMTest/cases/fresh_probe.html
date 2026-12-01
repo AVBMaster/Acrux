@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  // StructuredClone / streams / encoders / observers / scheduling — less-swept corners
+  row('N1 typeof structuredClone', function(){return typeof structuredClone});
+  row('N2 typeof TextDecoderStream', function(){return typeof TextDecoderStream});
+  row('N3 typeof CompressionStream', function(){return typeof CompressionStream});
+  row('N4 typeof DecompressionStream', function(){return typeof DecompressionStream});
+  row('N5 typeof BroadcastChannel', function(){return typeof BroadcastChannel});
+  row('N6 typeof PerformanceObserver', function(){return typeof PerformanceObserver});
+  row('N7 typeof ResizeObserver', function(){return typeof ResizeObserver});
+  row('N8 typeof IntersectionObserver', function(){return typeof IntersectionObserver});
+  row('N9 typeof requestIdleCallback', function(){return typeof requestIdleCallback});
+  row('N10 typeof queueMicrotask', function(){return typeof queueMicrotask});
+  row('N11 typeof crypto.randomUUID', function(){return typeof crypto.randomUUID});
+  row('N12 typeof crypto.getRandomValues', function(){return typeof crypto.getRandomValues});
+  row('N13 typeof navigator.sendBeacon', function(){return typeof navigator.sendBeacon});
+  row('N14 typeof Notification', function(){return typeof Notification});
+  row('N15 typeof PaymentRequest', function(){return typeof PaymentRequest});
+  row('N16 typeof WebAssembly', function(){return typeof WebAssembly});
+  row('N17 typeof OffscreenCanvas', function(){return typeof OffscreenCanvas});
+  row('N18 typeof MediaRecorder', function(){return typeof MediaRecorder});
+  row('N19 typeof SpeechSynthesis', function(){return typeof speechSynthesis});
+  row('N20 typeof screen.orientation', function(){return typeof (screen.orientation)});
+})();
+</script></body></html>

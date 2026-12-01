@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var set = document.fonts;
+  row('C1 set.constructor===FontFaceSet', function(){return String(set.constructor===FontFaceSet)});
+  row('C2 set.constructor===Object', function(){return String(set.constructor===Object)});
+  row('C3 FontFaceSet.prototype.constructor.name', function(){return FontFaceSet.prototype.constructor.name});
+  row('C4 set.constructor.name', function(){return set.constructor.name});
+  row('C5 new FontFaceSet() instanceof FontFaceSet', function(){return String(new FontFaceSet() instanceof FontFaceSet)});
+  localStorage.clear();
+})();
+</script></body></html>

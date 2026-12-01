@@ -13,6 +13,9 @@ namespace Acrux.Process;
 internal sealed class RemoteTabView : IDisposable
 {
     private SKBitmap? _bitmap;
+    private SKImage? _gpuImage;
+    private long _gpuImageVersion = -1;
+    private long _gpuGeneration = -1;
     private long _drawnVersion = -1;
     private ulong _appliedSeq;
     private int _channelVersion = -1;
@@ -55,6 +58,17 @@ internal sealed class RemoteTabView : IDisposable
     public RemoteTabView(RemoteTabProcess proc) => Proc = proc;
 
     public SKBitmap? Bitmap => _bitmap;
+    public SKImage? GetGpuImage(Acrux.Rendering.SkiaRenderer renderer)
+    {
+        if (_bitmap == null) return null;
+        if (_gpuImage != null && _gpuImageVersion == Proc.FrameVersion && _gpuGeneration == renderer.GpuGeneration)
+            return _gpuImage;
+        _gpuImage?.Dispose();
+        _gpuImage = renderer.UploadFrame(_bitmap);
+        _gpuImageVersion = Proc.FrameVersion;
+        _gpuGeneration = renderer.GpuGeneration;
+        return _gpuImage;
+    }
     public bool HasFrame => _bitmap != null;
     /// <summary>Page background of the applied frame (freshly exposed scroll strips are filled with it).</summary>
     public SKColor PageBg { get; private set; } = SKColors.White;
@@ -168,6 +182,7 @@ internal sealed class RemoteTabView : IDisposable
 
     public void Dispose()
     {
+        _gpuImage?.Dispose();
         _bitmap?.Dispose();
         Proc.Dispose();
     }

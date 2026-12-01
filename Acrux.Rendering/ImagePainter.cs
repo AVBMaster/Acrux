@@ -48,12 +48,10 @@ internal sealed class ImagePainter
         }
 
         var task = _imageCache.GetImageAsync(resolvedSrc);
-        task.Wait();
-        var image = task.Result;
+        var image = task.IsCompleted ? task.Result : null;
         if (image == null)
         {
             PaintAltText(element, style, box);
-            PaintMissingImagePlaceholder(element, style, box);
             return;
         }
 

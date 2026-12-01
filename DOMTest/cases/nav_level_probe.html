@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><body>
+<script>
+(function () {
+    function row(label, fn) {
+        var v;
+        try { v = fn(); } catch (e) { v = 'THREW:' + String(e && e.message).slice(0, 50); }
+        window.__T(label, true, 'v=[' + String(v) + ']');
+    }
+    row('Q1 typeof window.__domProto', function () { return typeof window.__domProto; });
+    row('Q2 __domProto.Navigator present', function () {
+        return window.__domProto ? (window.__domProto['Navigator'] ? 'yes' : 'no') : 'nomap';
+    });
+    row('Q3 typeof window.Navigator', function () { return typeof window.Navigator; });
+    row('Q4 Navigator.proto === level', function () {
+        return window.__domProto && window.Navigator
+            ? String(window.Navigator.prototype === window.__domProto['Navigator']) : 'n/a';
+    });
+    row('Q5 getPrototypeOf(navigator) name', function () {
+        var p = Object.getPrototypeOf(navigator);
+        return p && p.constructor ? p.constructor.name : String(p);
+    });
+    row('Q6 navigator is window.navigator', function () { return String(navigator === window.navigator); });
+    row('Q7 typeof navigator.userAgent', function () { return typeof navigator.userAgent; });
+    row('Q8 navigator.wakeLock typeof', function () { return typeof navigator.wakeLock; });
+    row('Q9 navigator.wakeLock tag', function () {
+        return Object.prototype.toString.call(navigator.wakeLock);
+    });
+    row('Q10 navigator.geolocation typeof', function () { return typeof navigator.geolocation; });
+    row('Q11 navigator.tag', function () { return Object.prototype.toString.call(navigator); });
+})();
+</script></body></html>

@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var host = document.getElementById('host');
+  // DOM manipulation
+  row('M1 innerHTML creates element', function(){host.innerHTML='<span id="sp">x</span>';return document.getElementById('sp').tagName});
+  row('M2 textContent', function(){return document.getElementById('sp').textContent});
+  row('M3 appendChild moves', function(){var d=document.createElement('div');host.appendChild(d);var moved=host.contains(d);d.remove();return moved});
+  row('M4 querySelectorAll count', function(){return document.querySelectorAll('span').length});
+  row('M5 closest', function(){return document.getElementById('sp').closest('body').tagName});
+  row('M6 contains self', function(){return host.contains(host)});
+  row('M7 childNodes length', function(){host.innerHTML='';return host.childNodes.length});
+  // classList
+  row('CL1 classList add/contains', function(){host.className='';host.classList.add('foo');return host.classList.contains('foo')});
+  row('CL2 classList toggle', function(){host.classList.toggle('bar');return host.classList.contains('bar')});
+  // attributes
+  row('AT1 setAttribute/getAttribute', function(){host.setAttribute('data-x','1');return host.getAttribute('data-x')});
+  row('AT2 removeAttribute', function(){host.removeAttribute('data-x');return host.getAttribute('data-x')});
+  row('AT3 dataset', function(){host.setAttribute('data-y','2');return host.dataset.y});
+  // events
+  row('EV1 addEventListener fires', function(){var hit=false;host.addEventListener('custom',function(){hit=true});host.dispatchEvent(new Event('custom'));return hit});
+  host.innerHTML='';
+})();
+</script></body></html>

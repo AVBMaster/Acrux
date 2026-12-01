@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var set = document.fonts;
+  row('F1 tag', function(){return Object.prototype.toString.call(set)});
+  row('F2 status', function(){return set.status});
+  row('F3 size', function(){return set.size});
+  row('F4 constructor.name', function(){return set.constructor && set.constructor.name});
+  row('F5 instanceof EventTarget', function(){return set instanceof EventTarget});
+  row('F6 proto!==EventTarget.proto', function(){return String(Object.getPrototypeOf(set)!==EventTarget.prototype)});
+  row('F7 proto-proto===EventTarget.proto', function(){return String(Object.getPrototypeOf(Object.getPrototypeOf(set))===EventTarget.prototype)});
+  row('F8 typeof window.FontFaceSet', function(){return typeof window.FontFaceSet});
+  row('F9 has add', function(){return typeof set.add});
+  row('F10 ready is Promise', function(){return set.ready instanceof Promise});
+})();
+</script></body></html>

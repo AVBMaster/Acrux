@@ -1,0 +1,35 @@
+<!DOCTYPE html><html><body><div id="root"></div>
+<script>
+(function () {
+    function safe(fn) {
+        try { return 'ok:' + fn(); }
+        catch (e) { return 'ERR:' + String(e && e.name) + ':' + String(e && e.message).slice(0, 40); }
+    }
+    function eq(label, got, wantValue) {
+        window.__T(label, String(got) === String(wantValue),
+            'got=[' + String(got) + '] want=[' + String(wantValue) + ']');
+    }
+    // A1-A3 first, exactly as the probe does
+    eq('A1 readyState starts at 0', safe(function () {
+        return String(new FileReader().readyState);
+    }), 'ok:0');
+    eq('A2 result starts null', safe(function () {
+        return String(new FileReader().result);
+    }), 'ok:null');
+    eq('A3 error starts null', safe(function () {
+        return String(new FileReader().error);
+    }), 'ok:null');
+    // Now the A4 row
+    eq('A4 FileReader is an EventTarget', safe(function () {
+        var r = new FileReader();
+        return [typeof r.addEventListener, typeof r.onload].join(',');
+    }), 'ok:function,function');
+    // What is onload actually answering?
+    eq('A4b typeof onload', safe(function () {
+        return typeof new FileReader().onload;
+    }), 'DIAG');
+    eq('A4c String(onload)', safe(function () {
+        return String(new FileReader().onload).slice(0, 30);
+    }), 'DIAG');
+})();
+</script></body></html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  // Streams
+  row('S1 ReadableStream ctor', function(){return typeof ReadableStream==='function'});
+  row('S2 WritableStream ctor', function(){return typeof WritableStream==='function'});
+  row('S3 TransformStream ctor', function(){return typeof TransformStream==='function'});
+  // TextEncoder/Decoder
+  row('TE1 TextEncoder encode', function(){return [...new TextEncoder().encode('A')].join(',')});
+  row('TE2 TextDecoder decode', function(){return new TextDecoder().decode(new Uint8Array([65]))});
+  row('TE3 TextDecoder utf-8 label', function(){return new TextDecoder().encoding});
+  // CompressionStream
+  row('CS1 CompressionStream typeof', function(){return typeof CompressionStream==='function'});
+  row('CS2 DecompressionStream typeof', function(){return typeof DecompressionStream==='function'});
+  // Blob
+  row('B1 Blob text()', function(){return new Blob(['hi']).text() instanceof Promise});
+  row('B2 Blob size', function(){return new Blob(['hello']).size});
+  // structuredClone
+  row('SC1 structuredClone basic', function(){return structuredClone({a:1}).a});
+  row('SC2 structuredClone array', function(){return structuredClone([1,2,3]).length});
+  // AbortSignal.timeout
+  row('AS1 AbortSignal.timeout', function(){return AbortSignal.timeout(100) instanceof AbortSignal});
+  row('AS2 AbortSignal.abort', function(){return AbortSignal.abort() instanceof AbortSignal});
+})();
+</script></body></html>

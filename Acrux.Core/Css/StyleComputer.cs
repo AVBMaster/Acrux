@@ -16,6 +16,7 @@ public class StyleComputer
 {
     private readonly List<Stylesheet> _stylesheets = new();
     private StyleSheetContents? _uaSheet;
+    private StyleResolver? _resolver;
     private readonly List<AuthorSheet> _authorSheets = new();
 
     /// <summary>An author stylesheet, and — for one that came from a <style> or <link>
@@ -123,11 +124,11 @@ public class StyleComputer
         float resolutionDppx = 1f)
     {
         SyncStyleElements(document);
-        var resolver = new StyleResolver(uaSheet: _uaSheet);
-        resolver.AddStyleSheets(EffectiveAuthorSheets(document));
-        resolver.SetViewport(viewportWidth, viewportHeight, colorScheme, resolutionDppx);
+        _resolver ??= new StyleResolver();
+        _resolver.ConfigureSheets(_uaSheet, EffectiveAuthorSheets(document));
+        _resolver.SetViewport(viewportWidth, viewportHeight, colorScheme, resolutionDppx);
         CollectCounterStyles(document);
-        resolver.ResolveDocument(document);
+        _resolver.ResolveDocument(document);
     }
 
     /// <summary>The author sheets the resolver has to walk: the ones the document's elements

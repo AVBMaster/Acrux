@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  localStorage.clear(); localStorage.setItem('a','1'); localStorage.b='2';
+  row('I1 typeof localStorage[0]', function(){return typeof localStorage[0]});
+  row('I2 String(localStorage[0])', function(){return String(localStorage[0])});
+  row('I3 localStorage[0]===undefined', function(){return localStorage[0]===undefined});
+  row('I4 typeof localStorage.a', function(){return typeof localStorage.a});
+  localStorage.clear();
+})();
+</script></body></html>

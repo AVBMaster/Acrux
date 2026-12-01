@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.message).slice(0,70)}window.__T(l,true,'v=['+String(v)+']')}
+  row('C1 clipboard tag', function(){return Object.prototype.toString.call(navigator.clipboard)});
+  row('C2 hook present', function(){return typeof window.__acruxBomRegister});
+  row('C3 clipboard own toStringTag', function(){
+    var c=navigator.clipboard;
+    return 'hasOwn='+(Object.getOwnPropertyDescriptor(c,Symbol.toStringTag)?'yes':'no')
+      +' proto='+(Object.getPrototypeOf(c).constructor?Object.getPrototypeOf(c).constructor.name:'?');
+  });
+  row('C4 __domProto.Clipboard level toStringTag', function(){
+    var lv=window.__domProto['Clipboard'];
+    return lv?'level tag='+(Object.getOwnPropertyDescriptor(lv,Symbol.toStringTag)||{}).value:'nolevel';
+  });
+  row('C5 clipboard.writeText typeof', function(){return typeof navigator.clipboard.writeText});
+  row('C6 Clipboard ctor', function(){return typeof window.Clipboard});
+})();
+</script></body></html>

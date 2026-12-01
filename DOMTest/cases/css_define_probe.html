@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  row('D1 defineProperty on CSS', function(){
+    try{Object.defineProperty(CSS,'zz',{value:1,writable:true,enumerable:true,configurable:true});return 'ok:'+typeof CSS.zz;}catch(e){return 'THREW:'+e.name;}
+  });
+  row('D2 assignment on CSS', function(){ try{CSS.yy=2;return 'ok:'+typeof CSS.yy;}catch(e){return 'THREW:'+e.name;} });
+  row('D3 CSS extensible?', function(){return String(Object.isExtensible(CSS))});
+  row('D4 CSS frozen?', function(){return String(Object.isFrozen(CSS))});
+  row('D5 CSS proto', function(){return String(Object.getPrototypeOf(CSS)===Object.prototype)});
+})();
+</script></body></html>

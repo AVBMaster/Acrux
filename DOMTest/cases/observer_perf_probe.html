@@ -1,0 +1,24 @@
+<!DOCTYPE html><html><body><div id="h"></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h=document.getElementById('h');
+  // IntersectionObserver surface
+  row('IO1 IntersectionObserver constructor', function(){return typeof IntersectionObserver==='function'});
+  row('IO2 observe method', function(){var io=new IntersectionObserver(function(){});return typeof io.observe});
+  row('IO3 unobserve method', function(){var io=new IntersectionObserver(function(){});return typeof io.unobserve});
+  row('IO4 disconnect method', function(){var io=new IntersectionObserver(function(){});return typeof io.disconnect});
+  row('IO5 takeRecords', function(){var io=new IntersectionObserver(function(){});return Array.isArray(io.takeRecords())});
+  row('IO6 root null', function(){var io=new IntersectionObserver(function(){});return io.root===null});
+  // ResizeObserver
+  row('RO1 ResizeObserver constructor', function(){return typeof ResizeObserver==='function'});
+  row('RO2 observe method', function(){var ro=new ResizeObserver(function(){});return typeof ro.observe});
+  row('RO3 disconnect method', function(){var ro=new ResizeObserver(function(){});return typeof ro.disconnect});
+  row('RO4 takeRecords', function(){var ro=new ResizeObserver(function(){});return Array.isArray(ro.takeRecords())});
+  // Performance API
+  row('PF1 performance.now number', function(){return typeof performance.now()==='number'});
+  row('PF2 performance.mark', function(){performance.mark('probe-mark');return performance.getEntriesByName('probe-mark').length>=1});
+  row('PF3 performance.getEntries', function(){return Array.isArray(performance.getEntries())});
+  row('PF4 performance.timeOrigin', function(){return typeof performance.timeOrigin==='number'});
+  row('PF5 performance.clearMarks', function(){performance.clearMarks('probe-mark');return typeof performance.clearMarks==='function'});
+})();
+</script></body></html>

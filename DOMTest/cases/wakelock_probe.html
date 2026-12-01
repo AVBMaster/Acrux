@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><body>
+<script>
+(function () {
+    function show(label, fn) {
+        var v;
+        try { v = fn(); } catch (e) { v = 'THREW:' + String(e && e.message).slice(0, 40); }
+        window.__T(label, true, 'value=[' + String(v) + '] typeof=' + typeof v);
+    }
+    show('N1 typeof navigator.wakeLock', function () { return typeof navigator.wakeLock; });
+    show('N2 navigator.wakeLock value', function () { return navigator.wakeLock; });
+    show('N3 toString.call(navigator.wakeLock)', function () {
+        return Object.prototype.toString.call(navigator.wakeLock);
+    });
+    show('N4 hasOwnProperty wakeLock', function () {
+        return Object.getOwnPropertyDescriptor(Object.getPrototypeOf(navigator), 'wakeLock') ? 'on-proto' : 'not-on-proto';
+    });
+    show('N5 descriptor on navigator', function () {
+        var d = Object.getOwnPropertyDescriptor(navigator, 'wakeLock');
+        return d ? 'own' : 'no-own';
+    });
+    show('N6 wakeLock.request typeof', function () { return typeof navigator.wakeLock.request; });
+    show('N7 mediaSession typeof', function () { return typeof navigator.mediaSession; });
+    show('N8 credentials typeof', function () { return typeof navigator.credentials; });
+    show('N9 userActivation typeof', function () { return typeof navigator.userActivation; });
+    show('N10 connection typeof', function () { return typeof navigator.connection; });
+    show('N11 geolocation typeof', function () { return typeof navigator.geolocation; });
+    show('N12 clipboard typeof', function () { return typeof navigator.clipboard; });
+    show('N13 permissions typeof', function () { return typeof navigator.permissions; });
+    show('N14 mediaDevices typeof', function () { return typeof navigator.mediaDevices; });
+})();
+</script></body></html>

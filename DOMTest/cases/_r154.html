@@ -1,0 +1,59 @@
+<!DOCTYPE html><html><body><div id="root"><p id="p1" title="tip" tabindex="1" hidden dir="ltr" lang="en" translate="no">text</p></div>
+<script>
+(function () {
+    function eq(l,g,w){ window.__T(l, String(g)===String(w), 'got=['+g+'] want=['+w+']'); }
+    var el = document.getElementById('p1');
+    // ── A. HTMLElement properties ────────────────────────────────────────────
+    eq('A1 id', el.id, 'p1');
+    eq('A2 title', el.title, 'tip');
+    eq('A3 lang', el.lang, 'en');
+    eq('A4 dir', el.dir, 'ltr');
+    eq('A5 hidden', el.hidden, 'true');
+    eq('A6 tabIndex', el.tabIndex, '1');
+    eq('A7 translate', el.translate, 'false');
+    eq('A8 className', el.className, '');
+    eq('A9 classList', el.classList instanceof DOMTokenList, 'true');
+    eq('A10 style', el.style instanceof CSSStyleDeclaration, 'true');
+    eq('A11 dataset', typeof el.dataset, 'object');
+    eq('A12 tagName', el.tagName, 'P');
+    eq('A13 nodeName', el.nodeName, 'P');
+    eq('A14 nodeType', el.nodeType, '1');
+    eq('A15 offsetWidth number', typeof el.offsetWidth, 'number');
+    eq('A16 offsetHeight number', typeof el.offsetHeight, 'number');
+    eq('A17 offsetLeft number', typeof el.offsetLeft, 'number');
+    eq('A18 offsetTop number', typeof el.offsetTop, 'number');
+    eq('A19 offsetParent', el.offsetParent !== null, 'true');
+    // ── B. HTMLElement methods ───────────────────────────────────────────────
+    eq('B1 click is fn', typeof el.click, 'function');
+    eq('B2 focus is fn', typeof el.focus, 'function');
+    eq('B3 blur is fn', typeof el.blur, 'function');
+    eq('B4 getAttribute is fn', typeof el.getAttribute, 'function');
+    eq('B5 setAttribute is fn', typeof el.setAttribute, 'function');
+    eq('B6 removeAttribute is fn', typeof el.removeAttribute, 'function');
+    eq('B7 hasAttribute is fn', typeof el.hasAttribute, 'function');
+    eq('B8 getAttributeNS is fn', typeof el.getAttributeNS, 'function');
+    eq('B9 setAttributeNS is fn', typeof el.setAttributeNS, 'function');
+    eq('B10 removeAttributeNS is fn', typeof el.removeAttributeNS, 'function');
+    eq('B11 hasAttributeNS is fn', typeof el.hasAttributeNS, 'function');
+    eq('B12 querySelector is fn', typeof el.querySelector, 'function');
+    eq('B13 querySelectorAll is fn', typeof el.querySelectorAll, 'function');
+    eq('B14 closest is fn', typeof el.closest, 'function');
+    eq('B15 matches is fn', typeof el.matches, 'function');
+    eq('B16 appendChild is fn', typeof el.appendChild, 'function');
+    eq('B17 removeChild is fn', typeof el.removeChild, 'function');
+    eq('B18 insertBefore is fn', typeof el.insertBefore, 'function');
+    eq('B19 replaceChild is fn', typeof el.replaceChild, 'function');
+    eq('B20 cloneNode is fn', typeof el.cloneNode, 'function');
+    eq('B21 contains is fn', typeof el.contains, 'function');
+    eq('B22 hasChildNodes is fn', typeof el.hasChildNodes, 'function');
+    eq('B23 normalize is fn', typeof el.normalize, 'function');
+    eq('B24 scrollIntoView is fn', typeof el.scrollIntoView, 'function');
+    eq('B25 getBoundingClientRect is fn', typeof el.getBoundingClientRect, 'function');
+    // ── C. HTMLElement interface ─────────────────────────────────────────────
+    eq('C1 instanceof HTMLElement', el instanceof HTMLElement, 'true');
+    eq('C2 instanceof Element', el instanceof Element, 'true');
+    eq('C3 instanceof Node', el instanceof Node, 'true');
+    eq('C4 instanceof EventTarget', el instanceof EventTarget, 'true');
+    eq('C5 constructor', el.constructor.name, 'HTMLParagraphElement');
+})();
+</script></body></html>

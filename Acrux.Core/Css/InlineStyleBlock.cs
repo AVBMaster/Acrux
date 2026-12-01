@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Acrux.Core.Dom;
 
 namespace Acrux.Core.Css;
@@ -17,6 +18,17 @@ namespace Acrux.Core.Css;
 /// </summary>
 public static class InlineStyleBlock
 {
+    private static readonly ConcurrentDictionary<string, Dictionary<string, string>> ParseCache =
+        new(StringComparer.Ordinal);
+
+    private static Dictionary<string, string> ParseCached(string text)
+    {
+        if (ParseCache.TryGetValue(text, out var cached)) return cached;
+        var parsed = Parse(text);
+        if (ParseCache.Count < 4096) ParseCache.TryAdd(text, parsed);
+        return parsed;
+    }
+
     /// <summary>Bring the map in step with the attribute, re-parsing the block only when its text
     /// has changed since the map was last mirrored from it.</summary>
     public static void SyncWithAttribute(Element element)
@@ -24,7 +36,7 @@ public static class InlineStyleBlock
         var text = element.GetAttribute("style") ?? "";
         if (string.Equals(text, element.StyleMirrorText, StringComparison.Ordinal)) return;
         element.Style.Clear();
-        foreach (var kv in Parse(text))
+        foreach (var kv in ParseCached(text))
         {
             // A comment in the attribute is the space CSS Syntax 3 §4 says it is, before the
             // grammar is asked and before the value is stored — the same reading the CSSOM's

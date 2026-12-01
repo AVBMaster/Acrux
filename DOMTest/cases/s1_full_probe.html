@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function eq(l,g,w){window.__T(l,String(g)===String(w),'got=['+g+'] want=['+w+']');}
+  // replicate the XHR test that runs just before S1
+  var seen=[]; var x=new XMLHttpRequest();
+  x.addEventListener('readystatechange',function(){seen.push('rs'+x.readyState);});
+  x.addEventListener('loadend',function(){seen.push('loadend');});
+  x.open('GET','/slow-but-not-there'); x.send(); x.abort();
+  // now the exact S1
+  localStorage.clear(); localStorage.setItem('a','1'); localStorage.b='2';
+  eq('A length', localStorage.length, 2);
+  eq('B keys', Object.keys(localStorage).join(','), 'a,b');
+  eq('C localStorage.a', localStorage.a, '1');
+  delete localStorage.a;
+  eq('D after del length', localStorage.length, 1);
+  eq('E after del localStorage.a', localStorage.a, undefined);
+  eq('F after del key(0)', localStorage.key(0), 'b');
+  eq('G keys after del', Object.keys(localStorage).join(','), 'b');
+  localStorage.clear();
+})();
+</script></body></html>

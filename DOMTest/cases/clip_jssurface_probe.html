@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var lv = window.__domProto;
+  row('J1 Clipboard level has readText/write/read/writeText', function(){
+    var c=lv['Clipboard']; return c?[typeof c.readText,typeof c.write,typeof c.read,typeof c.writeText].join(','):'nolevel';
+  });
+  row('J2 Clipboard level EventTarget methods', function(){
+    var c=lv['Clipboard']; return c?[typeof c.addEventListener,typeof c.removeEventListener].join(','):'nolevel';
+  });
+  row('J3 MediaDevices level methods', function(){
+    var m=lv['MediaDevices']; return m?[typeof m.enumerateDevices,typeof m.getUserMedia,typeof m.getSupportedConstraints].join(','):'nolevel';
+  });
+  row('J4 ServiceWorkerContainer level', function(){
+    var s=lv['ServiceWorkerContainer']; return s?Object.getOwnPropertyNames(s).join(','):'nolevel';
+  });
+  row('J5 ServiceWorkerContainer exists in domProto', function(){return String(!!lv['ServiceWorkerContainer'])});
+  row('J6 navigator.mediaDevices tag', function(){return Object.prototype.toString.call(navigator.mediaDevices)});
+  row('J7 navigator.mediaDevices.enumerateDevices', function(){return typeof navigator.mediaDevices.enumerateDevices});
+})();
+</script></body></html>

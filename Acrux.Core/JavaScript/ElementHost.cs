@@ -217,6 +217,18 @@ public partial class ElementHost : IDomPrototypeHost
         set => _element.SelectionEnd = value;
     }
 
+    /// <summary>Static flavour used from static walks (form.reset). Same wrapping as the instance
+    /// path, but it cannot seed a fresh host's Engine from this instance's own — there is none here —
+    /// so it leaves that to the integration service, which already knows the running realm.</summary>
+    private static ElementHost? WrapWithCacheStatic(Element? element)
+    {
+        if (element == null) return null;
+        var engine = JavaScriptEngine.Current;
+        if (engine?.IntegrationService != null)
+            return engine.IntegrationService.WrapDomNode(element) as ElementHost;
+        return new ElementHost(element);
+    }
+
     private ElementHost? WrapWithCache(Element? element)
     {
         if (element == null) return null;
@@ -2775,8 +2787,8 @@ public partial class ElementHost : IDomPrototypeHost
                     // alongside the attribute or the page's read stays where it was unchecked.
                     if (el.HasAttribute("checked")) el.SetAttribute("checked", "");
                     else el.RemoveAttribute("checked");
-                    if (JsIntegrationService.WrapAny(el) is ElementHost host)
-                        host.inputChecked = el.HasAttribute("checked");
+                    if (WrapWithCacheStatic(el) is ElementHost host) host.inputChecked =
+                        el.HasAttribute("checked");
                 }
                 else el.Value = el.GetAttribute("value") ?? "";
                 break;

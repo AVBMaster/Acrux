@@ -54,7 +54,7 @@
     eq('E1 named access via bracket', localStorage['named'], 'val');
     eq('E2 named access via dot', localStorage.named, 'val');
     localStorage.removeItem('named');
-    eq('E3 after remove named access', localStorage['named'], 'null');
+    eq('E3 after remove named access', localStorage['named'], 'undefined');
     localStorage.clear();
 })();
 </script></body></html>

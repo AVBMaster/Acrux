@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><body><div id="h"><b id="t">x</b></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h=document.getElementById('h'), t=document.getElementById('t');
+  // Event object properties during dispatch
+  row('E1 e.target during dispatch', function(){var tg=null;h.addEventListener('click',function(e){tg=e.target},true);h.dispatchEvent(new MouseEvent('click',{bubbles:true}));return tg.tagName});
+  row('E2 e.currentTarget during dispatch', function(){var ct=null;h.addEventListener('click',function(e){ct=e.currentTarget.tagName},true);h.dispatchEvent(new MouseEvent('click',{bubbles:true}));return ct});
+  row('E3 e.eventPhase during dispatch', function(){var ph=null;t.addEventListener('click',function(e){ph=e.eventPhase});t.dispatchEvent(new MouseEvent('click'));return ph});
+  row('E4 e.bubbles', function(){return new MouseEvent('click',{bubbles:true}).bubbles});
+  row('E5 e.cancelable', function(){return new MouseEvent('click',{cancelable:true}).cancelable});
+  row('E6 e.defaultPrevented', function(){var e=new Event('x',{cancelable:true});h.addEventListener('x',function(ev){ev.preventDefault()});h.dispatchEvent(e);return e.defaultPrevented});
+  // Event constructor defaults
+  row('E7 Event defaults bubbles', function(){return new Event('x').bubbles});
+  row('E8 MouseEvent clientX', function(){return new MouseEvent('click',{clientX:5}).clientX});
+  row('E9 KeyboardEvent key', function(){return new KeyboardEvent('k',{key:'Enter'}).key});
+  row('E10 InputEvent data', function(){return new InputEvent('input',{data:'x'}).data});
+  h.innerHTML='';
+})();
+</script></body></html>

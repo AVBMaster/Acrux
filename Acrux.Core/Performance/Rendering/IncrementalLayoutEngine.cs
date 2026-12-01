@@ -46,6 +46,14 @@ public sealed class LayoutStats
     internal void IncMiss() => _cacheMisses++;
     internal void IncDirtyRoot() => _dirtyRoots++;
     internal void AddElapsed(long ns) => _elapsedNanos += ns;
+    internal void SetPassCounts(int visited, int skipped, int relaid, int misses)
+    {
+        _nodesVisited = visited;
+        _nodesSkipped = skipped;
+        _nodesRelaid = relaid;
+        _cacheHits = skipped;
+        _cacheMisses = misses;
+    }
 }
 
 /// <summary>
@@ -57,6 +65,7 @@ public sealed class LayoutStats
 public sealed class IncrementalLayoutEngine
 {
     private readonly LayoutEngine _base;
+    private readonly LayoutFragmentCache _fragmentCache = new();
     public LayoutCache Cache { get; }
     public LayoutStats Stats { get; } = new();
 
@@ -70,27 +79,37 @@ public sealed class IncrementalLayoutEngine
     /// Run a full layout pass. Delegates to the wrapped engine's modern pipeline
     /// (the same entry headless snapshots use).
     /// </summary>
-    public void Layout(Document document, float width, float height, float dpiScale = 1.0f, float rootFontSize = 16f)
+    public void Layout(Document document, float width, float height, float dpiScale = 1.0f, float rootFontSize = 16f) =>
+        Layout(document, width, height, dpiScale, rootFontSize, Stats);
+
+    /// <summary>Run a pass and write its real fragment-cache work counts to <paramref name="stats"/>.</summary>
+    public void Layout(Document document, float width, float height, float dpiScale, float rootFontSize, LayoutStats stats)
     {
-        Stats.Reset();
+        ArgumentNullException.ThrowIfNull(stats);
+        stats.Reset();
         var sw = Clock.NowNanos();
         var root = document.DocumentElement ?? document.Body;
-        if (root == null) { Stats.AddElapsed(Clock.NowNanos() - sw); return; }
+        if (root == null) { stats.AddElapsed(Clock.NowNanos() - sw); return; }
 
         // Unified pipeline: delegate to the wrapped engine's own full pass.
         // The viewport state is established inside the engine itself.
         _base.SyncPipelineState(width, height, dpiScale, rootFontSize);
-        _base.Layout(document, width, height, dpiScale);
+        _fragmentCache.Activate();
+        _fragmentCache.ResetPassCounts();
+        try
+        {
+            _base.Layout(document, width, height, dpiScale);
+        }
+        finally
+        {
+            _fragmentCache.Deactivate();
+            stats.SetPassCounts(_fragmentCache.LastPassVisited == 0 ? 1 : _fragmentCache.LastPassVisited,
+                _fragmentCache.LastPassSkipped, _fragmentCache.LastPassRelaid,
+                _fragmentCache.LastPassVisited - _fragmentCache.LastPassSkipped);
+        }
 
-        // The modern pass walks the whole tree fresh; report that honestly instead
-        // of pretending cache skips happened.
-        int subtree = CountSubtree(root);
-        Stats.IncDirtyRoot();
-        Stats.IncVisited();
-        Stats.IncRelaid();
-        Stats.IncMiss();
-        Stats.AddElapsed(Clock.NowNanos() - sw);
-        _ = subtree; // subtree size kept for future partial-relayout reporting
+        stats.IncDirtyRoot();
+        stats.AddElapsed(Clock.NowNanos() - sw);
     }
 
     /// <summary>
@@ -120,13 +139,5 @@ public sealed class IncrementalLayoutEngine
         DirtyState.AddChildren(element, DirtyFlags.ChildrenStyle);
         DirtyState.BumpStyleVersion(element);
         Cache.Invalidate(element);
-    }
-
-    private static int CountSubtree(Element element)
-    {
-        int n = 1;
-        foreach (var child in element.Children)
-            if (child is Element ce) n += CountSubtree(ce);
-        return n;
     }
 }

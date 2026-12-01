@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,50)}window.__T(l,true,'v=['+String(v)+']')}
+  var s = window.screen;
+  // D1 sets these via bomAttribute - check if they interfere
+  row('D1a initial onchange', function(){return String(s.onchange)});
+  row('D2a set onchange to handler', function(){var handler = function(){}; s.onchange = handler; return typeof s.onchange});
+  row('D2b read back onchange', function(){return String(s.onchange)});
+  row('D2c set to 7 (dropped)', function(){s.onchange = 7; return String(s.onchange)});
+  row('D2d set to null', function(){s.onchange = null; return String(s.onchange)});
+  row('D2e visualViewport.onresize', function(){return String(window.visualViewport.onresize)});
+  s.onchange = function(){};
+  row('D2f after handler set', function(){return String(s.onchange)});
+})();
+</script></body></html>

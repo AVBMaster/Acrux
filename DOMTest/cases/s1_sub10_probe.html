@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function eq(l,g,w){window.__T(l,String(g)===String(w),'got=['+g+'] want=['+w+']');}
+  localStorage.clear(); localStorage.setItem('a','1'); localStorage.b='2';
+  delete localStorage.a;
+  eq('key(0) after delete a', localStorage.key(0), 'b');
+  eq('length after delete a', localStorage.length, '1');
+  eq('Object.keys after delete', Object.keys(localStorage).join(','), 'b');
+})();
+</script></body></html>

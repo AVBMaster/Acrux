@@ -16,6 +16,7 @@ public class ScriptLoadTask
 
 public class ScriptExecutionQueue
 {
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
     private readonly BrowserJsEngineFacade _facade;
     private readonly List<ScriptLoadTask> _deferQueue = new();
     private readonly List<ScriptLoadTask> _asyncQueue = new();
@@ -88,8 +89,7 @@ public class ScriptExecutionQueue
         {
             try
             {
-                using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
-                task.Code = await http.GetStringAsync(src);
+                task.Code = await Http.GetStringAsync(src);
                 task.Loaded = true;
                 _loadingScripts.TryRemove(task.Id, out _);
 

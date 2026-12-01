@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  // Promise.all via setTimeout (macrotask after microtasks)
+  var allResult=null;
+  Promise.all([Promise.resolve(1),Promise.resolve(2)]).then(function(v){allResult=v.join(',')});
+  var rejectMsg=null;
+  Promise.reject(new Error('boom')).catch(function(err){rejectMsg=err.message});
+  setTimeout(function(){
+    window.__T('PA1 Promise.all resolves', allResult==='1,2', 'got='+allResult);
+    window.__T('PA2 Promise.reject caught', rejectMsg==='boom', 'got='+rejectMsg);
+  }, 5);
+})();
+</script></body></html>

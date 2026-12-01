@@ -62,9 +62,16 @@ public static class Clipboard
     private static extern bool EmptyClipboard();
     private const uint CF_UNICODETEXT = 13;
 
-    // Linux clipboard via xclip or xsel (shell commands)
+    // Linux clipboard. A running window owns the X CLIPBOARD selection itself
+    // (LinuxClipboard); xclip/xsel only stand in for a process without one, and most
+    // desktops ship without either package.
     private static void SetTextLinux(string text)
     {
+        if (Linux.LinuxClipboard.Active is { } native)
+        {
+            native.SetText(text);
+            return;
+        }
         try
         {
             var psi = new System.Diagnostics.ProcessStartInfo
@@ -109,6 +116,8 @@ public static class Clipboard
 
     private static string? GetTextLinux()
     {
+        if (Linux.LinuxClipboard.Active is { } native)
+            return native.ReadText();
         try
         {
             var psi = new System.Diagnostics.ProcessStartInfo

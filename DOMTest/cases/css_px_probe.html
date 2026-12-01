@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.message).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  row('P1 typeof CSS', function(){return typeof CSS});
+  row('P2 CSS.toString', function(){return Object.prototype.toString.call(CSS)});
+  row('P3 CSS.px', function(){return typeof CSS.px});
+  row('P4 CSS.supports', function(){return typeof CSS.supports});
+  row('P5 CSS.escape', function(){return typeof CSS.escape});
+  row('P6 own keys count', function(){return Object.getOwnPropertyNames(CSS).length});
+  row('P7 is CSS the host', function(){return String(CSS.constructor && CSS.constructor.name)});
+  row('P8 CSSUnitValue', function(){return typeof CSSUnitValue});
+})();
+</script></body></html>

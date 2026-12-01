@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><body><div id="h"></div><script>
+(function(){
+  var h=document.getElementById('h');
+  // attributes mutation via microtask
+  var attrRecs=null;
+  var mo1=new MutationObserver(function(rs){attrRecs=rs;});
+  mo1.observe(h,{attributes:true});
+  h.setAttribute('data-x','1');
+  setTimeout(function(){
+    window.__T('MO2 attributes via microtask', attrRecs && attrRecs.length===1 && attrRecs[0].type==='attributes', 'type='+(attrRecs&&attrRecs[0].type));
+    // characterData via microtask
+    var cdRecs=null;
+    var tn=document.createTextNode('x'); h.appendChild(tn);
+    var mo2=new MutationObserver(function(rs){cdRecs=rs;});
+    mo2.observe(tn,{characterData:true});
+    tn.data='y';
+    setTimeout(function(){
+      window.__T('MO3 characterData via microtask', cdRecs && cdRecs.length===1 && cdRecs[0].type==='characterData', 'type='+(cdRecs&&cdRecs[0].type));
+      // disconnect stops
+      var discRecs=null;
+      var mo3=new MutationObserver(function(rs){discRecs=rs;});
+      mo3.observe(h,{childList:true});
+      mo3.disconnect();
+      h.appendChild(document.createElement('span'));
+      setTimeout(function(){
+        window.__T('MO4 disconnect stops', discRecs===null, 'recs='+discRecs);
+      }, 5);
+    }, 5);
+  }, 5);
+})();
+</script></body></html>

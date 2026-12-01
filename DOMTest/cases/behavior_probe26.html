@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><body><div id="h"><p>first</p><p>second</p><p>third</p></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h=document.getElementById('h');
+  var p=h.querySelector('p');
+  row('Q1 querySelectorAll nth', function(){return document.querySelectorAll('#h p').length});
+  row('Q2 querySelector nth-child(2)', function(){return document.querySelector('#h p:nth-child(2)').textContent});
+  row('Q3 querySelector last-child', function(){return document.querySelector('#h p:last-child').textContent});
+  row('Q4 querySelector not', function(){return document.querySelectorAll('#h p:not(:first-child)').length});
+  row('Q5 querySelector attribute', function(){return document.querySelectorAll('#h [id]').length});
+  row('CL1 classList add twice', function(){p.classList.add('x');p.classList.add('x');return p.classList.length});
+  row('CL2 classList toggle add/remove', function(){p.classList.toggle('y');var added=p.classList.contains('y');p.classList.toggle('y');return added&&!p.classList.contains('y')});
+  row('CL3 classList contains empty', function(){return p.classList.contains('nonexistent')===false});
+  row('CL4 classList item', function(){return p.classList.item(0)!==null});
+  row('St1 style.removeProperty', function(){p.style.color='red';p.style.removeProperty('color');return p.style.color});
+  row('St2 style.length', function(){p.style.color='red';p.style.fontSize='10px';return p.style.length});
+  h.innerHTML='';
+})();
+</script></body></html>

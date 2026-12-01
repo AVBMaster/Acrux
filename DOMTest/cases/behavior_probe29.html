@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  // Promise combinators behaviors
+  row('P1 Promise.all resolves', function(){var r;Promise.all([Promise.resolve(1),Promise.resolve(2)]).then(function(v){r=v.join(',')});return typeof r==='string'?r:'pending'});
+  row('P2 Promise.reject caught', function(){var e;Promise.reject(new Error('x')).catch(function(err){e=err.message});return e==='x'?'caught':'no'});
+  // Async/await
+  row('A1 async function typeof', function(){return typeof (async function(){})()});
+  row('A2 await works via promise', function(){var p=Promise.resolve(5);return p instanceof Promise});
+  // Generators
+  row('G1 generator typeof', function(){return typeof (function*(){})()});
+  row('G2 generator next', function(){var g=(function*(){yield 1;yield 2})();return g.next().value+'/'+g.next().value});
+  // Symbol.asyncIterator
+  row('Sy1 Symbol.asyncIterator', function(){return typeof Symbol.asyncIterator});
+  row('Sy2 Symbol.toStringTag', function(){return typeof Symbol.toStringTag});
+  // Object static methods
+  row('O1 Object.entries', function(){return Object.entries({a:1,b:2}).length});
+  row('O2 Object.fromEntries', function(){return Object.fromEntries([['a',1]]).a});
+  row('O3 Object.assign', function(){return JSON.stringify(Object.assign({}, {a:1}))});
+  row('O4 Object.freeze', function(){var o={a:1};Object.freeze(o);o.a=2;return o.a});
+  // Array extras
+  row('Ar1 Array.from', function(){return Array.from('abc').join(',')});
+  row('Ar2 Array.of', function(){return Array.of(1,2,3).length});
+  row('Ar3 Array.flat', function(){return [1,[2,[3]]].flat(Infinity).join(',')});
+  row('Ar4 Array.flatMap', function(){return [1,2].flatMap(function(x){return [x,x*2]}).join(',')});
+  row('Ar5 Array.includes', function(){return [1,2,3].includes(2)});
+})();
+</script></body></html>

@@ -1,0 +1,14 @@
+<!doctype html><html><head><style>
+.d1{--c: blue; color: var(--c)}
+.d2{--c: red; color: rgb(var(--rr, 255),0,0)}
+.d3{--c: #00ff00; color: var(--c)}
+</style></head><body><pre id=rec></pre><script>
+const out=[];
+['d1','d2','d3'].forEach(cn=>{
+  const d=document.createElement('div'); d.className=cn; document.body.appendChild(d);
+  const cs=getComputedStyle(d);
+  out.push(cn+' color='+JSON.stringify(cs.color)+' --c='+JSON.stringify(cs.getPropertyValue('--c'))+' authored='+JSON.stringify(cs.getPropertyValue('color')));
+  d.remove();
+});
+document.getElementById('rec').textContent=out.join('\n');
+</script></body></html>

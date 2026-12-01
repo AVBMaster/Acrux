@@ -108,7 +108,8 @@ public abstract class Element : Node
         if (name.Equals("class", StringComparison.OrdinalIgnoreCase))
             _classListCache = null;
 
-        DirtyState.AddSelf(this, DirtyFlags.Style | DirtyFlags.Layout | DirtyFlags.Paint);
+        DirtyState.MarkLayoutDirty(this);
+        DirtyState.AddSelf(this, DirtyFlags.Style | DirtyFlags.Paint);
         DomMutationTracker.Notify();
     }
 
@@ -134,7 +135,8 @@ public abstract class Element : Node
         if (name.Equals("class", StringComparison.OrdinalIgnoreCase))
             _classListCache = null;
 
-        DirtyState.AddSelf(this, DirtyFlags.Style | DirtyFlags.Layout | DirtyFlags.Paint);
+        DirtyState.MarkLayoutDirty(this);
+        DirtyState.AddSelf(this, DirtyFlags.Style | DirtyFlags.Paint);
         DomMutationTracker.Notify();
     }
 

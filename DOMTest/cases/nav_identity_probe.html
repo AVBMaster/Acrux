@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.message).slice(0,60)}window.__T(l,true,'v=['+String(v)+']')}
+  row('I1 __win===window', function(){return String(window.__win===window)});
+  row('I2 navigator===window.navigator', function(){return String(navigator===window.navigator)});
+  row('I3 window is __win', function(){return String(window.__win===window)});
+  row('I4 set window.navigator proto', function(){
+    var lv=(window.__domProto||{})['Navigator'];
+    Object.setPrototypeOf(window.navigator,lv);
+    return Object.getPrototypeOf(navigator).constructor.name;
+  });
+  row('I5 after window.navigator fix: wakeLock', function(){return typeof navigator.wakeLock});
+  row('I6 standalone navigator proto', function(){
+    return Object.getPrototypeOf(navigator).constructor.name;
+  });
+})();
+</script></body></html>

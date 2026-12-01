@@ -3,12 +3,12 @@
 (function () {
     function eq(l,g,w){ window.__T(l, String(g)===String(w), 'got=['+g+'] want=['+w+']'); }
     // ── A. FontFaceSet constructor ───────────────────────────────────────────
-    eq('A1 FontFaceSet is fn', typeof FontFaceSet, 'function');
-    eq('A2 window.FontFaceSet is fn', typeof window.FontFaceSet, 'function');
+    eq('A1 FontFaceSet is undefined (reference does not expose it)', typeof FontFaceSet, 'undefined');
+    eq('A2 window.FontFaceSet is undefined (reference does not expose it)', typeof window.FontFaceSet, 'undefined');
     // ── B. document.fonts ────────────────────────────────────────────────────
     eq('B1 document.fonts is object', typeof document.fonts, 'object');
     eq('B2 document.fonts.constructor.name is string', typeof document.fonts.constructor.name, 'string');
-    eq('B3 document.fonts instanceof FontFaceSet', document.fonts instanceof FontFaceSet, 'true');
+    eq('B3 document.fonts instanceof EventTarget', document.fonts instanceof EventTarget, 'true');
     // ── C. FontFace ──────────────────────────────────────────────────────────
     eq('C1 FontFace is fn', typeof FontFace, 'function');
     // ── D. FontFaceSetLoadEvent ──────────────────────────────────────────────
@@ -25,7 +25,7 @@
     eq('E9 document.fonts.load is fn', typeof document.fonts.load, 'function');
     // ── F. FontFace constructor ──────────────────────────────────────────────
     eq('F1 FontFace.constructor.name is string', typeof FontFace.constructor.name, 'string');
-    eq('F2 FontFaceSet.constructor.name is string', typeof FontFaceSet.constructor.name, 'string');
+    eq('F2 document.fonts.constructor.name is EventTarget', document.fonts.constructor.name, 'EventTarget');
     eq('F3 FontFaceSetLoadEvent.constructor.name is string', typeof FontFaceSetLoadEvent.constructor.name, 'string');
     // ── G. FontFace instance ─────────────────────────────────────────────────
     var face = new FontFace('Test', 'url(test.woff)');

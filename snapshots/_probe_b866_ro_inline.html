@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><body>
+<div id=a style="reading-order:3; math-depth:2"></div>
+<pre id=out></pre><script>
+const el=document.getElementById('a');
+const s=el.style;
+let names=[]; for(let i=0;i<s.length;i++) names.push(s.item(i));
+document.getElementById('out').textContent='styleProps='+JSON.stringify(names)+' ro='+JSON.stringify(s.getPropertyValue('reading-order'));
+</script></body></html>

@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><body>
+<div id=a style="reading-order:3; math-depth:2; caret-shape:block"></div>
+<pre id=out></pre><script>
+const c=getComputedStyle(document.getElementById('a'));
+document.getElementById('out').textContent='ro='+JSON.stringify(c.getPropertyValue('reading-order'))+' md='+JSON.stringify(c.getPropertyValue('math-depth'))+' cs='+JSON.stringify(c.getPropertyValue('caret-shape'));
+</script></body></html>

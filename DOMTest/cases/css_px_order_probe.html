@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.message).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  row('O1 CSS.px', function(){return typeof CSS.px});
+  row('O2 CSS.registerProperty', function(){return typeof CSS.registerProperty});
+  row('O3 CSS.supports', function(){return typeof CSS.supports});
+  row('O4 CSS.escape', function(){return typeof CSS.escape});
+  row('O5 all own names', function(){return Object.getOwnPropertyNames(CSS).join(',')});
+  row('O6 CSSUnitValue present', function(){return typeof CSSUnitValue});
+  row('O7 CSSKeywordValue present', function(){return typeof CSSKeywordValue});
+})();
+</script></body></html>

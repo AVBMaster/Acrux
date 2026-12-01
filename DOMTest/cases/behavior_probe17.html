@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  // Map / Set behaviors
+  row('M1 Map set/get/size', function(){var m=new Map();m.set('a',1);return m.get('a')+'/'+m.size});
+  row('M2 Map has/delete', function(){var m=new Map();m.set('a',1);m.delete('a');return m.has('a')});
+  row('M3 Map forEach', function(){var s='';new Map([['a',1],['b',2]]).forEach(function(v,k){s+=k+v});return s});
+  row('S1 Set add/size', function(){var s=new Set();s.add(1);s.add(1);return s.size});
+  row('S2 Set has/delete', function(){var s=new Set([1,2]);s.delete(1);return s.has(1)});
+  row('S3 Set forEach', function(){var s='';new Set([1,2,3]).forEach(function(v){s+=v});return s});
+  // Symbol
+  row('Sy1 Symbol description', function(){return Symbol('x').description});
+  row('Sy2 Symbol.for registry', function(){return Symbol.for('a')===Symbol.for('a')});
+  row('Sy3 Symbol.iterator typeof', function(){return typeof Symbol.iterator});
+  // RegExp
+  row('R1 RegExp test', function(){return /a/.test('abc')});
+  row('R2 RegExp exec groups', function(){return /(\d+)-(\d+)/.exec('12-34')[2]});
+  row('R3 RegExp flags', function(){return /a/gi.flags});
+  row('R4 String.replace regex', function(){return 'a1b2'.replace(/\d/g,'#')});
+  row('R5 String.split regex', function(){return 'a1b2'.split(/\d/).join(',')});
+  // Proxy / Reflect
+  row('PR1 Proxy get trap', function(){var p=new Proxy({},{get:function(t,k){return 42}});return p.anything});
+  row('PR2 Reflect.get', function(){return Reflect.get({a:1},'a')});
+  row('PR3 Reflect.has', function(){return Reflect.has({a:1},'a')});
+})();
+</script></body></html>

@@ -1,6 +1,7 @@
 ﻿using Acrux.Core.Dom;
 using Acrux.Core.Layout.Geometry;
 using Acrux.Core.Layout.Inline;
+using Acrux.Core.Performance;
 using System.Linq;
 
 namespace Acrux.Core.Layout;
@@ -214,16 +215,31 @@ public class BlockLayoutAlgorithm : LayoutAlgorithm
 
     private LayoutResult LayoutBlockChild(ConstraintSpace space, BreakToken? breakToken, Element child)
     {
-        var s = child.ComputedStyle!;
         if (IsReplacedElement(child))
             return new ReplacedLayoutAlgorithm(child, space).Layout();
 
-        var disp = s.Display;
-        if (disp is DisplayType.Flex or DisplayType.InlineFlex)
+        var cache = LayoutFragmentCache.Ambient;
+        var s = child.ComputedStyle!;
+        LayoutResult LayoutOrdinaryBlock()
+        {
+            if (cache != null && breakToken == null && CanCacheElement(child) &&
+                cache.TryGet(child, space, out var cached))
+                return cached;
+
+            var result = new BlockLayoutAlgorithm(child, space).Layout();
+            if (cache != null && breakToken == null && CanCacheElement(child) &&
+                !space.HasBlockFragmentation && !(space.ExclusionSpace?.HasExclusions ?? false) &&
+                (result.ExclusionSpaceValue?.HasExclusions ?? false) == false)
+                cache.Store(child, space, result);
+            return result;
+        }
+
+        var display = s.Display;
+        if (display is DisplayType.Flex or DisplayType.InlineFlex)
             return new FlexLayoutAlgorithm(child, space).Layout();
-        if (disp is DisplayType.Grid or DisplayType.InlineGrid)
+        if (display is DisplayType.Grid or DisplayType.InlineGrid)
             return new GridLayoutAdapter(child, space).Layout();
-        if (disp == DisplayType.Table)
+        if (display == DisplayType.Table)
             return new Table.TableLayoutAlgorithm(child, space, this).Layout();
         // Multicol: ColumnLayoutAlgorithm distributes the flow's lines across
         // columns (self-contained; relies on the line-breaker overflow fix for
@@ -232,7 +248,33 @@ public class BlockLayoutAlgorithm : LayoutAlgorithm
             return new ColumnLayoutAlgorithm(child, space).Layout();
         if (child.TagName == "FIELDSET")
             return new FieldsetLayoutAlgorithm(child, space).Layout();
-        return new BlockLayoutAlgorithm(child, space).Layout();
+        return LayoutOrdinaryBlock();
+    }
+
+    /// <summary>
+    /// Restrict reuse to self-contained block flow. Intrinsic sizing and
+    /// out-of-flow/fragmentation descendants depend on state beyond the child's
+    /// incoming constraint space and content versions.
+    /// </summary>
+    private static bool CanCacheElement(Element element, bool isRoot = true)
+    {
+        var style = element.ComputedStyle;
+        if (style == null || style.Display == DisplayType.None ||
+            style.Float != FloatType.None || style.Position is PositionType.Absolute or PositionType.Fixed or PositionType.Relative ||
+            style.Display is DisplayType.Flex or DisplayType.InlineFlex or DisplayType.Grid or DisplayType.InlineGrid or
+                DisplayType.Table or DisplayType.InlineTable ||
+            HasMulticolStyle(element) || IsReplacedElement(element) || element.TagName == "FIELDSET")
+            return false;
+
+        if (isRoot && (style.Overflow != OverflowType.Visible || style.OverflowX != OverflowType.Visible ||
+            style.OverflowY != OverflowType.Visible || style.ScrollbarGutter != ScrollbarGutterType.Auto ||
+            style.HasSizeContainment || style.Width is not (null or AutoLength) || style.MinWidth != null ||
+            style.MaxWidth != null))
+            return false;
+
+        foreach (var node in element.ChildNodes)
+            if (node is Element child && !CanCacheElement(child, isRoot: false)) return false;
+        return true;
     }
 
     /// <summary>

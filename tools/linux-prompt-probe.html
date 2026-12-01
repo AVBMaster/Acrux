@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Prompt probe</title>
+<style>
+  body { font-family: sans-serif; margin: 20px; background: #ffffff; color: #000; }
+  #out { font-size: 34px; margin-top: 20px; }
+</style>
+</head>
+<body>
+  <h2 style="font-size:28px">Prompt probe</h2>
+  <div id="out">waiting</div>
+  <script>
+    // prompt() blocks the script thread, exactly like the spec says it must.
+    var answer = prompt("Type something:");
+    document.getElementById('out').textContent =
+      'result=' + (answer === null ? 'cancelled' : '[' + answer + ']');
+  </script>
+</body>
+</html>

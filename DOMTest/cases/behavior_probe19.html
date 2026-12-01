@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><body><form id="f">
+<input id="req" required>
+<input id="email" type="email" value="bad">
+<input id="num" type="number" value="abc">
+<input id="min" type="number" min="5" value="1">
+<select id="sel" required><option value="">--</option></select>
+</form><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var req=document.getElementById('req');
+  var email=document.getElementById('email');
+  var num=document.getElementById('num');
+  var min=document.getElementById('min');
+  var sel=document.getElementById('sel');
+  var f=document.getElementById('f');
+  row('V1 required empty invalid', function(){return !req.checkValidity()});
+  row('V2 required validity.valid', function(){return req.validity.valid===false});
+  row('V3 required valueMissing', function(){return req.validity.valueMissing===true});
+  row('V4 email typeMismatch', function(){return email.validity.typeMismatch===true});
+  row('V5 number badInput', function(){return num.validity.badInput===true});
+  row('V6 number rangeUnderflow', function(){return min.validity.rangeUnderflow===true});
+  row('V7 form.checkValidity', function(){return f.checkValidity()===false});
+  row('V8 validationMessage typeof', function(){return typeof req.validationMessage});
+  row('V9 novalidate skips', function(){f.noValidate=true;return f.checkValidity()===false});
+  row('V10 form.noValidate reads', function(){return f.noValidate===true});
+})();
+</script></body></html>

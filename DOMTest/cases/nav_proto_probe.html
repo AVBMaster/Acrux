@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><body>
+<script>
+(function () {
+    function row(label, fn) {
+        var v;
+        try { v = fn(); } catch (e) { v = 'THREW:' + String(e && e.message).slice(0, 50); }
+        window.__T(label, true, 'v=[' + String(v) + ']');
+    }
+    var nav = navigator;
+    var p = Object.getPrototypeOf(nav);
+    row('P0 nav proto name', function () { return p && (p.constructor && p.constructor.name); });
+    row('P1 proto === Navigator.prototype', function () {
+        return (typeof Navigator === 'function' && p === Navigator.prototype);
+    });
+    row('P2 typeof Navigator', function () { return typeof Navigator; });
+    ['wakeLock','mediaSession','credentials','userActivation','geolocation','permissions','xr','clipboard'].forEach(function (nm) {
+        row('D-' + nm + ' own-desc', function () {
+            var d = Object.getOwnPropertyDescriptor(nav, nm);
+            if (d) return 'own:' + (d.get ? 'get' : (d.value !== undefined ? 'val' : 'nop')) + (d.set ? '/set' : '/noset');
+            var dp = Object.getOwnPropertyDescriptor(p, nm);
+            if (dp) return 'proto:' + (dp.get ? 'get' : (dp.value !== undefined ? 'val' : 'nop')) + (dp.set ? '/set' : '/noset');
+            return 'NONE';
+        });
+    });
+    row('P3 navigator toString tag', function () { return Object.prototype.toString.call(nav); });
+    row('P4 read via proto getter', function () {
+        var dp = p && Object.getOwnPropertyDescriptor(p, 'wakeLock');
+        return dp && dp.get ? ('getter-is:' + typeof dp.get.call(nav)) : 'no-getter';
+    });
+})();
+</script></body></html>

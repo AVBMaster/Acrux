@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><body><div id="h"></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h=document.getElementById('h');
+  h.innerHTML='<p>hello world</p>';
+  var p=h.firstElementChild;
+  // getComputedStyle basics
+  row('G1 getComputedStyle color', function(){return typeof getComputedStyle(p).color});
+  row('G2 getComputedStyle display', function(){return getComputedStyle(p).display});
+  row('G3 getComputedStyle fontSize typeof', function(){return typeof getComputedStyle(p).fontSize});
+  // element style prop
+  row('S1 p.style is object', function(){return typeof p.style==='object'});
+  row('S2 set color via style', function(){p.style.color='blue';return getComputedStyle(p).color});
+  // class manipulation
+  row('CL1 className set', function(){p.className='foo bar';return p.className});
+  row('CL2 classList.length', function(){return p.classList.length});
+  row('CL3 classList[0]', function(){return p.classList[0]});
+  row('CL4 classList.remove', function(){p.classList.remove('bar');return p.classList.length});
+  // attributes
+  row('AT1 attributes length', function(){p.setAttribute('data-a','1');p.setAttribute('data-b','2');return p.attributes.length>=2});
+  row('AT2 getAttributeNode', function(){return p.getAttributeNode('data-a').value});
+  // innerHTML special
+  row('IH1 innerHTML script not exec', function(){h.innerHTML='<script>window.__exec=true<\/script>';return window.__exec!==true});
+  h.innerHTML='';
+})();
+</script></body></html>

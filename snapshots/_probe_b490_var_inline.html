@@ -1,0 +1,22 @@
+<!doctype html><html><body><pre id=rec></pre><script>
+const out=[];
+// Custom property declared in a <style> sheet vs inline via setProperty vs setAttribute
+function probe(label, setFn, readVar){
+  const d=document.createElement('div');
+  document.body.appendChild(d);
+  setFn(d);
+  const cs=getComputedStyle(d);
+  out.push(label+' color='+JSON.stringify(cs.color)+' opacity='+JSON.stringify(cs.opacity));
+  d.remove();
+}
+// 1. custom prop via a style SHEET on a wrapping style tag
+const st=document.createElement('style'); st.textContent='.sheet{ --c: blue; --n: 42; }'; document.head.appendChild(st);
+probe('sheet', d=>{ d.className='sheet'; });
+// 2. custom prop via setProperty
+probe('setprop', d=>{ d.style.setProperty('--c','blue'); d.style.setProperty('--n','42'); });
+// 3. custom prop via cssText
+probe('csstext', d=>{ d.style.cssText='--c: blue; --n: 42;'; });
+// 4. custom prop via setAttribute
+probe('setattr', d=>{ d.setAttribute('style','--c: blue; --n: 42;'); });
+document.getElementById('rec').textContent=out.join('\n');
+</script></body></html>

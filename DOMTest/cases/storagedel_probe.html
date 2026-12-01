@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  localStorage.clear(); localStorage.setItem('a','1');
+  row('A before delete localStorage.a', function(){return String(localStorage.a)});
+  localStorage.removeItem('a');
+  row('B after removeItem localStorage.a', function(){return String(localStorage.a)});
+  localStorage.setItem('a','1'); delete localStorage.a;
+  row('C after delete localStorage.a', function(){return String(localStorage.a)});
+  row('D getItem a after delete', function(){return String(localStorage.getItem('a'))});
+  localStorage.clear();
+})();
+</script></body></html>

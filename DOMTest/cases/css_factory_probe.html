@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.message).slice(0,50)}window.__T(l,true,'v=['+String(v)+']')}
+  row('C1 typeof window.CSS', function(){return typeof window.CSS});
+  row('C2 typeof CSS.px', function(){return typeof CSS.px});
+  row('C3 CSS.px(4)', function(){var v=CSS.px(4);return v.unit+'/'+v.value});
+  row('C4 CSS.number typeof', function(){return typeof CSS.number});
+  row('C5 Object.keys(CSS) sample', function(){return Object.keys(CSS).slice(0,8).join(',')});
+  row('C6 CSS.px own desc', function(){
+    var d=Object.getOwnPropertyDescriptor(CSS,'px');
+    return d?(d.value?'value:'+typeof d.value:'get'):'none';
+  });
+  row('C7 new CSSUnitValue(10,px)', function(){var v=new CSSUnitValue(10,'px');return v.value+'/'+v.unit+'/'+Object.prototype.toString.call(v)});
+})();
+</script></body></html>

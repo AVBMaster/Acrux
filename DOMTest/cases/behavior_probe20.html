@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><body><style id="s">.a{color:red}.b{color:blue}</style><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var sheet=document.getElementById('s').sheet;
+  row('C1 cssRules length', function(){return sheet.cssRules.length});
+  row('C2 rule selectorText', function(){return sheet.cssRules[0].selectorText});
+  row('C3 rule style.cssText', function(){return sheet.cssRules[0].style.cssText});
+  row('C4 insertRule returns index', function(){return sheet.insertRule('i{color:green}',0)});
+  row('C5 deleteRule', function(){sheet.deleteRule(0);return sheet.cssRules.length});
+  row('C6 rule.type', function(){return sheet.cssRules[0].type});
+  row('C7 ownerNode', function(){return sheet.ownerNode===document.getElementById('s')});
+  row('C8 media type of rule', function(){return typeof sheet.cssRules[0].media});
+  // DOMParser / XMLSerializer
+  row('DP1 DOMParser parse', function(){var d=new DOMParser();var doc=d.parseFromString('<root><x>1</x></root>','text/xml');return doc.documentElement.tagName});
+  row('DP2 XMLSerializer', function(){var d=new DOMParser();var doc=d.parseFromString('<root/>','text/xml');return new XMLSerializer().serializeToString(doc.documentElement)});
+  // createElement edge
+  row('CE1 createElement lowercases', function(){return document.createElement('DiV').tagName});
+  row('CE2 createElementNS svg localName', function(){return document.createElementNS('http://www.w3.org/2000/svg','rect').localName});
+})();
+</script></body></html>

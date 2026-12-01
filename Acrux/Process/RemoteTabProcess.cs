@@ -61,6 +61,7 @@ internal sealed class RemoteTabProcess : IDisposable
     public bool IsConnected => _connected;
     public volatile bool IsDead;
     public volatile bool Loading;
+    public volatile bool HasFrame;
     public volatile string Title = "";
     public volatile string Url = "";
 
@@ -81,7 +82,7 @@ internal sealed class RemoteTabProcess : IDisposable
     public PageResponsiveness Responsiveness =>
         IsDead ? PageResponsiveness.Dead
         : !_connected ? PageResponsiveness.Healthy
-        : ResponsivenessEvaluator.Evaluate(SilentMs, AwaitingPage, IsDead);
+        : ResponsivenessEvaluator.Evaluate(SilentMs, AwaitingPage, IsDead, Loading, HasFrame);
 
     // ---- how this host died ----
     // "Who ended it" matters as much as "it ended": a watchdog kill and a page fault must not
@@ -232,6 +233,7 @@ internal sealed class RemoteTabProcess : IDisposable
                 return;
             }
             _connected = true;
+            Volatile.Write(ref LastBeatTick, Environment.TickCount64);
 
             var header = new byte[5];
             while (!_cts.IsCancellationRequested)
@@ -292,6 +294,9 @@ internal sealed class RemoteTabProcess : IDisposable
         {
             case TabMsg.Hello:
             {
+                // A Hello starts a new frame generation; only commits in this generation
+                // prove that the current page has produced visible content.
+                HasFrame = false;
                 // [int proto][ulong caps][int pid][string frameName][int frameW][int frameH]
                 // — handshake and frame-generation announcement in one message. Re-sent by
                 // the host whenever the viewport size changes; the old mapping is only
@@ -332,6 +337,7 @@ internal sealed class RemoteTabProcess : IDisposable
             }
             case TabMsg.FrameCommit:
             {
+                HasFrame = true;
                 // [ulong seq][long damageBytes] — slot `seq` is Ready in the current
                 // mapping. The pixels travel shared-memory; we peek the descriptor for
                 // metadata (the host only recycles a slot by overwriting it wholesale,
@@ -439,7 +445,11 @@ internal sealed class RemoteTabProcess : IDisposable
                 break;
             }
             case TabMsg.Ready:
+                Volatile.Write(ref LastBeatTick, Environment.TickCount64);
                 Console.WriteLine($"[RemoteTab {TabIndex}] child ready");
+                // The shell's wake-on-Ready wiring (and the prewarm pool's readiness) listens
+                // here; Ready is the one message that says the child's engine is built.
+                OnSignal?.Invoke(TabMsg.Ready, "", "");
                 break;
         }
     }
@@ -495,9 +505,8 @@ internal sealed class RemoteTabProcess : IDisposable
         // Commands the page must react to arm the watchdog; housekeeping does not.
         switch (type)
         {
-            case TabMsg.Navigate or TabMsg.NavigateHtml or TabMsg.MouseDown or TabMsg.MouseUp
-                or TabMsg.MouseMove or TabMsg.Wheel or TabMsg.Resize or TabMsg.KeyDown
-                or TabMsg.Char or TabMsg.DialogResult
+            case TabMsg.Navigate or TabMsg.NavigateHtml or TabMsg.KeyDown or TabMsg.Char
+                or TabMsg.MouseDown or TabMsg.MouseUp or TabMsg.Wheel or TabMsg.DialogResult
                 or TabMsg.FindRequest or TabMsg.DtNodesRequest or TabMsg.DtStylesRequest or TabMsg.DtEvalRequest:
                 Volatile.Write(ref _lastOutboundTick, Environment.TickCount64);
                 break;
@@ -528,7 +537,16 @@ internal sealed class RemoteTabProcess : IDisposable
     public void Resize(float width, float height) => Send(TabMsg.Resize, w => { w.Write(width); w.Write(height); });
     public void SetActive(bool active) => Send(TabMsg.SetActive, w => w.Write((byte)(active ? 1 : 0)));
     public void ScrollTo(float x, float y) => Send(TabMsg.ScrollTo, w => { w.Write(x); w.Write(y); });
-    public void KeyDown(ushort charCode, ushort key, bool repeat) => Send(TabMsg.KeyDown, w => { w.Write(charCode); w.Write(key); w.Write((byte)(repeat ? 1 : 0)); });
+    public void KeyDown(ushort charCode, ushort key, bool repeat,
+                        Acrux.PageContract.ModifierKeys modifiers = Acrux.PageContract.ModifierKeys.None) =>
+        Send(TabMsg.KeyDown, w => { w.Write(charCode); w.Write(key); w.Write((byte)(repeat ? 1 : 0)); w.Write((int)modifiers); });
+
+    /// <summary>The release of a key the page was told about. The DOM wants a keyup for every
+    /// keydown, and a listener that watches for a released modifier cannot tell one from the
+    /// next press without it.</summary>
+    public void KeyUp(ushort charCode, ushort key,
+                      Acrux.PageContract.ModifierKeys modifiers = Acrux.PageContract.ModifierKeys.None) =>
+        Send(TabMsg.KeyUp, w => { w.Write(charCode); w.Write(key); w.Write((int)modifiers); });
     public void Char(ushort charCode) => Send(TabMsg.Char, w => w.Write(charCode));
     /// <summary>Ctrl+A on a remote page: the selection lives with the document, so the
     /// shell cannot build it itself — it asks, then reads the text back.</summary>

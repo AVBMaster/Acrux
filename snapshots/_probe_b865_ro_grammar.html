@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><body><pre id=out></pre><script>
+const s=document.createElement('div').style;
+s.setProperty('reading-order','3');
+const stored=s.getPropertyValue('reading-order');
+const supports=CSS.supports('reading-order','3');
+const s2=document.createElement('div').style;
+s2.setProperty('math-depth','2');
+document.getElementById('out').textContent='ro-stored='+JSON.stringify(stored)+' ro-supports='+supports+' md-stored='+JSON.stringify(s2.getPropertyValue('math-depth'));
+</script></body></html>

@@ -1,0 +1,17 @@
+<!doctype html><html><head><style>
+.d{--w: 40px; --c: blue; --o: 0.5; --bg: green; width:var(--w); color:var(--c); opacity:var(--o); background-color:var(--bg); margin-left:var(--w)}
+</style></head><body><pre id=rec></pre><script>
+const out=[];
+const d=document.createElement('div'); d.className='d'; document.body.appendChild(d);
+const cs=getComputedStyle(d);
+out.push('width='+JSON.stringify(cs.width));
+out.push('color='+JSON.stringify(cs.color));
+out.push('opacity='+JSON.stringify(cs.opacity));
+out.push('background-color='+JSON.stringify(cs.backgroundColor));
+out.push('margin-left='+JSON.stringify(cs.marginLeft));
+// read the custom property itself
+out.push('--w via getPropertyValue='+JSON.stringify(cs.getPropertyValue('--w')));
+out.push('--c via getPropertyValue='+JSON.stringify(cs.getPropertyValue('--c')));
+d.remove();
+document.getElementById('rec').textContent=out.join('\n');
+</script></body></html>

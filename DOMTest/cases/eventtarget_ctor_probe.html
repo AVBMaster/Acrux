@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  row('E1 EventTarget.constructor.name', function(){return EventTarget.constructor.name});
+  row('E2 EventTarget.prototype.constructor.name', function(){return EventTarget.prototype.constructor.name});
+  var s=document.fonts;
+  row('E3 s.__proto__.__proto__===EventTarget.prototype', function(){return String(Object.getPrototypeOf(Object.getPrototypeOf(s))===EventTarget.prototype)});
+  row('E4 s.__proto__.__proto__.constructor.name', function(){return Object.getPrototypeOf(Object.getPrototypeOf(s)).constructor.name});
+  row('E5 EventTarget.prototype.constructor===EventTarget', function(){return String(EventTarget.prototype.constructor===EventTarget)});
+})();
+</script></body></html>

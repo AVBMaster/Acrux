@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  row('E1 typeof Atomics', function(){return typeof Atomics});
+  row('E2 typeof WeakRef', function(){return typeof WeakRef});
+  row('E3 typeof FinalizationRegistry', function(){return typeof FinalizationRegistry});
+  row('E4 typeof BigInt', function(){return typeof BigInt});
+  row('E5 typeof Reflect', function(){return typeof Reflect});
+  row('E6 typeof Proxy', function(){return typeof Proxy});
+  row('E7 typeof globalThis', function(){return typeof globalThis});
+  row('E8 typeof Intl.NumberFormat', function(){return typeof (window.Intl && Intl.NumberFormat)});
+  row('E9 typeof Intl.DateTimeFormat', function(){return typeof (window.Intl && Intl.DateTimeFormat)});
+  row('E10 typeof Intl.Collator', function(){return typeof (window.Intl && Intl.Collator)});
+})();
+</script></body></html>

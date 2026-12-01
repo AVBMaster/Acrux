@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><body><div id=a></div><pre id=out></pre><script>
+const d=document.getElementById('a');
+d.style.readingOrder='3';
+const viaCss=d.style.getPropertyValue('reading-order');
+d.style.setProperty('reading-order','3');
+const viaSet=d.style.getPropertyValue('reading-order');
+getComputedStyle(d).getPropertyValue('reading-order');
+document.getElementById('out').textContent='cssText-echo='+JSON.stringify(viaCss)+' setProperty='+JSON.stringify(viaSet)+' computed='+JSON.stringify(getComputedStyle(d).getPropertyValue('reading-order'));
+</script></body></html>

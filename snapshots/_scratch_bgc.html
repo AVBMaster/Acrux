@@ -1,0 +1,7 @@
+<!doctype html><html><body><div id="out" style="font:12px monospace"></div><script>
+const out=[];
+function g(t,c,p){const d=document.createElement("div");d.setAttribute("style",c);document.body.appendChild(d);const v=getComputedStyle(d).getPropertyValue(p).trim();out.push(t+"|"+(v===""?"(empty)":v.split(" ").join("_")));d.remove();}
+g("bgc-inherit","background-color:inherit","background-color");
+g("col-inherit","color:inherit","color");
+document.getElementById("out").textContent=out.join("\n");
+</script></body></html>

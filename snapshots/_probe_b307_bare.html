@@ -1,0 +1,28 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>b307 bare number probe</title></head>
+<body>
+<div id="host"></div>
+<script>
+// A length is written with a unit. The one seat where a bare number is a length is an SVG
+// presentation attribute's own grammar, and the one where a unitless number is the whole value is
+// 'line-height'; every other unitless number is somebody else's type.
+function build() {
+const host = document.createElement('div');
+document.body.appendChild(host);
+const cases = [["width","12"],["margin-left","12"],["font-size","12"],["border-width","12"],["line-height","12"],["flex-grow","12px"],["width","12."],["width","12.5"],["padding-top","12"],["top","12"],["rotate","12.deg"],["rotate","12"],["stroke-width","12"],["letter-spacing","12"],["word-spacing","12"],["min-width","12"],["outline-width","12"],["row-gap","12"],["text-indent","12"],["vertical-align","12"],["height","12.5"]];
+const rows = [];
+for (let i = 0; i < cases.length; i++) {
+const el = document.createElement('div');
+host.appendChild(el);
+  el.style.setProperty(cases[i][0], cases[i][1]);
+  rows.push(i + '|' + cases[i][0] + '|' + cases[i][1]
+    + '|sup=' + (CSS.supports(cases[i][0], cases[i][1]) ? 1 : 0)
+    + '|echo=' + el.style.getPropertyValue(cases[i][0])
+    + '|comp=' + getComputedStyle(el).getPropertyValue(cases[i][0]));
+}
+console.log(rows.join('\n'));
+host.remove();
+}
+build();
+</script>
+</body></html>

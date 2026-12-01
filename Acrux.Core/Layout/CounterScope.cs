@@ -13,6 +13,8 @@ namespace Acrux.Core.Layout;
 /// </summary>
 public sealed class CounterScope
 {
+    [ThreadStatic]
+    private static Stack<Dictionary<string, int>>? _framePool;
     private readonly List<Dictionary<string, int>> _frames = [new()];
 
     /// <summary>Depths of the frames that seal the walk: CSS Containment 3 §2.5 style
@@ -27,16 +29,21 @@ public sealed class CounterScope
     /// for lookups, so nothing below it can reach past it.</summary>
     public void Push(bool sealedScope = false)
     {
-        _frames.Add(new Dictionary<string, int>());
+        _framePool ??= new Stack<Dictionary<string, int>>();
+        var frame = _framePool.Count > 0 ? _framePool.Pop() : new Dictionary<string, int>();
+        _frames.Add(frame);
         if (sealedScope) _seals.Add(_frames.Count - 1);
     }
 
     public void Pop()
     {
         if (_frames.Count <= 1) return;
+        var frame = _frames[^1];
         _frames.RemoveAt(_frames.Count - 1);
         if (_seals.Count > 0 && _seals[^1] >= _frames.Count)
             _seals.RemoveAt(_seals.Count - 1);
+        frame.Clear();
+        (_framePool ??= new Stack<Dictionary<string, int>>()).Push(frame);
     }
 
     private Dictionary<string, int> Current => _frames[^1];

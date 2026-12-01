@@ -8,14 +8,16 @@ using DomElement = Acrux.Core.Dom.Element;
 namespace Acrux.Core.JavaScript;
 
 /// <summary>A live, element-only list reached through one of the table interfaces (HTML §4.9.11):
-/// 'table.rows', 'section.rows', 'row.cells' and 'table.tBodies'. The list is a view — it recomputes
-/// from the tree on every read, so a row inserted between two reads of 'rows' appears in the second one
-/// — and it answers the indexed read, 'item()' and the named read by id or 'name' the way an
-/// HTMLCollection does (DOM §4.5.2). An element reached this way is the same JavaScript object the rest
-/// of the page holds for it (DOM §2.8), so the collection wraps through the engine's identity map.</summary>
+/// 'table.rows', 'section.rows', 'row.cells' and 'table.tBodies'. The list is a view — a row inserted
+/// between two reads of 'rows' appears in the second one — and it answers the indexed read, 'item()'
+/// and the named read by id or 'name' the way an HTMLCollection does (DOM §4.5.2). An element reached
+/// this way is the same JavaScript object the rest of the page holds for it (DOM §2.8), so the
+/// collection wraps through the engine's identity map.</summary>
 public class JsLiveElementList : IDomPrototypeHost
 {
     private readonly Func<List<DomElement>> _provider;
+    private List<object>? _snapshot;
+    private long _snapshotVersion = -1;
 
     public JsLiveElementList(Func<List<DomElement>> provider, string interfaceName = "HTMLCollection")
     {
@@ -23,15 +25,28 @@ public class JsLiveElementList : IDomPrototypeHost
         InterfaceName = interfaceName;
     }
 
+    // One tree walk and one wrapping pass per DOM mutation version. Keeping the wrappers in the
+    // snapshot also makes repeated indexed reads return the identical host objects. The version is
+    // checked again after wrapping so a re-entrant mutation cannot publish a stale snapshot.
     private List<object> Items()
     {
-        var list = new List<object>();
-        foreach (var el in _provider())
+        var version = DomMutationTracker.Version;
+        if (_snapshot != null && _snapshotVersion == version) return _snapshot;
+
+        var elements = _provider();
+        var list = new List<object>(elements.Count);
+        foreach (var el in elements)
             list.Add(ElementHost.WrapForCollection(el));
+
+        if (DomMutationTracker.Version == version)
+        {
+            _snapshot = list;
+            _snapshotVersion = version;
+        }
         return list;
     }
 
-    public int length => _provider().Count;
+    public int length => Items().Count;
 
     /// <summary>The table collections — rows, cells, tbodies — answer an HTMLCollection (HTML
     /// §4.9.1.2), while a control's labels answer a NodeList (§4.10.3), which is why the API that made
@@ -47,8 +62,8 @@ public class JsLiveElementList : IDomPrototypeHost
     {
         get
         {
-            var elements = _provider();
-            return index >= 0 && index < elements.Count ? ElementHost.WrapForCollection(elements[index]) : null;
+            var items = Items();
+            return index >= 0 && index < items.Count ? items[index] : null;
         }
     }
 
@@ -60,13 +75,13 @@ public class JsLiveElementList : IDomPrototypeHost
     public object? namedItem(string? name)
     {
         if (string.IsNullOrEmpty(name)) return null;
-        var elements = _provider();
-        foreach (var el in elements)
-            if (string.Equals(el.GetAttribute("id"), name, StringComparison.Ordinal))
-                return ElementHost.WrapForCollection(el);
-        foreach (var el in elements)
-            if (string.Equals(el.GetAttribute("name"), name, StringComparison.Ordinal))
-                return ElementHost.WrapForCollection(el);
+        var elements = Items();
+        foreach (var item in elements)
+            if (item is ElementHost el && string.Equals(el.id, name, StringComparison.Ordinal))
+                return el;
+        foreach (var item in elements)
+            if (item is ElementHost el && string.Equals(el.getAttribute("name"), name, StringComparison.Ordinal))
+                return el;
         return null;
     }
 }
@@ -115,6 +130,12 @@ public partial class ElementHost
 
     private DomElement? OwningTable => FindAncestor(_element, "TABLE");
 
+    // The IDL collections are same-object views. Their snapshots are versioned independently of
+    // these wrapper fields, so mutating the table changes the contents without changing identity.
+    private JsLiveElementList? _rowsCollection;
+    private JsLiveElementList? _tBodiesCollection;
+    private JsLiveElementList? _cellsCollection;
+
     /// <summary>The rows of the table this element belongs to — for a table itself, its own rows; for a
     /// section, its rows; for a row, the rows of the table that holds it.</summary>
     public object rows
@@ -125,10 +146,10 @@ public partial class ElementHost
             if (TagIs(_element, "TEXTAREA")) return _element.GetAttribute("rows") is { Length: > 0 } r
                 && int.TryParse(r, out var n) ? n : 2;
             if (IsTagSectionOrTable(tag))
-                return new JsLiveElementList(() => tag.Equals("TABLE", StringComparison.OrdinalIgnoreCase)
+                return _rowsCollection ??= new JsLiveElementList(() => tag.Equals("TABLE", StringComparison.OrdinalIgnoreCase)
                     ? TableRowsOf(_element)
                     : SectionRows(_element));
-            return new JsLiveElementList(() => OwningTable != null ? TableRowsOf(OwningTable) : new List<DomElement>());
+            return _rowsCollection ??= new JsLiveElementList(() => OwningTable != null ? TableRowsOf(OwningTable) : new List<DomElement>());
         }
         set
         {
@@ -166,7 +187,7 @@ public partial class ElementHost
     }
 
     /// <summary>The body sections, in the order they sit in the table (§4.9.11).</summary>
-    public object tBodies => new JsLiveElementList(
+    public object tBodies => _tBodiesCollection ??= new JsLiveElementList(
         () => _element.Children.OfType<DomElement>().Where(el => TagIs(el, "TBODY")).ToList());
 
     /// <summary>HTML §4.9.11's 'rows' of a row: the cells of the row itself, td and th only.</summary>
@@ -175,8 +196,8 @@ public partial class ElementHost
         get
         {
             if (TagIs(_element, "TR"))
-                return new JsLiveElementList(() => RowCells(_element));
-            return new JsLiveElementList(() => new List<DomElement>());
+                return _cellsCollection ??= new JsLiveElementList(() => RowCells(_element));
+            return _cellsCollection ??= new JsLiveElementList(() => new List<DomElement>());
         }
     }
 

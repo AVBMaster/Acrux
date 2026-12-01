@@ -1,0 +1,44 @@
+<!DOCTYPE html><html><body><div id="h"></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h=document.getElementById('h');
+  // MutationObserver
+  row('MO1 MutationObserver constructor', function(){return typeof MutationObserver});
+  row('MO2 observe then mutate records childList', function(){
+    var recs=null;
+    var mo=new MutationObserver(function(rs){recs=rs});
+    mo.observe(h,{childList:true});
+    h.appendChild(document.createElement('span'));
+    return recs && recs.length===1 && recs[0].type==='childList';
+  });
+  row('MO3 attributes mutation', function(){
+    var recs=null;
+    var mo=new MutationObserver(function(rs){recs=rs});
+    mo.observe(h,{attributes:true});
+    h.setAttribute('data-x','1');
+    return recs && recs.length===1 && recs[0].type==='attributes';
+  });
+  row('MO4 characterData mutation', function(){
+    var recs=null; var tn=document.createTextNode('x'); h.appendChild(tn);
+    var mo=new MutationObserver(function(rs){recs=rs});
+    mo.observe(tn,{characterData:true});
+    tn.data='y';
+    return recs && recs.length===1 && recs[0].type==='characterData';
+  });
+  row('MO5 disconnect stops', function(){
+    var recs=null;
+    var mo=new MutationObserver(function(rs){recs=rs});
+    mo.observe(h,{childList:true});
+    mo.disconnect();
+    h.appendChild(document.createElement('span'));
+    return recs===null;
+  });
+  row('MO6 takeRecords', function(){
+    var mo=new MutationObserver(function(){});
+    mo.observe(h,{childList:true});
+    h.appendChild(document.createElement('span'));
+    return mo.takeRecords().length>=1;
+  });
+  h.innerHTML='';
+})();
+</script></body></html>

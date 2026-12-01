@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{f();v='no-throw';}catch(e){v=String(e).slice(0,90)}window.__T(l,true,'v=['+v+']')}
+  row('H1 pushState()', function(){ return history.pushState(); });
+  row('H2 replaceState({})', function(){ return history.replaceState({}); });
+  row('H3 pushState 1 arg', function(){ return history.pushState({}); });
+})();
+</script></body></html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var e = new DOMException('x','DataCloneError');
+  var P1 = Object.getPrototypeOf(e);
+  var d = Object.getOwnPropertyDescriptor(P1, 'code');
+  row('C1 P1.constructor.name', function(){return P1.constructor.name});
+  row('C2 P1 code has get', function(){return d && d.get ? 'yes' : 'no'});
+  row('C3 P1 code source', function(){return d && d.get ? String(d.get).slice(0,80) : 'no-get'});
+  row('C4 DOMException.proto has get', function(){var d2=Object.getOwnPropertyDescriptor(DOMException.prototype,'code');return d2&&d2.get?'yes':'no'});
+  row('C5 DOMException.proto code source', function(){var d2=Object.getOwnPropertyDescriptor(DOMException.prototype,'code');return d2&&d2.get?String(d2.get).slice(0,80):'no-get'});
+  row('C6 P1 === DOMException.prototype', function(){return String(P1===DOMException.prototype)});
+  row('C7 levels.FontFaceSet-style: __domProto', function(){return typeof window.__domProto});
+})();
+</script></body></html>

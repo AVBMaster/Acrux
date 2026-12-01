@@ -1,0 +1,65 @@
+<!doctype html><html><head><meta charset=utf-8><style>
+body{font:12px monospace}
+</style></head><body>
+<pre id=o></pre>
+<script>
+// Each row: [cssText, propertyToRead]
+const rows = [
+  // text-box shorthand echo (measured Edge truth)
+  ["text-box:normal","text-box"],
+  ["text-box:trim-both cap alphabetic","text-box"],
+  ["text-box:trim-start cap alphabetic","text-box"],
+  ["text-box:trim-end cap alphabetic","text-box"],
+  ["text-box:trim-both cap text","text-box"],
+  ["text-box:trim-both ex alphabetic","text-box"],
+  ["text-box:trim-both ex text","text-box"],
+  ["text-box:trim-both text alphabetic","text-box"],
+  ["text-box:trim-both text text","text-box"],
+  ["text-box:cap alphabetic","text-box"],       // no trim -> default trim-both elided
+  ["text-box:trim-start","text-box"],            // trim alone, edge unset
+  ["text-box:trim-end text","text-box"],
+  ["text-box:cap","text-box"],                   // lone cap = no edge -> invalid
+  ["text-box:ex alphabetic","text-box"],
+  ["text-box:trim-start trim-end","text-box"],   // two trims = invalid
+  ["text-box:bogus","text-box"],
+  // text-box-trim longhand
+  ["text-box-trim:none","text-box-trim"],
+  ["text-box-trim:trim-both","text-box-trim"],
+  ["text-box-trim:trim-start","text-box-trim"],
+  ["text-box-trim:trim-end","text-box-trim"],
+  ["text-box-trim:trim-start trim-end","text-box-trim"],
+  ["text-box-trim:cap","text-box-trim"],
+  // text-box-edge longhand
+  ["text-box-edge:text","text-box-edge"],
+  ["text-box-edge:cap alphabetic","text-box-edge"],
+  ["text-box-edge:cap text","text-box-edge"],
+  ["text-box-edge:ex alphabetic","text-box-edge"],
+  ["text-box-edge:ex text","text-box-edge"],
+  ["text-box-edge:text alphabetic","text-box-edge"],
+  ["text-box-edge:text text","text-box-edge"],
+  ["text-box-edge:cap","text-box-edge"],
+  ["text-box-edge:ex","text-box-edge"],
+  ["text-box-edge:alphabetic","text-box-edge"],
+  ["text-box-edge:cap ex","text-box-edge"],
+  ["text-box-edge:cap cap","text-box-edge"],
+  ["text-box-edge:alphabetic text","text-box-edge"],
+  ["text-box-edge:none","text-box-edge"],
+  ["text-box-edge:first text","text-box-edge"],
+  // CSS-wide keywords on the longhands
+  ["text-box:initial","text-box"],
+  ["text-box:unset","text-box"],
+  ["text-box-trim:initial","text-box-trim"],
+  ["text-box-trim:unset","text-box-trim"],
+  ["text-box-edge:initial","text-box-edge"],
+  ["text-box-edge:unset","text-box-edge"],
+];
+const out = rows.map((r,i)=>{
+  const d=document.createElement("div");
+  d.style.cssText=r[0];
+  document.body.appendChild(d);
+  const v=getComputedStyle(d).getPropertyValue(r[1])||"<empty>";
+  d.remove();
+  return i+"["+r[0]+"]="+v;
+});
+document.getElementById("o").textContent=out.join("\n");
+</script></body></html>

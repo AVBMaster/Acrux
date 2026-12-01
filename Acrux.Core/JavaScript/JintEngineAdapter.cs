@@ -364,6 +364,7 @@ public class JintEngineAdapter : IJavaScriptEngineAdapter, IDisposable
     }
 
     private GlobalSnapshot? _realmSnapshot;
+    private bool _realmPristine;
 
     /// <summary>The post-bootstrap global surface, captured once so a navigation can return to
     /// it by rewriting the global property tables instead of re-interpreting the 1.2 MB script.
@@ -375,6 +376,7 @@ public class JintEngineAdapter : IJavaScriptEngineAdapter, IDisposable
         try
         {
             _realmSnapshot = _engine.Advanced.CaptureGlobalSnapshot();
+            _realmPristine = true;
         }
         catch { _realmSnapshot = null; }
     }
@@ -385,6 +387,11 @@ public class JintEngineAdapter : IJavaScriptEngineAdapter, IDisposable
         try
         {
             _engine.Advanced.RestoreGlobalSnapshot(_realmSnapshot);
+            if (_realmPristine)
+            {
+                _realmPristine = false;
+                return true;
+            }
             // The snapshot reverts the global bindings, not the object graphs behind them: a page
             // that wrote on Element.prototype or deleted one of its accessors left that mark on
             // the very level object the restore hands back. The bootstrap tail captured every

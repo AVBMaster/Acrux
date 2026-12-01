@@ -1,0 +1,45 @@
+<!doctype html><html><body><pre id=rec></pre><script>
+const out=[];
+function t(p,v){const box=document.createElement('div');document.body.appendChild(box);box.style.setProperty(p,v);out.push(p+'='+JSON.stringify(v)+' || sup='+CSS.supports(p,v)+' || echo='+JSON.stringify(box.style.getPropertyValue(p))+' || comp='+JSON.stringify(getComputedStyle(box).getPropertyValue(p)));box.remove();}
+t('box-sizing','content-box');
+t('box-sizing','border-box');
+t('box-sizing','padding-box');
+t('box-sizing','margin-box');
+t('box-sizing','bogus');
+t('min-width','0');
+t('min-width','10px');
+t('min-width','auto');
+t('min-width','max-content');
+t('min-width','fit-content');
+t('min-width','fit-content(100px)');
+t('min-width','bogus');
+t('max-width','none');
+t('max-width','10px');
+t('max-width','auto');
+t('max-width','max-content');
+t('max-width','fit-content(100px)');
+t('max-width','bogus');
+t('min-height','0');
+t('min-height','10px');
+t('min-height','auto');
+t('min-height','bogus');
+t('max-height','none');
+t('max-height','10px');
+t('max-height','bogus');
+t('width','auto');
+t('width','100px');
+t('width','50%');
+t('width','calc(100px + 2em)');
+t('width','fit-content(200px)');
+t('width','max-content');
+t('width','min-content');
+t('width','fit-content');
+t('width','stretch');
+t('width','bogus');
+t('height','auto');
+t('height','100px');
+t('height','50%');
+t('height','bogus');
+document.getElementById('rec').textContent=out.join('\n');
+console.log(out.join('\n'));
+</script></body></html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><body><div id="h"></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h=document.getElementById('h');
+  // style property manipulation
+  row('St1 style.color set/get', function(){var e=document.createElement('div');e.style.color='red';return e.style.color});
+  row('St2 style.setProperty', function(){var e=document.createElement('div');e.style.setProperty('color','blue');return e.style.color});
+  row('St3 style.cssText', function(){var e=document.createElement('div');e.style.cssText='color:red';return e.style.color});
+  // innerHTML/outerHTML roundtrip
+  row('I1 innerHTML set', function(){h.innerHTML='<p>hi</p>';return h.innerHTML});
+  row('I2 outerHTML', function(){return h.firstElementChild.outerHTML});
+  // insertAdjacentHTML
+  row('IA1 insertAdjacentHTML beforeend', function(){h.innerHTML='';h.insertAdjacentHTML('beforeend','<b>x</b>');return h.innerHTML});
+  // text nodes
+  row('TN1 createTextNode data', function(){return document.createTextNode('hello').data});
+  row('TN2 splitText', function(){h.innerHTML='';var t=document.createTextNode('hello');h.appendChild(t);var b=t.splitText(2);return t.data+'/'+b.data});
+  // Node.replaceChild
+  row('RC replaceChild', function(){h.innerHTML='<b>old</b>';var n=document.createElement('i');n.textContent='new';h.replaceChild(n,h.firstChild);return h.innerHTML});
+  h.innerHTML='';
+})();
+</script></body></html>

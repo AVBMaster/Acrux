@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,30)}window.__T(l,true,'v=['+String(v)+']')}
+  row('DC1 code', function(){return new DOMException('x','DataCloneError').code});
+  row('DC2 __codeLookup', function(){return String(window.__codeLookup)});
+  row('DC3 idx __codeLookup', function(){ var r = new DOMException('x','IndexSizeError').code; return r + ' / ' + String(window.__codeLookup); });
+})();
+</script></body></html>

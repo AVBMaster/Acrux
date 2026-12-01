@@ -150,24 +150,10 @@ namespace Acrux.Core.JavaScript;
             {
                 _facade.Execute("window.document = document;");
                 _facade.Execute("window.__fixProto(document);");
-
-                // Post-load fixup: fix prototypes on all elements reachable from document
-                _facade.Execute(@"
-(function() {
-    function fixTree(el) {
-        window.__fixProto(el);
-        if (el.children) {
-            for (var i = 0; i < el.children.length; i++) {
-                var child = el.children[i];
-                if (child && child.tagName) fixTree(child);
-            }
-        }
-    }
-    if (document.body) fixTree(document.body);
-    if (document.documentElement) window.__fixProto(document.documentElement);
-    if (document.head) window.__fixProto(document.head);
-})();
-");
+                if (document.DocumentElement != null)
+                    _facade.Execute("window.__fixProto(document.documentElement);");
+                if (document.Head != null)
+                    _facade.Execute("window.__fixProto(document.head);");
             }
         }
         finally

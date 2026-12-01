@@ -1,4 +1,5 @@
 using System.Collections;
+using Acrux.Core.Dom;
 using DomElement = Acrux.Core.Dom.Element;
 using Node = Acrux.Core.Dom.Node;
 
@@ -11,6 +12,8 @@ public class JsHtmlCollection : IList, IDomPrototypeHost
     private readonly string? _className;
     private readonly string? _name;
     private readonly JavaScriptEngine? _engine;
+    private List<object>? _snapshot;
+    private long _snapshotVersion = -1;
 
     public JsHtmlCollection(DomElement root, string? tagName = null, string? className = null, string? name = null)
     {
@@ -108,6 +111,11 @@ public class JsHtmlCollection : IList, IDomPrototypeHost
 
     private List<object> GetFilteredElements()
     {
+        // Cache both the tree walk and its identity-map wrappers for this mutation version. This
+        // turns the usual length/index loop from a quadratic tree scan into one linear snapshot.
+        var version = DomMutationTracker.Version;
+        if (_snapshot != null && _snapshotVersion == version) return _snapshot;
+
         var elements = new List<object>();
         if (_className != null)
             CollectByClassName(_root, _className, elements);
@@ -117,6 +125,12 @@ public class JsHtmlCollection : IList, IDomPrototypeHost
             CollectByName(_root, _name, elements);
         else
             CollectAllChildren(_root, elements);
+
+        if (DomMutationTracker.Version == version)
+        {
+            _snapshot = elements;
+            _snapshotVersion = version;
+        }
         return elements;
     }
 

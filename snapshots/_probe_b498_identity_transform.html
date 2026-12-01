@@ -1,0 +1,19 @@
+<!doctype html><html><body><pre id=rec></pre><script>
+const out=[];
+function s(label,css){ const d=document.createElement('div'); d.style.cssText=css;
+  document.body.appendChild(d);
+  out.push(label+' transform='+JSON.stringify(getComputedStyle(d).transform)); d.remove(); }
+s('none','transform:none');
+s('rotate0','transform:rotate(0deg)');
+s('rotate360','transform:rotate(360deg)');
+s('rotate360point','transform:rotate(360.0deg)');
+s('rotate720','transform:rotate(720deg)');
+s('rotate90','transform:rotate(90deg)');
+s('translate0','transform:translate(0,0)');
+s('scale1','transform:scale(1)');
+s('skew0','transform:skew(0deg,0deg)');
+s('matrix-ident','transform:matrix(1,0,0,1,0,0)');
+s('rot-360','transform:rotate(-360deg)');
+s('translatex0','transform:translateX(0px)');
+document.getElementById('rec').textContent=out.join('\n');
+</script></body></html>

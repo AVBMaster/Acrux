@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><body>
+<div id=a style="reading-flow: row"></div>
+<div id=b style="reading-order: 3"></div>
+<pre id=out></pre><script>
+const g=id=>{const c=getComputedStyle(document.getElementById(id));return id+': reading-flow='+JSON.stringify(c.getPropertyValue('reading-flow'))+' reading-order='+JSON.stringify(c.getPropertyValue('reading-order'));};
+document.getElementById('out').textContent=['a','b'].map(g).join('\n');
+</script></body></html>

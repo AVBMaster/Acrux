@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><style>
+#d{--a:10px;--b:red}
+</style></head><body><div id=d></div><pre id=out></pre><script>
+const d=document.getElementById('d');
+const s=(css,p)=>{d.style.cssText=css;return p+'='+JSON.stringify(getComputedStyle(d).getPropertyValue(p));};
+document.getElementById('out').textContent=[
+ s('width:var(--a)','width'),
+ s('width:var(--missing)','width'),
+ s('width:var(--missing,50px)','width'),
+ s('width:var(--missing,50px) ;','width'),
+ s('color:var(--b)','color'),
+ s('color:var(--missing,blue)','color'),
+ s('width:calc(var(--a) + 5px)','width'),
+ s('width:var(--a,20px)','width'),
+].join('\n');
+</script></body></html>

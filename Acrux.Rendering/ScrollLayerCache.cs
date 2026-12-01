@@ -43,19 +43,22 @@ public readonly struct ScrollLayerInfo
 public static class ScrollLayerCache
 {
     private const int MaxDimension = 8192;
-    private const long MaxBytes = 64L * 1024 * 1024;
+    private const long MaxLayerBytes = 64L * 1024 * 1024;
+    private const long MaxTotalBytes = 128L * 1024 * 1024;
 
     /// <summary>Master switch (diagnostics): when false every container uses the
     /// inline repaint path.</summary>
     public static bool Enabled = true;
 
     private static readonly Dictionary<LayoutBox, LayerEntry> _entries = new(ReferenceEqualityComparer.Instance);
+    private static readonly LinkedList<LayoutBox> _lru = new();
     private static long _bytes;
     private static readonly object _lock = new();
 
     private sealed class LayerEntry
     {
         public required SKImage Image;
+        public long ByteSize;
         public required SKRect ContentBox;
         public SKRect PaddingBox;
         public float Thickness;
@@ -66,6 +69,7 @@ public static class ScrollLayerCache
         public bool ShowHorizontal;
         public bool IsBaked;
         public bool Disposed;
+        public LinkedListNode<LayoutBox> LruLink = null!;
         /// <summary>Scroll offsets captured when this layer was baked (raw, px).</summary>
         public float BakedScrollX;
         public float BakedScrollY;
@@ -170,11 +174,14 @@ public static class ScrollLayerCache
             {
                 old.Disposed = true;
                 old.Image.Dispose();
-                _bytes -= Math.Max(0, ByteCountApprox(old.ContentBox));
+                _lru.Remove(old.LruLink);
+                _bytes -= old.ByteSize;
             }
             var entry = new LayerEntry
             {
                 Image = image,
+                ByteSize = bytes,
+                LruLink = _lru.AddFirst(box),
                 ContentBox = contentBox,
                 PaddingBox = paddingBox,
                 Thickness = thickness,
@@ -189,6 +196,16 @@ public static class ScrollLayerCache
             };
             _entries[box] = entry;
             _bytes += bytes;
+            while (_bytes > MaxTotalBytes && _lru.Count > 1)
+            {
+                var oldest = _lru.Last;
+                if (oldest == null || !_entries.TryGetValue(oldest.Value, out var stale)) break;
+                stale.Disposed = true;
+                stale.Image.Dispose();
+                _entries.Remove(oldest.Value);
+                _lru.RemoveLast();
+                _bytes -= stale.ByteSize;
+            }
         }
     }
 
@@ -203,6 +220,7 @@ public static class ScrollLayerCache
                 kv.Value.Image.Dispose();
             }
             _entries.Clear();
+            _lru.Clear();
             _bytes = 0;
         }
     }
@@ -216,7 +234,9 @@ public static class ScrollLayerCache
         int w = Math.Max(1, (int)MathF.Ceiling(contentW));
         int h = Math.Max(1, (int)MathF.Ceiling(contentH));
         if (w > MaxDimension || h > MaxDimension) return false;
-        if ((long)w * h * 4 > MaxBytes) return false;
+        if ((long)w * h * 4 > MaxLayerBytes) return false;
+        lock (_lock)
+            return (long)w * h * 4 <= MaxTotalBytes - _bytes;
 
         return true;
     }
@@ -263,11 +283,5 @@ public static class ScrollLayerCache
             }
         }
         return false;
-    }
-
-    private static long ByteCountApprox(SKRect contentBox)
-    {
-        return (long)(Math.Max(1, MathF.Ceiling(contentBox.Width))
-            * Math.Max(1, MathF.Ceiling(contentBox.Height)) * 4);
     }
 }

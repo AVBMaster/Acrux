@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><body><div id="h"></div><script>
+(function(){
+  var h=document.getElementById('h');
+  var delivered=false, recCount=0;
+  var mo=new MutationObserver(function(rs){delivered=true;recCount=rs.length;});
+  mo.observe(h,{childList:true});
+  h.appendChild(document.createElement('span'));
+  // Let the microtask run via a setTimeout (macrotask runs after microtasks)
+  setTimeout(function(){
+    window.__T('MO1 delivered via microtask', delivered, 'delivered='+delivered+' count='+recCount);
+  }, 5);
+})();
+</script></body></html>

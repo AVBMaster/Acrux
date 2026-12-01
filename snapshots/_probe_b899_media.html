@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body><pre id=out></pre><script>
+const out=[];
+const test=(q)=>{try{return q+' => '+JSON.stringify(window.matchMedia(q).matches)+' media='+JSON.stringify(window.matchMedia(q).media);}catch(e){return q+' => ERR '+e.name;}};
+out.push(test('(min-width: 500px)'));
+out.push(test('(max-width: 100px)'));
+out.push(test('screen'));
+out.push(test('print'));
+out.push(test('(orientation: landscape)'));
+out.push(test('(prefers-color-scheme: light)'));
+out.push(test('(pointer: fine)'));
+out.push(test('(hover: hover)'));
+// serialized form of a MediaQueryList
+const m=window.matchMedia('(min-width: 500px) and (pointer: fine)');
+out.push('combined matches='+JSON.stringify(m.matches)+' media='+JSON.stringify(m.media));
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>

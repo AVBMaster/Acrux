@@ -5,7 +5,7 @@ using Acrux.Native.Windows;
 
 namespace Acrux.Platform.Windows;
 
-public class WindowsWindow : IWindow
+public class WindowsWindow : IWindow, IGpuWindow
 {
     private IntPtr _hwnd;
     private bool _disposed;
@@ -124,6 +124,10 @@ public class WindowsWindow : IWindow
     public int Width => _width;
     public int Height => _height;
     public IntPtr Handle => _hwnd;
+    public bool IsLinux => false;
+    public bool IsWindows => true;
+    public IntPtr DisplayHandle => IntPtr.Zero;
+    public IntPtr WindowHandle => _hwnd;
     public IntPtr? GetNativeHandle() => _hwnd;
     public bool IsInSizeMove => _inSizeMove;
 

@@ -123,11 +123,19 @@ public sealed class DecodedImagePool
 
     private readonly Dictionary<string, Entry> _entries = new();
     private readonly LinkedList<string> _lru = new();
+    private readonly bool _ownsImages;
     private long _totalBytes;
     private long _capacityBytes = 128L * 1024 * 1024; // 128 MB default
     private long _hits;
     private long _misses;
     private long _evictions;
+
+    public DecodedImagePool() : this(true) { }
+
+    public DecodedImagePool(bool ownsImages)
+    {
+        _ownsImages = ownsImages;
+    }
 
     public long Hits => Interlocked.Read(ref _hits);
     public long Misses => Interlocked.Read(ref _misses);
@@ -165,7 +173,7 @@ public sealed class DecodedImagePool
                 _lru.Remove(existing.LruLink);
                 _entries.Remove(url);
                 Interlocked.Add(ref _totalBytes, -existing.ByteSize);
-                existing.Image.Dispose();
+                if (_ownsImages) existing.Image.Dispose();
             }
             var lruNode = _lru.AddFirst(url);
             _entries[url] = new Entry { Url = url, Image = image, Width = width, Height = height, ByteSize = bytes, LruLink = lruNode };
@@ -183,7 +191,7 @@ public sealed class DecodedImagePool
                 _lru.Remove(e.LruLink);
                 _entries.Remove(url);
                 Interlocked.Add(ref _totalBytes, -e.ByteSize);
-                e.Image.Dispose();
+                if (_ownsImages) e.Image.Dispose();
             }
         }
     }
@@ -192,7 +200,8 @@ public sealed class DecodedImagePool
     {
         lock (_entries)
         {
-            foreach (var e in _entries.Values) e.Image.Dispose();
+            foreach (var e in _entries.Values)
+                if (_ownsImages) e.Image.Dispose();
             _entries.Clear();
             _lru.Clear();
         }
@@ -211,7 +220,7 @@ public sealed class DecodedImagePool
                 _lru.Remove(tail);
                 _entries.Remove(e.Url);
                 Interlocked.Add(ref _totalBytes, -e.ByteSize);
-                e.Image.Dispose();
+                if (_ownsImages) e.Image.Dispose();
                 Interlocked.Increment(ref _evictions);
             }
         }

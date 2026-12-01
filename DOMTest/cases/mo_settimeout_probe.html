@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><body><div id="h"></div><script>
+(function(){
+  var out=null, h=document.getElementById('h');
+  var mo=new MutationObserver(function(rs){out=rs;});
+  mo.observe(h,{childList:true});
+  h.appendChild(document.createElement('span'));
+  setTimeout(function(){
+    window.__T('MO setTimeout delivery', out && out.length>=1, 'out='+(out&&out.length));
+  }, 10);
+})();
+</script></body></html>

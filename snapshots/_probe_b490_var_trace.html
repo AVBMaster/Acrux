@@ -1,0 +1,18 @@
+<!doctype html><html><head><style>
+.t1{--c: blue; color: var(--c)}
+.t2{--c: blue; background-color: var(--c)}
+.t3{color: var(--missing, red)}
+.t4{color: var(--missing)}
+.t5{--c: blue; color: rgb(var(--c))}      /* invalid: rgb needs 3 args */
+.t6{--c: 255; color: rgb(var(--c),0,0)}
+</style></head><body><pre id=rec></pre><script>
+const out=[];
+['t1','t2','t3','t4','t5','t6'].forEach(cn=>{
+  const d=document.createElement('div'); d.className=cn; document.body.appendChild(d);
+  const cs=getComputedStyle(d);
+  const v=cn==='t2'?cs.backgroundColor:cs.color;
+  out.push(cn+' val='+JSON.stringify(v)+' --c='+JSON.stringify(cs.getPropertyValue('--c')));
+  d.remove();
+});
+document.getElementById('rec').textContent=out.join('\n');
+</script></body></html>

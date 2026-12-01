@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var e = new DOMException('x','DataCloneError');
+  var proto = Object.getPrototypeOf(e);
+  row('B1 proto is Error.prototype', function(){return String(proto===Error.prototype)});
+  row('B2 proto has own code', function(){return Object.prototype.hasOwnProperty.call(proto,'code')});
+  row('B3 Error.prototype has own code', function(){return Object.prototype.hasOwnProperty.call(Error.prototype,'code')});
+  row('B4 DOMException.prototype has own code', function(){return Object.prototype.hasOwnProperty.call(DOMException.prototype,'code')});
+  row('B5 DOMException.prototype is proto of proto?', function(){return String(DOMException.prototype===Object.getPrototypeOf(proto))});
+  row('B6 e instanceof DOMException', function(){return String(e instanceof DOMException)});
+  row('B7 DOMException.prototype.constructor.name', function(){return DOMException.prototype.constructor.name});
+})();
+</script></body></html>

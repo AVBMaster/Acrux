@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><body><div id="root"></div>
+<script>
+(function () {
+    function safe(fn) {
+        try { return 'ok:' + fn(); }
+        catch (e) { return 'ERR:' + String(e && e.name) + ':' + String(e && e.message).slice(0, 40); }
+    }
+    function eq(label, got, wantValue) {
+        window.__T(label, String(got) === String(wantValue),
+            'got=[' + String(got) + '] want=[' + String(wantValue) + ']');
+    }
+    // A4 shape: read the onload member after other FileReader rows have run.
+    eq('A4a a fresh reader onload', safe(function () {
+        return String(new FileReader().onload);
+    }), 'ok:null');
+    // The F2 shape: abort during a pending read.
+    var got = null;
+    var r = new FileReader();
+    var seen = [];
+    r.onabort = function () { seen.push('abort'); };
+    r.onloadend = function () { seen.push('loadend'); };
+    r.readAsText(new Blob(['a very long text value to read slowly'], { type: 'text/plain' }));
+    r.abort();
+    setTimeout(function () {
+        eq('F2a abort then loadend sequence', seen.join('|'), 'abort|loadend');
+    }, 30);
+})();
+</script></body></html>

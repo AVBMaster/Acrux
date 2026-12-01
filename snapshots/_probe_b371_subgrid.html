@@ -1,0 +1,29 @@
+<!doctype html><html><body><pre id=rec></pre><script>
+const out=[];
+function t(p,v){const box=document.createElement('div');document.body.appendChild(box);box.style.setProperty(p,v);out.push(p+'='+JSON.stringify(v)+' || sup='+CSS.supports(p,v)+' || echo='+JSON.stringify(box.style.getPropertyValue(p))+' || comp='+JSON.stringify(getComputedStyle(box).getPropertyValue(p)));box.remove();}
+t('grid-template-rows','subgrid');
+t('grid-template-rows','subgrid [a] [b]');
+t('grid-template-columns','subgrid');
+t('grid-template-columns','subgrid [a b]');
+t('grid-template-columns','repeat(3, subgrid)');
+t('grid-template-rows','subgrid subgrid');
+t('grid-template-rows','auto auto');
+t('grid-template-rows','auto auto auto');
+t('grid-template-columns','auto-fill 100px');
+t('grid-template-columns','auto-fit 100px');
+t('grid-template-columns','repeat(auto-fill, 1fr)');
+t('grid-template-columns','repeat(auto-fit, minmax(100px, 1fr))');
+t('grid-template-columns','repeat(auto-fill, minmax(min-content, 1fr))');
+t('grid-template-columns','[a] minmax(100px, 1fr) [b]');
+t('grid-template-rows','masonry');
+t('grid-template-rows','auto 100px 1fr');
+t('grid-template-columns','100px repeat(2, 1fr) 100px');
+t('grid-template-columns','repeat(2, [a] 1fr [b])');
+t('grid-template-columns','[] 100px [] 200px');
+t('grid-row-gap','10px');
+t('grid-column-gap','20px');
+t('row-gap','10px');
+t('column-gap','20px');
+document.getElementById('rec').textContent=out.join('\n');
+console.log(out.join('\n'));
+</script></body></html>

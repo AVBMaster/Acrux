@@ -1,0 +1,30 @@
+<!DOCTYPE html><html><body>
+<form id="f"><input id="i" type="text" value="v" name="n" required>
+<select id="s"><option value="1">one</option><option value="2" selected>two</option></select>
+<textarea id="ta">ta</textarea></form>
+<script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var i=document.getElementById('i'), s=document.getElementById('s'), ta=document.getElementById('ta'), f=document.getElementById('f');
+  // form controls
+  row('F1 input.value', function(){return i.value});
+  row('F2 input.defaultValue', function(){return i.defaultValue});
+  row('F3 input.type', function(){return i.type});
+  row('F4 input.name', function(){return i.name});
+  row('F5 input.required', function(){return i.required});
+  row('F6 select.value', function(){return s.value});
+  row('F7 select.selectedIndex', function(){return s.selectedIndex});
+  row('F8 select.options.length', function(){return s.options.length});
+  row('F9 textarea.value', function(){return ta.value});
+  row('F10 form.elements.length', function(){return f.elements.length});
+  row('F11 input.form', function(){return i.form===f});
+  row('F12 input.checkValidity', function(){return typeof i.checkValidity});
+  // focus / selection
+  row('Fo1 input.focus typeof', function(){return typeof i.focus});
+  row('Fo2 input.select typeof', function(){return typeof i.select});
+  row('Fo3 input.setSelectionRange', function(){return typeof i.setSelectionRange});
+  // label
+  row('L1 document.querySelector label', function(){return typeof document.querySelector('label')});
+  h='';
+})();
+</script></body></html>

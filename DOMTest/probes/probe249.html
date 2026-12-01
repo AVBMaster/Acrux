@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(l,g,w){ window.__T(l, String(g)===String(w), 'got=['+g+'] want=['+w+']'); }
+    eq('FontFaceSet', typeof FontFaceSet, 'x');
+    eq('window.FontFaceSet', typeof window.FontFaceSet, 'x');
+    eq('document.fonts.constructor.name', typeof document.fonts.constructor.name, 'x');
+    eq('FontFace', typeof FontFace, 'x');
+    eq('FontFaceSetLoadEvent', typeof FontFaceSetLoadEvent, 'x');
+    eq('document.fonts instanceof FontFaceSet', document.fonts instanceof FontFaceSet, 'x');
+})();
+</script></body></html>

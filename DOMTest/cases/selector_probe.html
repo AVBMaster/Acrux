@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><body><div id="h">
+<span class="a" data-x="1">one</span>
+<span class="a b">two</span>
+<p id="p1"><em>inner</em></p>
+</div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  row('S1 querySelectorAll .a', function(){return document.querySelectorAll('#h .a').length});
+  row('S2 querySelectorAll .a.b', function(){return document.querySelectorAll('#h .a.b').length});
+  row('S3 querySelector #p1 em', function(){return document.querySelector('#p1 em').textContent});
+  row('S4 attribute selector', function(){return document.querySelectorAll('#h [data-x]').length});
+  row('S5 descendant', function(){return document.querySelectorAll('#h em').length});
+  row('S6 pseudo :first-child', function(){return document.querySelector('#h span:first-child').textContent});
+  row('S7 matches complex', function(){return document.querySelector('#h span').matches('span.a')});
+  row('S8 closest chain', function(){return document.querySelector('#h em').closest('#h').id});
+  row('S9 nth-child', function(){return document.querySelectorAll('#h span:nth-child(2)').length});
+  row('S10 not selector', function(){return document.querySelectorAll('#h span:not(.b)').length});
+})();
+</script></body></html>

@@ -780,11 +780,11 @@ public class ComputedStyle
     public IEnumerable<KeyValuePair<string, string>> GetDeclaredOnlyValues() => _declaredOnlyValues;
 
     public void SetCustomProperty(string name, string value) => _customProperties[name] = value;
-    /// <summary>The custom property's computed value: what the element or an ancestor wrote, or —
-    /// for a property an @property rule registered — that rule's initial-value when nothing wrote
-    /// it (CSS Properties 5 §3.2, measured: '--registered: 10px' answers '10px'). Registered
-    /// non-inheriting properties also answer their initial here; inheritance is handled by the
-    /// cascade, which only copies the property when the rule says it inherits.</summary>
+    /// <summary>The custom property's computed value: what the element wrote, or — for a property
+    /// an @property rule registered — that rule's initial-value when nothing wrote it (CSS
+    /// Properties 5 §3.2, measured: '--registered: 10px' answers '10px'). Inheritance of an
+    /// unwritten custom property is handled by the cascade (CSS Variables 1 §3.1: custom
+    /// properties inherit), which copies the parent's value onto the child in CssInheritance.</summary>
     public string? GetCustomProperty(string name)
     {
         var local = _customProperties.GetValueOrDefault(name);

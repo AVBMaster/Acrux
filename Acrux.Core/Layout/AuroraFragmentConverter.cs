@@ -15,6 +15,27 @@ public static class AuroraFragmentConverter
     public static Dom.LayoutBox ToLayoutBox(BoxFragment fragment, Element? element, Dom.LayoutBox? parent = null,
         bool applyRelativeOffset = true)
     {
+        if (fragment.ReusableBox is { } reusable)
+        {
+            float reuseParentContentX = parent?.ContentBox.Left ?? 0;
+            float reuseParentContentY = parent?.ContentBox.Top ?? 0;
+            float reuseBorderBoxLeft = fragment.InlineOffset - fragment.MarginLeft;
+            float reuseBorderBoxTop = fragment.BlockOffset - fragment.MarginTop;
+            reusable.Parent = parent;
+            var reusedStyle = fragment.Element?.ComputedStyle;
+            reusable.ContentsNotRendered = reusedStyle?.ContentVisibility == ContentVisibilityType.Hidden;
+            reusable.InHiddenSubtree = parent?.ContentsNotRendered == true || parent?.InHiddenSubtree == true;
+            if (reusable.Dimensions != null)
+            {
+                reusable.Dimensions.Element = fragment.Element;
+                reusable.Dimensions.Style = fragment.Element?.ComputedStyle;
+            }
+            TranslateBox(reusable,
+                reuseParentContentX + reuseBorderBoxLeft - reusable.BorderBox.Left,
+                reuseParentContentY + reuseBorderBoxTop - reusable.BorderBox.Top);
+            return reusable;
+        }
+
         var selfStyle = fragment.Element?.ComputedStyle;
         var box = new Dom.LayoutBox
         {
@@ -260,6 +281,7 @@ public static class AuroraFragmentConverter
         // parent's line box and the following siblings keep their geometry (CSS 2.1 §9.4).
         if (applyRelativeOffset)
             ApplyRelativeOffset(box, fragment.Element?.ComputedStyle, parent);
+        fragment.ReusableBox = box;
         return box;
     }
 

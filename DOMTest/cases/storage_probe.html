@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  localStorage.clear(); localStorage.setItem('x','1');
+  row('S1 typeof localStorage.key(9)', function(){return String(localStorage.key(9))});
+  row('S2 localStorage.only (named access)', function(){return String(localStorage.only)});
+  row('S3 localStorage.nothing', function(){return String(localStorage.nothing)});
+  row('S4 Object.keys(localStorage)', function(){return Object.keys(localStorage).join(',')});
+  row('S5 tag', function(){return Object.prototype.toString.call(localStorage)});
+  row('S6 proto===Storage.prototype', function(){return String(Object.getPrototypeOf(localStorage)===Storage.prototype)});
+  row('S7 window.localStorage===localStorage', function(){return String(window.localStorage===localStorage)});
+  row('S8 Storage.prototype.setItem', function(){return typeof (window.Storage&&Storage.prototype&&Storage.prototype.setItem)});
+  row('S9 typeof Storage', function(){return typeof window.Storage});
+})();
+</script></body></html>

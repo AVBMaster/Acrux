@@ -1,0 +1,22 @@
+<!doctype html><html><body><pre id=rec></pre><script>
+const out=[];
+// Set color in the SAME setProperty batch, single getComputedStyle at the end
+function row(label, setup, decl){
+  const d=document.createElement('div');
+  if(setup) d.setAttribute('style', setup);
+  d.style.setProperty('color', decl);
+  document.body.appendChild(d);
+  const after=getComputedStyle(d).color;
+  out.push(label+' color='+JSON.stringify(after));
+  d.remove();
+}
+row('literal-red',   '',                 'red');
+row('fb-only',       '',                 'var(--missing, red)');
+row('fb-blue',       '',                 'var(--missing, blue)');
+row('attr-defined',  '--c: blue',        'var(--c)');
+row('attr-fb',       '--c: blue',        'var(--missing, red)');
+row('attr-ws',       '--c:   blue  ',    'var(--c)');
+row('attr-empty',    '--c: ;',           'var(--c, red)');
+row('attr-cycle',    '--a: var(--b); --b: var(--a)', 'var(--a, red)');
+document.getElementById('rec').textContent=out.join('\n');
+</script></body></html>

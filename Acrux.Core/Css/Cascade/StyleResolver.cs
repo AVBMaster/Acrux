@@ -17,7 +17,7 @@ namespace Acrux.Core.Css.Cascade;
 public class StyleResolver
 {
     private readonly List<StyleSheetContents> _authorSheets = new();
-    private readonly StyleSheetContents? _uaSheet;
+    private StyleSheetContents? _uaSheet;
     private readonly SelectorChecker _checker = new();
     private readonly StyleAdjuster _adjuster = new();
     private int _treeOrderCounter;
@@ -37,6 +37,36 @@ public class StyleResolver
     /// is being rasterised at reaches 'resolution' (CSS Media Queries 4 §7.9).</summary>
     private MediaQueryEnvironment _mediaEnv = MediaQueryEnvironment.Default(1024, 768, "light");
 
+    private sealed class CandidateRule
+    {
+        public required StyleRule Rule;
+        public required CssSelector Selector;
+        public required int Position;
+        public required int Order;
+        public required CascadeOrigin Origin;
+        public required int LayerOrder;
+        public required int TreeOrder;
+        public List<StyleRuleContainer>? Containers;
+    }
+
+    private sealed class RuleIndex
+    {
+        public readonly List<CandidateRule> Universal = new();
+        public readonly Dictionary<string, List<CandidateRule>> Ids = new(StringComparer.OrdinalIgnoreCase);
+        public readonly Dictionary<string, List<CandidateRule>> Classes = new(StringComparer.OrdinalIgnoreCase);
+        public readonly Dictionary<string, List<CandidateRule>> Tags = new(StringComparer.OrdinalIgnoreCase);
+    }
+
+    private readonly RuleIndex _uaRules = new();
+    private readonly RuleIndex _authorRules = new();
+    private readonly List<CandidateRule> _candidateScratch = new();
+    private readonly Dictionary<CssPropertyValueSet, (int Version, CssPropertyValueSet Expanded)> _expansionCache = new();
+    private readonly Dictionary<string, CssPropertyValueSet> _uaFallbackCache = new();
+    private readonly Dictionary<string, CssPropertyValueSet> _inlineParseCache = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, CssPropertyValueSet> _jsModifiedParseCache = new(StringComparer.Ordinal);
+    private int _indexOrder;
+    private bool _indexReady;
+
     public StyleResolver(StyleSheetContents? authorSheet = null, StyleSheetContents? uaSheet = null)
     {
         if (authorSheet != null) _authorSheets.Add(authorSheet);
@@ -47,12 +77,22 @@ public class StyleResolver
     public void AddStyleSheet(StyleSheetContents sheet)
     {
         if (sheet != null) _authorSheets.Add(sheet);
+        _indexReady = false;
     }
 
     public void AddStyleSheets(IEnumerable<StyleSheetContents> sheets)
     {
         foreach (var s in sheets)
             if (s != null) _authorSheets.Add(s);
+        _indexReady = false;
+    }
+
+    public void ConfigureSheets(StyleSheetContents? uaSheet, IEnumerable<StyleSheetContents> authorSheets)
+    {
+        _uaSheet = uaSheet;
+        _authorSheets.Clear();
+        _authorSheets.AddRange(authorSheets);
+        _indexReady = false;
     }
 
     public void SetViewport(float width, float height, string colorScheme = "light", float resolutionDppx = 1f)
@@ -61,6 +101,7 @@ public class StyleResolver
         _viewportHeight = height;
         _colorScheme = colorScheme;
         _mediaEnv = MediaQueryEnvironment.Default(width, height, colorScheme, resolutionDppx);
+        _indexReady = false;
     }
 
     /// <summary>
@@ -68,6 +109,7 @@ public class StyleResolver
     /// </summary>
     public ComputedStyle? ResolveStyle(Element element, ComputedStyle? parentStyle)
     {
+        if (!_indexReady) BuildRuleIndex();
         var style = new ComputedStyle();
         // The viewport belongs to the style, not to the property: a computed value that has to
         // print a 'vh' as pixels needs the number the cascade was given, and it is the same
@@ -132,8 +174,161 @@ public class StyleResolver
         return style;
     }
 
+    private void BuildRuleIndex()
+    {
+        _uaRules.Universal.Clear();
+        _uaRules.Ids.Clear();
+        _uaRules.Classes.Clear();
+        _uaRules.Tags.Clear();
+        _authorRules.Universal.Clear();
+        _authorRules.Ids.Clear();
+        _authorRules.Classes.Clear();
+        _authorRules.Tags.Clear();
+        _indexOrder = 0;
+
+        if (_uaSheet != null)
+        {
+            int position = 0;
+            IndexRules(_uaSheet.ChildRules, _uaRules, CascadeOrigin.UserAgent, 0, 0, ref position, null);
+        }
+        foreach (var sheet in _authorSheets)
+        {
+            int treeOrder = _treeOrderCounter++;
+            if (!MediaQueryEvaluator.Evaluate(sheet.MediaText, _viewportWidth, _viewportHeight, _colorScheme, _mediaEnv))
+                continue;
+            int position = 0;
+            IndexRules(sheet.ChildRules, _authorRules, CascadeOrigin.Author, 0, treeOrder, ref position, null);
+        }
+        _treeOrderCounter = 0;
+        _indexReady = true;
+    }
+
+    private void IndexRules(List<StyleRuleBase> rules, RuleIndex index, CascadeOrigin origin,
+        int layerOrder, int treeOrder, ref int position, List<StyleRuleContainer>? containers)
+    {
+        foreach (var rule in rules)
+        {
+            if (rule is StyleRule styleRule)
+            {
+                int rulePosition = position++;
+                int ruleOrder = _indexOrder++;
+                foreach (var selector in styleRule.Selectors)
+                {
+                    selector.ComputeSpecificity();
+                    var candidate = new CandidateRule
+                    {
+                        Rule = styleRule,
+                        Selector = selector,
+                        Position = rulePosition,
+                        Order = ruleOrder,
+                        Origin = origin,
+                        LayerOrder = layerOrder,
+                        TreeOrder = treeOrder,
+                        Containers = containers,
+                    };
+                    AddCandidate(index, candidate);
+                }
+            }
+            else if (rule is StyleRuleMedia media)
+            {
+                if (MediaQueryEvaluator.Evaluate(media.ConditionText, _viewportWidth, _viewportHeight, _colorScheme, _mediaEnv))
+                    IndexRules(media.ChildRules, index, origin, layerOrder, treeOrder, ref position, containers);
+            }
+            else if (rule is StyleRuleSupports supports)
+            {
+                if (CssPropertyApplier.EvaluateSupportsCondition(supports.ConditionText))
+                    IndexRules(supports.ChildRules, index, origin, layerOrder, treeOrder, ref position, containers);
+            }
+            else if (rule is StyleRuleContainer container)
+            {
+                var nested = containers == null ? new List<StyleRuleContainer>() : new List<StyleRuleContainer>(containers);
+                nested.Add(container);
+                IndexRules(container.ChildRules, index, origin, layerOrder, treeOrder, ref position, nested);
+            }
+            else if (rule is StyleRuleGroup group)
+            {
+                IndexRules(group.ChildRules, index, origin, layerOrder, treeOrder, ref position, containers);
+            }
+        }
+    }
+
+    private static void AddCandidate(RuleIndex index, CandidateRule candidate)
+    {
+        CssSelector? tail = candidate.Selector;
+        string? id = null;
+        string? className = null;
+        string? tag = null;
+        while (tail != null)
+        {
+            if (tail.MatchType == CssSelectorMatchType.Id && tail.Value != null)
+                id ??= tail.Value;
+            else if (tail.MatchType == CssSelectorMatchType.Class && tail.Value != null)
+                className ??= tail.Value;
+            else if (tail.MatchType == CssSelectorMatchType.Tag && tail.TagName is not null and not "*")
+                tag ??= tail.TagName;
+
+            if (tail.Relation != CssSelectorRelation.SubSelector) break;
+            tail = tail.Next;
+        }
+
+        List<CandidateRule> bucket;
+        if (id != null)
+        {
+            if (!index.Ids.TryGetValue(id, out bucket!)) index.Ids[id] = bucket = new();
+        }
+        else if (className != null)
+        {
+            if (!index.Classes.TryGetValue(className, out bucket!)) index.Classes[className] = bucket = new();
+        }
+        else if (tag != null)
+        {
+            if (!index.Tags.TryGetValue(tag, out bucket!)) index.Tags[tag] = bucket = new();
+        }
+        else
+        {
+            bucket = index.Universal;
+        }
+        bucket.Add(candidate);
+    }
+
+    private void MatchIndexedRules(Element element, CascadeResolverState state, RuleIndex index)
+    {
+        _treeOrderCounter++;
+        _candidateScratch.Clear();
+        if (element.Id != null && index.Ids.TryGetValue(element.Id, out var idRules))
+            _candidateScratch.AddRange(idRules);
+        foreach (var className in element.ClassList)
+            if (index.Classes.TryGetValue(className, out var classRules))
+                _candidateScratch.AddRange(classRules);
+        if (index.Tags.TryGetValue(element.TagName, out var tagRules))
+            _candidateScratch.AddRange(tagRules);
+        _candidateScratch.Sort(static (a, b) => a.Order.CompareTo(b.Order));
+
+        int si = 0, ui = 0;
+        while (si < _candidateScratch.Count || ui < index.Universal.Count)
+        {
+            CandidateRule candidate;
+            if (ui >= index.Universal.Count || (si < _candidateScratch.Count && _candidateScratch[si].Order <= index.Universal[ui].Order))
+                candidate = _candidateScratch[si++];
+            else
+                candidate = index.Universal[ui++];
+
+            if (candidate.Containers != null)
+            {
+                bool allowed = true;
+                foreach (var container in candidate.Containers)
+                    if (!EvaluateContainerConditionText(container.ConditionText, element)) { allowed = false; break; }
+                if (!allowed) continue;
+            }
+            int ignoredPosition = candidate.Position;
+            MatchStyleRule(candidate.Rule, candidate.Selector, element, state, candidate.Origin, candidate.LayerOrder,
+                candidate.TreeOrder, ref ignoredPosition);
+        }
+    }
+
     public void ResolveDocument(Document document)
     {
+        BuildRuleIndex();
         _treeOrderCounter = 0;
         var root = document.DocumentElement ?? document.Body;
         if (root == null) return;
@@ -175,47 +370,30 @@ public class StyleResolver
     {
         // Parsed UA stylesheet (ua-stylesheet.css) at UserAgent origin.
         if (_uaSheet != null)
-        {
-            int uaTreeOrder = _treeOrderCounter++;
-            int uaPosition = 0;
-            foreach (var rule in _uaSheet.ChildRules)
-            {
-                if (rule is StyleRule styleRule)
-                    MatchStyleRule(styleRule, element, state, CascadeOrigin.UserAgent, 0, uaTreeOrder, ref uaPosition);
-                else if (rule is StyleRuleMedia media)
-                {
-                    if (MediaQueryEvaluator.Evaluate(media.ConditionText, _viewportWidth, _viewportHeight, _colorScheme, _mediaEnv))
-                        MatchGroupRules(media.ChildRules, element, state, CascadeOrigin.UserAgent, 0, uaTreeOrder, ref uaPosition);
-                }
-                else if (rule is StyleRuleSupports supports)
-                {
-                    if (CssPropertyApplier.EvaluateSupportsCondition(supports.ConditionText))
-                        MatchGroupRules(supports.ChildRules, element, state, CascadeOrigin.UserAgent, 0, uaTreeOrder, ref uaPosition);
-                }
-                else if (rule is StyleRuleLayerBlock layer)
-                    MatchGroupRules(layer.ChildRules, element, state, CascadeOrigin.UserAgent, 0, uaTreeOrder, ref uaPosition);
-            }
-        }
+            MatchIndexedRules(element, state, _uaRules);
 
         // Registry fallback for elements not covered by the UA stylesheet.
-        var uaStyle = new ComputedStyle();
-        ElementStyleRegistry.ApplyUserAgentStyle(uaStyle, element.TagName, element);
+        string fallbackKey = element.TagName;
+        if (element.TagName.Equals("INPUT", StringComparison.OrdinalIgnoreCase))
+            fallbackKey += "|" + (element.GetAttribute("type") ?? "text");
+        else if (element.TagName.Equals("SELECT", StringComparison.OrdinalIgnoreCase))
+            fallbackKey += "|" + element.HasAttribute("multiple") + "|" + element.GetAttribute("size");
+        if (!_uaFallbackCache.TryGetValue(fallbackKey, out var fallback))
+        {
+            var uaStyle = new ComputedStyle();
+            ElementStyleRegistry.ApplyUserAgentStyle(uaStyle, element.TagName, element);
+            fallback = new CssPropertyValueSet(CssParserMode.UACSS);
+            CollectNonDefaultProperties(uaStyle, fallback);
+            if (!fallback.HasProperty(CssPropertyId.Display))
+                fallback.SetProperty(CssPropertyId.Display, CssIdentifierValue.Create(DisplayToId(uaStyle.Display)));
+            _uaFallbackCache[fallbackKey] = fallback;
+        }
 
-        var props = new CssPropertyValueSet(CssParserMode.UACSS);
-        CollectNonDefaultProperties(uaStyle, props);
-
-        // 'display' is emitted even when the registry agrees with the ComputedStyle
-        // default, because that default is not a declaration: a div's block-ness has to
-        // be something 'display: revert' can land on, and the CSS initial value ('inline')
-        // is not it (CSS Cascading 4 6.4.2, measured: revert on a div computes to 'block').
-        if (!props.HasProperty(CssPropertyId.Display))
-            props.SetProperty(CssPropertyId.Display, CssIdentifierValue.Create(DisplayToId(uaStyle.Display)));
-
-        if (props.PropertyCount > 0)
+        if (fallback.PropertyCount > 0)
         {
             state.MatchedRules.Add(new MatchedRuleEntry
             {
-                Properties = ExpandShorthands(props),
+                Properties = ExpandShorthands(fallback),
                 Priority = new CascadePriority(CascadeOrigin.UserAgent, 0, _treeOrderCounter++, 0, false)
             });
         }
@@ -229,7 +407,7 @@ public class StyleResolver
         // measure 300 instead of 180. Being in the UA origin, any author rule still overrides it.
         var priority = new CascadePriority(CascadeOrigin.UserAgent, 0, _treeOrderCounter++, 0, false,
             specificityB: 1);
-        string tag = element.TagName.ToUpperInvariant();
+        string tag = element.TagName;
         var props = new CssPropertyValueSet();
 
         if (tag is "VIDEO" or "IFRAME" or "EMBED" or "OBJECT" or "IMG")
@@ -384,6 +562,19 @@ public class StyleResolver
         // the value the block a script wrote had (see <see cref="InlineStyleBlock"/>).
         InlineStyleBlock.SyncWithAttribute(element);
         if (element.Style == null || element.Style.Count == 0) return;
+        var styleKey = new System.Text.StringBuilder(element.StyleMirrorText);
+        foreach (var kv in element.Style)
+            styleKey.Append('\u0001').Append(kv.Key).Append('\u0002').Append(kv.Value);
+        string cacheKey = styleKey.ToString();
+        if (_jsModifiedParseCache.TryGetValue(cacheKey, out var cachedProps))
+        {
+            state.MatchedRules.Add(new MatchedRuleEntry
+            {
+                Properties = cachedProps,
+                Priority = new CascadePriority(CascadeOrigin.JsModified, 0, _treeOrderCounter++, 0, false)
+            });
+            return;
+        }
         var props = new CssPropertyValueSet();
         foreach (var kv in element.Style)
         {
@@ -407,6 +598,8 @@ public class StyleResolver
                     props.SetLonghandProperty(p);
             }
         }
+        if (_jsModifiedParseCache.Count < 4096)
+            _jsModifiedParseCache[cacheKey] = props;
         if (props.PropertyCount > 0)
         {
             state.MatchedRules.Add(new MatchedRuleEntry
@@ -419,99 +612,7 @@ public class StyleResolver
 
     private void MatchAuthorStyles(Element element, CascadeResolverState state)
     {
-        int treeOrder = _treeOrderCounter++;
-        int position = 0;
-        foreach (var sheet in _authorSheets)
-        {
-            // A sheet's own medium gates the whole thing before any rule in it is looked at
-            // (CSSOM §5.2.1, HTML §4.8.6 for the 'media' attribute behind it). '@media' inside
-            // the sheet is a second, narrower test and does not replace this one.
-            if (!MediaQueryEvaluator.Evaluate(sheet.MediaText, _viewportWidth, _viewportHeight, _colorScheme, _mediaEnv))
-                continue;
-            foreach (var rule in sheet.ChildRules)
-            {
-                if (rule is StyleRule styleRule)
-                {
-                    MatchStyleRule(styleRule, element, state, CascadeOrigin.Author, 0, treeOrder, ref position);
-                }
-                else if (rule is StyleRuleMedia media)
-                {
-                    if (MediaQueryEvaluator.Evaluate(media.ConditionText, _viewportWidth, _viewportHeight, _colorScheme, _mediaEnv))
-                    {
-                        MatchGroupRules(media.ChildRules, element, state, CascadeOrigin.Author, 0, treeOrder, ref position);
-                    }
-                }
-                else if (rule is StyleRuleSupports supports)
-                {
-                    if (CssPropertyApplier.EvaluateSupportsCondition(supports.ConditionText))
-                    {
-                        MatchGroupRules(supports.ChildRules, element, state, CascadeOrigin.Author, 0, treeOrder, ref position);
-                    }
-                }
-                else if (rule is StyleRuleLayerBlock layer)
-                {
-                    MatchGroupRules(layer.ChildRules, element, state, CascadeOrigin.Author, 0, treeOrder, ref position);
-                }
-                else if (rule is StyleRuleContainer container)
-                {
-                    if (EvaluateContainerConditionText(container.ConditionText, element))
-                    {
-                        MatchGroupRules(container.ChildRules, element, state, CascadeOrigin.Author, 0, treeOrder, ref position);
-                    }
-                }
-                else if (rule is StyleRuleStartingStyle starting)
-                {
-                    MatchGroupRules(starting.ChildRules, element, state, CascadeOrigin.Author, 0, treeOrder, ref position);
-                }
-            }
-        }
-    }
-
-    private void MatchGroupRules(List<StyleRuleBase> rules, Element element, CascadeResolverState state,
-        CascadeOrigin origin, int layerOrder, int treeOrder, ref int position)
-    {
-        foreach (var rule in rules)
-        {
-            if (rule is StyleRule styleRule)
-            {
-                MatchStyleRule(styleRule, element, state, origin, layerOrder, treeOrder, ref position);
-            }
-            else if (rule is StyleRuleMedia media)
-            {
-                if (MediaQueryEvaluator.Evaluate(media.ConditionText, _viewportWidth, _viewportHeight, _colorScheme, _mediaEnv))
-                    MatchGroupRules(media.ChildRules, element, state, origin, layerOrder, treeOrder, ref position);
-            }
-            else if (rule is StyleRuleSupports supports)
-            {
-                if (CssPropertyApplier.EvaluateSupportsCondition(supports.ConditionText))
-                    MatchGroupRules(supports.ChildRules, element, state, origin, layerOrder, treeOrder, ref position);
-            }
-            else if (rule is StyleRuleContainer container)
-            {
-                // A container query prelude is '[ <container-name> ] <container-condition>' (CSS
-                // Containment 3 §4): the words before the first parenthesis name the container the
-                // query resolves against, and only what follows is the size/style condition. Until
-                // named containers expose their own size, resolve the condition against the
-                // viewport — which is what the reference does for a page with no narrower ancestor
-                // container. The name has to be stripped first: 'card (min-width: 200px)' is not
-                // itself a media query and would answer no for every named query (measured: the
-                // rules applied nothing until the name was stripped).
-                if (EvaluateContainerConditionText(container.ConditionText, element))
-                    MatchGroupRules(container.ChildRules, element, state, origin, layerOrder, treeOrder, ref position);
-            }
-            else if (rule is StyleRuleLayerBlock layer)
-            {
-                MatchGroupRules(layer.ChildRules, element, state, origin, layerOrder, treeOrder, ref position);
-            }
-            else if (rule is StyleRuleScope scope)
-            {
-                MatchGroupRules(scope.ChildRules, element, state, origin, layerOrder, treeOrder, ref position);
-            }
-            else if (rule is StyleRuleStartingStyle starting)
-            {
-                MatchGroupRules(starting.ChildRules, element, state, origin, layerOrder, treeOrder, ref position);
-            }
-        }
+        MatchIndexedRules(element, state, _authorRules);
     }
 
     /// <summary>Whether a container query prelude's size/style condition matches, resolved against
@@ -603,86 +704,83 @@ public class StyleResolver
     /// <summary>Matches a style rule and, when it wins, records it with the
     /// matching selector's specificity and a monotonically increasing position
     /// so equal-specificity rules resolve by source order (per CSS cascading).</summary>
-    private void MatchStyleRule(StyleRule rule, Element element, CascadeResolverState state,
+    private void MatchStyleRule(StyleRule rule, CssSelector selector, Element element, CascadeResolverState state,
         CascadeOrigin origin, int layerOrder, int treeOrder, ref int position)
     {
-        foreach (var selector in rule.Selectors)
+        if (_checker.Match(selector, element))
         {
-            if (_checker.Match(selector, element))
+            // ::-webkit-scrollbar-* rules style the scrollbar side-car, not the
+            // element (mirrors TryCollectScrollbarStyle in the string cascade).
+            var selectorText = rule.OriginalSelectorText ?? selector.ToComplexText();
+            if (TryCollectScrollbarStyle(element, selectorText, rule.Properties))
+                return;
+
+            // Pseudo-element rules (::before / ::after) style generated content,
+            // not the element itself: route their declarations to the element's
+            // side-car exactly like the string cascade does, and skip the cascade.
+            // The single-colon legacy spelling is accepted for these three
+            // (CSS Selectors 3 §6.1, for backwards compatibility).
+            if (HasPseudoElement(selectorText, "before"))
             {
-                // ::-webkit-scrollbar-* rules style the scrollbar side-car, not the
-                // element (mirrors TryCollectScrollbarStyle in the string cascade).
-                var selectorText = rule.OriginalSelectorText ?? selector.ToComplexText();
-                if (TryCollectScrollbarStyle(element, selectorText, rule.Properties))
-                    return;
-
-                // Pseudo-element rules (::before / ::after) style generated content,
-                // not the element itself: route their declarations to the element's
-                // side-car exactly like the string cascade does, and skip the cascade.
-                // The single-colon legacy spelling is accepted for these three
-                // (CSS Selectors 3 §6.1, for backwards compatibility).
-                if (HasPseudoElement(selectorText, "before"))
-                {
-                    foreach (var p in rule.Properties.Properties)
-                        (element.BeforeStyles ??= new Dictionary<string, string>())
-                            [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
-                    return;
-                }
-                if (HasPseudoElement(selectorText, "after"))
-                {
-                    foreach (var p in rule.Properties.Properties)
-                        (element.AfterStyles ??= new Dictionary<string, string>())
-                            [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
-                    return;
-                }
-                if (HasPseudoElement(selectorText, "marker"))
-                {
-                    foreach (var p in rule.Properties.Properties)
-                        (element.MarkerStyles ??= new Dictionary<string, string>())
-                            [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
-                    return;
-                }
-                if (HasPseudoElement(selectorText, "first-line"))
-                {
-                    foreach (var p in rule.Properties.Properties)
-                        (element.FirstLineStyles ??= new Dictionary<string, string>())
-                            [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
-                    return;
-                }
-                if (HasPseudoElement(selectorText, "first-letter"))
-                {
-                    foreach (var p in rule.Properties.Properties)
-                        (element.FirstLetterStyles ??= new Dictionary<string, string>())
-                            [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
-                    return;
-                }
-                if (HasPseudoElement(selectorText, "selection"))
-                {
-                    foreach (var p in rule.Properties.Properties)
-                        (element.SelectionStyles ??= new Dictionary<string, string>())
-                            [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
-                    return;
-                }
-                if (HasPseudoElement(selectorText, "placeholder"))
-                {
-                    foreach (var p in rule.Properties.Properties)
-                        (element.PlaceholderStyles ??= new Dictionary<string, string>())
-                            [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
-                    return;
-                }
-
-                selector.ComputeSpecificity();
-                state.MatchedRules.Add(new MatchedRuleEntry
-                {
-                    Properties = ExpandShorthands(rule.Properties),
-                    Priority = new CascadePriority(
-                        origin, layerOrder, treeOrder, position++, false,
-                        specificityA: selector.SpecificityA,
-                        specificityB: selector.SpecificityB,
-                        specificityC: selector.SpecificityC)
-                });
+                foreach (var p in rule.Properties.Properties)
+                    (element.BeforeStyles ??= new Dictionary<string, string>())
+                        [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
                 return;
             }
+            if (HasPseudoElement(selectorText, "after"))
+            {
+                foreach (var p in rule.Properties.Properties)
+                    (element.AfterStyles ??= new Dictionary<string, string>())
+                        [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
+                return;
+            }
+            if (HasPseudoElement(selectorText, "marker"))
+            {
+                foreach (var p in rule.Properties.Properties)
+                    (element.MarkerStyles ??= new Dictionary<string, string>())
+                        [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
+                return;
+            }
+            if (HasPseudoElement(selectorText, "first-line"))
+            {
+                foreach (var p in rule.Properties.Properties)
+                    (element.FirstLineStyles ??= new Dictionary<string, string>())
+                        [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
+                return;
+            }
+            if (HasPseudoElement(selectorText, "first-letter"))
+            {
+                foreach (var p in rule.Properties.Properties)
+                    (element.FirstLetterStyles ??= new Dictionary<string, string>())
+                        [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
+                return;
+            }
+            if (HasPseudoElement(selectorText, "selection"))
+            {
+                foreach (var p in rule.Properties.Properties)
+                    (element.SelectionStyles ??= new Dictionary<string, string>())
+                        [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
+                return;
+            }
+            if (HasPseudoElement(selectorText, "placeholder"))
+            {
+                foreach (var p in rule.Properties.Properties)
+                    (element.PlaceholderStyles ??= new Dictionary<string, string>())
+                        [CssPropertyIdExtensions.BehaviourName(p.Name.ToCssString())] = p.Value.CssText();
+                return;
+            }
+
+            selector.ComputeSpecificity();
+            state.MatchedRules.Add(new MatchedRuleEntry
+            {
+                Properties = ExpandShorthands(rule.Properties),
+                Priority = new CascadePriority(
+                    origin, layerOrder, treeOrder, position++, false,
+                    specificityA: selector.SpecificityA,
+                    specificityB: selector.SpecificityB,
+                    specificityC: selector.SpecificityC)
+            });
+            return;
         }
     }
 
@@ -694,7 +792,16 @@ public class StyleResolver
     /// matching; the Prism pipeline must mirror it or a shorthand would be
     /// applied as one property ID and lose to / overwrite its own longhands.
     /// </summary>
-    internal static CssPropertyValueSet ExpandShorthands(CssPropertyValueSet props)
+    internal CssPropertyValueSet ExpandShorthands(CssPropertyValueSet props)
+    {
+        if (_expansionCache.TryGetValue(props, out var cached) && cached.Version == props.Version)
+            return cached.Expanded;
+        var expanded = ExpandShorthandsUncached(props);
+        _expansionCache[props] = (props.Version, expanded);
+        return expanded;
+    }
+
+    private static CssPropertyValueSet ExpandShorthandsUncached(CssPropertyValueSet props)
     {
         bool needsExpansion = false;
         foreach (var p in props.Properties)
@@ -861,7 +968,12 @@ public class StyleResolver
         var inlineText = element.GetAttribute("style");
         if (string.IsNullOrWhiteSpace(inlineText)) return;
 
-        var props = CssParserImpl.ParseDeclarationBlock(inlineText, CssParserContext.Default());
+        if (!_inlineParseCache.TryGetValue(inlineText, out var props))
+        {
+            props = CssParserImpl.ParseDeclarationBlock(inlineText, CssParserContext.Default());
+            if (_inlineParseCache.Count < 4096)
+                _inlineParseCache[inlineText] = props;
+        }
 
         if (props.PropertyCount > 0)
         {

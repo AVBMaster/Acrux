@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var s = document.fonts;
+  row('G1 s.constructor.name', function(){return s.constructor.name});
+  row('G2 s.constructor===EventTarget', function(){return String(s.constructor===EventTarget)});
+  row('G3 chain: proto.constructor.name', function(){return Object.getPrototypeOf(s).constructor.name});
+  row('G4 proto-proto.constructor.name', function(){return Object.getPrototypeOf(Object.getPrototypeOf(s)).constructor.name});
+  row('G5 levels.FontFaceSet.constructor.name', function(){return (window.__domProto.FontFaceSet||{}).constructor.name});
+  row('G6 set constructor own?', function(){return Object.prototype.hasOwnProperty.call(s,'constructor')});
+})();
+</script></body></html>

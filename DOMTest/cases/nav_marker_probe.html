@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.message).slice(0,60)}window.__T(l,true,'v=['+String(v)+']')}
+  row('M1 __navEndMarker', function(){return String(window.__navEndMarker)});
+  row('M2 navigator proto name (final)', function(){return String(Object.getPrototypeOf(navigator).constructor.name)});
+  row('M3 wakeLock typeof', function(){return typeof navigator.wakeLock});
+})();
+</script></body></html>

@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  // TextEncoder / TextDecoder
+  row('T1 TextEncoder utf8', function(){return [...new TextEncoder().encode('€')].join(',')});
+  row('T2 TextDecoder utf8 roundtrip', function(){return new TextDecoder().decode(new Uint8Array([0xE2,0x82,0xAC]))});
+  row('T3 TextDecoder fatal', function(){return new TextDecoder('utf-8',{fatal:true}).decode(new Uint8Array([0xFF]))});
+  row('T4 TextDecoder nonfatal', function(){return new TextDecoder('utf-8').decode(new Uint8Array([0xFF]))});
+  // Blob / URL.createObjectURL
+  row('B1 Blob size', function(){return new Blob(['hello']).size});
+  row('B2 Blob type', function(){return new Blob(['x'],{type:'text/plain'}).type});
+  row('B3 Blob slice', function(){return new Blob(['hello']).slice(1,3).size});
+  // JSON
+  row('J1 JSON.stringify undefined', function(){return JSON.stringify(undefined)});
+  row('J2 JSON.stringify null', function(){return JSON.stringify(null)});
+  row('J3 JSON.parse reviver', function(){return JSON.parse('{"a":1}',function(k,v){return k==='a'?v+1:v}).a});
+  // Date
+  row('D1 Date ISO parse', function(){return new Date('2020-01-02T03:04:05Z').toISOString()});
+  row('D2 Date.now typeof', function(){return typeof Date.now()});
+  row('D3 new Date().getTimezoneOffset typeof', function(){return typeof new Date().getTimezoneOffset()});
+  // Number
+  row('Nu1 Number.isNaN', function(){return Number.isNaN(NaN)});
+  row('Nu2 Number.isInteger', function(){return Number.isInteger(5.0)});
+  row('Nu3 (5).toFixed', function(){return (5).toFixed(2)});
+  row('Nu4 parseInt radix', function(){return parseInt('0x10',16)});
+  row('Nu5 Math.trunc', function(){return Math.trunc(-4.7)});
+})();
+</script></body></html>

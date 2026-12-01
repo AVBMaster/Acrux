@@ -1,0 +1,24 @@
+<!doctype html><html><head><style>
+  .box { width: 140px; height: 100px; margin: 12px;
+         background: #48c; border: 8px solid #c48; display: inline-block;
+         vertical-align: top; }
+  .round  { corner-shape: round; }
+  .bevel  { corner-shape: bevel; }
+  .scoop  { corner-shape: scoop; }
+  .notch  { corner-shape: notch; }
+  .square { corner-shape: square; }
+  .squircle { corner-shape: superellipse(2); }
+  .mix    { corner-shape: scoop round; }
+  .big    { border-radius: 40px; }
+</style></head><body>
+<div class="box round">round</div>
+<div class="box bevel">bevel</div>
+<div class="box scoop">scoop</div>
+<div class="box notch">notch</div>
+<div class="box square">square</div>
+<div class="box squircle">squircle</div>
+<div class="box mix">scoop round</div>
+<div class="box big round">r40</div>
+<div class="box big bevel">b40</div>
+<div class="box big scoop">s40</div>
+</body></html>

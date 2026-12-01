@@ -13,8 +13,30 @@ using SkiaSharp;
 
 class Program
 {
-    static int Main()
+    static int Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "--watchdog-smoke")
+            return WatchdogSmoke.Run();
+        if (args.Length > 0 && args[0] == "--load-bench")
+        {
+            int rules = args.Length > 1 && int.TryParse(args[1], out int parsed) ? parsed : 240;
+            return LoadPerformanceBenchmark.Run(rules);
+        }
+        if (args.Length > 0 && args[0] == "--network-bench")
+            return NetworkLoadBenchmark.Run();
+        if (args.Length > 0 && args[0] == "--image-bench")
+            return ImageLoadBenchmark.Run();
+        if (args.Length > 0 && args[0] == "--anim-bench")
+            return AnimationPerformanceBenchmark.Run();
+        if (args.Length > 0 && args[0] == "--style-check")
+            return StyleIndexVerification.Run();
+        if (args.Length > 0 && args[0] == "--collection-bench")
+            return CollectionPerformanceBenchmark.Run();
+        if (args.Length > 0 && args[0] == "--dom-proto-smoke")
+            return DomPrototypeSmoke.Run();
+        if (args.Length > 0 && args[0] == "--inc-bench")
+            return IncrementalLayoutBenchmark.Run();
+
         int passed = 0, failed = 0;
 
         Run("Hub initializes and exposes subsystems", () =>

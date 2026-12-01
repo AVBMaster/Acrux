@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><body>
+<div id=a style="caret-shape:beam"></div>
+<div id=b style="caret-shape:block"></div>
+<div id=c style="caret-shape:underscore"></div>
+<div id=d style="caret-shape:auto"></div>
+<pre id=out></pre><script>
+const g=id=>id+':'+getComputedStyle(document.getElementById(id)).getPropertyValue('caret-shape');
+document.getElementById('out').textContent=['a','b','c','d'].map(g).join('\n');
+</script></body></html>

@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,50)}window.__T(l,true,'v=['+String(v)+']')}
+  var s = window.screen;
+  row('S1 set onchange=7', function(){s.onchange=7; return String(s.onchange)});
+  row('S2 set onchange=null', function(){s.onchange=null; return String(s.onchange)});
+  row('S3 set onchange=fn', function(){s.onchange=function(){}; return String(s.onchange)});
+  row('S4 proto has onchange?', function(){return Object.prototype.hasOwnProperty.call(s,'onchange')?'own':(Object.prototype.hasOwnProperty.call(Object.getPrototypeOf(s),'onchange')?'proto':'neither')});
+  row('S5 onchange descriptor', function(){var d=Object.getOwnPropertyDescriptor(s,'onchange');return d?(d.get?'get/set':typeof d.value):'none'});
+})();
+</script></body></html>

@@ -1,0 +1,30 @@
+<!doctype html><html><body><pre id=rec></pre><script>
+const out=[];
+// Test 1: cssText
+const d=document.createElement('div');
+d.style.cssText='--c:#ff0000;color:var(--c)';
+document.body.appendChild(d);
+const cs=getComputedStyle(d);
+out.push('cssText color='+cs.color);
+out.push('cssText --c='+cs.getPropertyValue('--c'));
+document.body.removeChild(d);
+// Test 2: stylesheet
+const st=document.createElement('style');
+st.textContent='.cls{--c:#ff0000;color:var(--c)}';
+document.head.appendChild(st);
+const d2=document.createElement('div'); d2.className='cls'; document.body.appendChild(d2);
+const cs2=getComputedStyle(d2);
+out.push('sheet color='+cs2.color);
+out.push('sheet --c='+cs2.getPropertyValue('--c'));
+document.body.removeChild(d2);
+document.head.removeChild(st);
+// Test 3: style attribute
+const d3=document.createElement('div');
+d3.setAttribute('style','--c:red;color:var(--c)');
+document.body.appendChild(d3);
+const cs3=getComputedStyle(d3);
+out.push('attr color='+cs3.color);
+out.push('attr --c='+cs3.getPropertyValue('--c'));
+document.body.removeChild(d3);
+document.getElementById('rec').textContent=out.join('\n');
+</script></body></html>

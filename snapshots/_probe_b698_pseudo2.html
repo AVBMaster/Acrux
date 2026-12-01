@@ -1,0 +1,54 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:8px;font:14px monospace}</style></head><body><div id="out"></div>
+<script>
+const out=[];
+function L(t,v){out.push("L~"+t+"~"+String(v).split(" ").join("_"));}
+// form control pseudo-classes
+const inp=document.createElement("input");inp.type="text";inp.disabled=true;document.body.appendChild(inp);
+L("disabled-match",inp.matches(":disabled"));
+L("enabled-match",inp.matches(":enabled"));
+inp.disabled=false;
+L("enabled-after",inp.matches(":enabled"));
+L("disabled-after",inp.matches(":disabled"));
+inp.remove();
+// :checked
+const cb=document.createElement("input");cb.type="checkbox";cb.checked=true;document.body.appendChild(cb);
+L("checked-match",cb.matches(":checked"));
+cb.checked=false;
+L("unchecked-match",cb.matches(":checked"));
+cb.remove();
+// :checked via attribute
+const cb2=document.createElement("input");cb2.type="checkbox";cb2.setAttribute("checked","");document.body.appendChild(cb2);
+L("checked-attr",cb2.matches(":checked"));
+cb2.remove();
+// :focus (static - not focused)
+const inp2=document.createElement("input");inp2.type="text";document.body.appendChild(inp2);
+L("focus-not",inp2.matches(":focus"));
+inp2.remove();
+// :hover (static - not hovered)
+const hv=document.createElement("div");document.body.appendChild(hv);
+L("hover-not",hv.matches(":hover"));
+hv.remove();
+// :valid / :invalid
+const valid=document.createElement("input");valid.type="email";valid.value="test@test.com";document.body.appendChild(valid);
+L("valid-email",valid.matches(":valid"));
+L("invalid-email",valid.matches(":invalid"));
+valid.remove();
+const invalid=document.createElement("input");invalid.type="email";invalid.value="bad";document.body.appendChild(invalid);
+L("invalid-bad",invalid.matches(":invalid"));
+L("valid-bad",invalid.matches(":valid"));
+invalid.remove();
+// :required / :optional
+const req=document.createElement("input");req.required=true;document.body.appendChild(req);
+L("required-match",req.matches(":required"));
+L("optional-match",req.matches(":optional"));
+req.remove();
+// :placeholder-shown
+const ph=document.createElement("input");ph.placeholder="hint";document.body.appendChild(ph);
+L("placeholder-shown",ph.matches(":placeholder-shown"));
+ph.remove();
+// :default
+const def=document.createElement("input");def.type="checkbox";def.checked=true;document.body.appendChild(def);
+L("default-match",def.matches(":default"));
+def.remove();
+document.getElementById("out").textContent=out.join("\n");
+</script></body></html>

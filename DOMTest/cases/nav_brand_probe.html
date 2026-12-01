@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.message).slice(0,60)}window.__T(l,true,'v=['+String(v)+']')}
+  row('B1 clipboard tag', function(){return Object.prototype.toString.call(navigator.clipboard)});
+  row('B2 mediaDevices tag', function(){return Object.prototype.toString.call(navigator.mediaDevices)});
+  row('B3 serviceWorker tag', function(){return Object.prototype.toString.call(navigator.serviceWorker)});
+  row('B4 __domProto.Clipboard', function(){return window.__domProto && window.__domProto['Clipboard'] ? 'yes':'no'});
+  row('B5 __domProto.MediaDevices', function(){return window.__domProto && window.__domProto['MediaDevices'] ? 'yes':'no'});
+  row('B6 clipboard addEventListener', function(){return typeof navigator.clipboard.addEventListener});
+  row('B7 mediaDevices.enumerateDevices', function(){return typeof navigator.mediaDevices.enumerateDevices});
+  row('B8 wakeLock tag', function(){return Object.prototype.toString.call(navigator.wakeLock)});
+  row('B9 geolocation tag', function(){return Object.prototype.toString.call(navigator.geolocation)});
+  row('B10 permissions tag', function(){return Object.prototype.toString.call(navigator.permissions)});
+})();
+</script></body></html>

@@ -32,6 +32,8 @@ public abstract class CharacterData : Node
         {
             var old = _data;
             _data = value;
+            if (ParentElement != null)
+                Acrux.Core.Performance.DirtyState.MarkLayoutDirty(ParentElement);
             DomMutationTracker.NoteCharacterData(this, old, value);
             OnDataChanged(old, value);
             DomMutationTracker.Notify();

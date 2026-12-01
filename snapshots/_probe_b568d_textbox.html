@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset=utf-8><style>
+body{font:12px monospace}
+</style></head><body>
+<div id=o></div>
+<script>
+const vals=["normal","trim-both","trim-start","trim-end","trim-both cap alphabetic","cap alphabetic","trim-both ex alphabetic","trim-both cap text","trim-both alphabetic","space","trim-both cap cap","bogus","inline","trim-both content"];
+const out = vals.map((v,i)=>i+"["+v+"]=" + (()=>{const d=document.createElement("div");d.style.textBox=v;document.body.appendChild(d);const r=getComputedStyle(d).getPropertyValue("text-box");d.remove();return r||"<empty>";})());
+const sup = vals.map((v,i)=>i+"["+v+"]=" + CSS.supports("text-box",v));
+document.getElementById("o").textContent = "ECHO:\\n"+out.join("\\n")+"\\nSUPPORTS:\\n"+sup.join("\\n");
+</script></body></html>

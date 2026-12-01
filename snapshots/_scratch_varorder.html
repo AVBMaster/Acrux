@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<style>
+#order { --x: 20px; font-size: var(--x); }
+#order2 { --y: 2em; font-size: 30px; line-height: var(--y); }
+#ordchain { --a: var(--b); --b: 14pt; font-size: var(--a); }
+#ordinv { font-size: var(--later); --later: 25px; }
+#o1 { opacity: calc(var(--undef)); }
+#o2 { letter-spacing: var(--undef); }
+#o3 { color: var(--undef); }
+#o4 { margin-left: var(--a, var(--undef)); }
+#o5 { width: calc(10px + var(--undef)); }
+#o6 { transform: translateX(var(--undef)); }
+#o7 { border-width: var(--undef); }
+#o8 { flex-basis: var(--undef); }
+</style>
+<div id=order>x</div>
+<div id=order2>x</div>
+<div id=ordchain>x</div>
+<div id=ordinv>x</div>
+<div id=o1>x</div>
+<div id=o2>x</div>
+<div style="color: green"><div id=o3>x</div></div>
+<div id=o4>x</div>
+<div id=o5>x</div>
+<div id=o6>x</div>
+<div id=o7>x</div>
+<div id=o8>x</div>

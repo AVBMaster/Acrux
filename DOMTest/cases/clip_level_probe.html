@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,50)}window.__T(l,true,'v=['+String(v)+']')}
+  var lv = window.__domProto['Clipboard'];
+  row('L1 level exists', function(){return String(!!lv)});
+  row('L2 level has addEventListener', function(){return lv?String(typeof lv.addEventListener):'nolevel'});
+  row('L3 EventTarget level has addEventListener', function(){
+    var et=window.__domProto['EventTarget']; return et?String(typeof et.addEventListener):'noET';
+  });
+  row('L4 Clipboard ctor', function(){return typeof window.Clipboard});
+  row('L5 Clipboard.prototype===level', function(){return window.Clipboard?String(window.Clipboard.prototype===lv):'noctor'});
+  row('L6 c proto name', function(){return Object.getPrototypeOf(navigator.clipboard).constructor.name});
+  row('L7 c is Clipboard instance', function(){return String(navigator.clipboard instanceof window.Clipboard)});
+  row('L8 level chain from level', function(){
+    var names=[]; var cur=Object.getPrototypeOf(lv);
+    while(cur && cur!==Object.prototype){ names.push(cur.constructor?cur.constructor.name:'?'); cur=Object.getPrototypeOf(cur); }
+    return names.join('>');
+  });
+})();
+</script></body></html>

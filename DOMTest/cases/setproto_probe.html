@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.message).slice(0,50)}window.__T(l,true,'v=['+String(v)+']')}
+  row('S1 setPrototypeOf(navigator, level) result', function(){
+    var lv=(window.__domProto||{})['Navigator'];
+    var r=Object.setPrototypeOf(navigator,lv);
+    return 'ret='+String(r===navigator)+' nowName='+String(Object.getPrototypeOf(navigator).constructor.name);
+  });
+  row('S2 after: navigator.wakeLock typeof', function(){return typeof navigator.wakeLock});
+  row('S3 after: wakeLock tag', function(){return Object.prototype.toString.call(navigator.wakeLock)});
+})();
+</script></body></html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function eq(l,g,w){window.__T(l,String(g)===String(w),'got=['+g+'] want=['+w+']');}
+  var set = document.fonts;
+  var face = new FontFace('N', 'url(a.woff2)', { style: 'italic', weight: '300', display: 'swap' });
+  eq('F1a tag', Object.prototype.toString.call(set) === '[object FontFaceSet]', true);
+  eq('F1b status', set.status === 'loaded', true);
+  eq('F1c size', set.size === 0, true);
+  eq('F1d ctor.name', set.constructor.name === 'EventTarget', true);
+  eq('F1e instanceof EventTarget', set instanceof EventTarget, true);
+  eq('F1f proto!==EventTarget.proto', Object.getPrototypeOf(set) !== EventTarget.prototype, true);
+  eq('F1g proto-proto===EventTarget.proto', Object.getPrototypeOf(Object.getPrototypeOf(set)) === EventTarget.prototype, true);
+  eq('F1h typeof FontFaceSet undefined', typeof window.FontFaceSet === 'undefined', true);
+  eq('F1i has add', typeof set.add === 'function', true);
+  eq('F1j has check', typeof set.check === 'function', true);
+  eq('F1k has load', typeof set.load === 'function', true);
+  eq('F1l has forEach', typeof set.forEach === 'function', true);
+  eq('F1m has iterator', typeof set[Symbol.iterator] === 'function', true);
+  eq('F1n ready Promise', set.ready instanceof Promise, true);
+  eq('F1o face.family', face.family === 'N', true);
+  eq('F1p face.style', face.style === 'italic', true);
+  eq('F1q face.weight', face.weight === '300', true);
+  eq('F1r face.display', face.display === 'swap', true);
+  eq('F1s face.status', face.status === 'unloaded', true);
+  eq('F1t face.unicodeRange', face.unicodeRange === 'U+0-10FFFF', true);
+  eq('F1u face.variant', face.variant === 'normal', true);
+  eq('F1v face.stretch', face.stretch === 'normal', true);
+  eq('F1w face.tag', Object.prototype.toString.call(face) === '[object FontFace]', true);
+  eq('F1x face.loaded Promise', face.loaded instanceof Promise, true);
+})();
+</script></body></html>

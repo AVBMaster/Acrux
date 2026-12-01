@@ -25,23 +25,26 @@ public class CascadeMap
         _inlineStyleLost = false;
     }
 
-    public void Add(CssPropertyId id, CascadePriority priority)
+    public void Add(CssPropertyId id, CascadePriority priority, CssPropertyValue property)
     {
         if (priority.IsImportant) _hasImportant = true;
-        AddTo(GetOrCreateNative(id), priority);
+        AddTo(GetOrCreateNative(id), priority, property);
     }
 
-    public void Add(string customName, CascadePriority priority)
+    public void Add(string customName, CascadePriority priority, CssPropertyValue property)
     {
         if (priority.IsImportant) _hasImportant = true;
-        AddTo(GetOrCreateCustom(customName), priority);
+        AddTo(GetOrCreateCustom(customName), priority, property);
     }
 
-    private void AddTo(PriorityList list, CascadePriority priority)
+    private void AddTo(PriorityList list, CascadePriority priority, CssPropertyValue property)
     {
         list.Versions.Add(priority);
-        if (!list.Winner.IsRelevant || CascadePriority.Compare(priority, list.Winner) > 0)
+        if (!list.Winner.IsRelevant || CascadePriority.Compare(priority, list.Winner) >= 0)
+        {
             list.Winner = priority;
+            list.WinnerProperty = property;
+        }
     }
 
     public bool Has(CssPropertyId id) => _native.ContainsKey(id);
@@ -75,6 +78,28 @@ public class CascadeMap
         return false;
     }
 
+    public bool TryGetWinnerValue(CssPropertyId id, out CssPropertyValue property)
+    {
+        if (_native.TryGetValue(id, out var list) && list.Winner.IsRelevant)
+        {
+            property = list.WinnerProperty;
+            return true;
+        }
+        property = default;
+        return false;
+    }
+
+    public bool TryGetWinnerValue(string customName, out CssPropertyValue property)
+    {
+        if (_custom.TryGetValue(customName, out var list) && list.Winner.IsRelevant)
+        {
+            property = list.WinnerProperty;
+            return true;
+        }
+        property = default;
+        return false;
+    }
+
     public IEnumerable<CssPropertyId> NativeIds => _native.Keys;
     public IEnumerable<string> CustomNames => _custom.Keys;
 
@@ -102,5 +127,6 @@ public class CascadeMap
     {
         public readonly List<CascadePriority> Versions = new();
         public CascadePriority Winner;
+        public CssPropertyValue WinnerProperty;
     }
 }

@@ -1,0 +1,67 @@
+<!doctype html><html><body><pre id=rec></pre><script>
+const out=[];
+function m(label,val){out.push(label+' -> '+val);}
+// margin: 0 auto centering - test with explicit containing block width
+function testAutoMargin(label, containerWidth, boxWidth){
+ const container=document.createElement('div');
+ container.style.cssText='width:'+containerWidth+'px';
+ const box=document.createElement('div');
+ box.style.cssText='width:'+boxWidth+'px;margin:0 auto';
+ container.appendChild(box);document.body.appendChild(container);
+ const cs=getComputedStyle(box);
+ m(label+'-ml',cs.marginLeft);
+ m(label+'-mr',cs.marginRight);
+ const r=box.getBoundingClientRect();
+ m(label+'-x',Math.round(r.x*10)/10);
+ m(label+'-w',Math.round(r.width*10)/10);
+ container.remove();
+}
+testAutoMargin('auto-400-100',400,100);
+testAutoMargin('auto-400-200',400,200);
+testAutoMargin('auto-500-100',500,100);
+// margin: auto 0 auto (top/bottom auto, left/right auto)
+function testAutoMixed(label, containerWidth, boxWidth, margin){
+ const container=document.createElement('div');
+ container.style.cssText='width:'+containerWidth+'px';
+ const box=document.createElement('div');
+ box.style.cssText='width:'+boxWidth+'px;margin:'+margin;
+ container.appendChild(box);document.body.appendChild(container);
+ const cs=getComputedStyle(box);
+ m(label+'-ml',cs.marginLeft);
+ m(label+'-mr',cs.marginRight);
+ m(label+'-mt',cs.marginTop);
+ container.remove();
+}
+testAutoMixed('auto-both',400,100,'auto');
+testAutoMixed('auto-h-only',400,100,'0 auto');
+// inline element with margin auto should not center
+const inlineContainer=document.createElement('div');
+inlineContainer.style.cssText='width:400px';
+const inlineBox=document.createElement('span');
+inlineBox.style.cssText='width:100px;margin:0 auto;display:inline-block';
+inlineContainer.appendChild(inlineBox);document.body.appendChild(inlineContainer);
+m('inline-auto-ml',getComputedStyle(inlineBox).marginLeft);
+m('inline-auto-mr',getComputedStyle(inlineBox).marginRight);
+inlineContainer.remove();
+// flex item with margin auto
+const flexContainer=document.createElement('div');
+flexContainer.style.cssText='display:flex;width:400px';
+const flexBox=document.createElement('div');
+flexBox.style.cssText='width:100px;margin:0 auto';
+flexContainer.appendChild(flexBox);document.body.appendChild(flexContainer);
+m('flex-auto-ml',getComputedStyle(flexBox).marginLeft);
+m('flex-auto-mr',getComputedStyle(flexBox).marginRight);
+flexContainer.remove();
+// absolute positioned with margin auto
+const absContainer=document.createElement('div');
+absContainer.style.cssText='position:relative;width:400px;height:100px';
+const absBox=document.createElement('div');
+absBox.style.cssText='position:absolute;left:0;right:0;width:100px;margin:0 auto;height:20px';
+absContainer.appendChild(absBox);document.body.appendChild(absContainer);
+m('abs-auto-ml',getComputedStyle(absBox).marginLeft);
+m('abs-auto-mr',getComputedStyle(absBox).marginRight);
+m('abs-auto-x',Math.round(absBox.getBoundingClientRect().x*10)/10);
+absContainer.remove();
+document.getElementById('rec').textContent=out.join('\n');
+console.log(out.join('\n'));
+</script></body></html>

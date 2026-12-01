@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  row('D2a initial screen.onchange', function(){return String(window.screen.onchange)});
+  row('D2b set to fn', function(){window.screen.onchange=function(){};return typeof window.screen.onchange});
+  row('D2c read back', function(){return window.screen.onchange===null?'null(bug)':'kept'});
+  row('D2d visualViewport.onresize', function(){return String(window.visualViewport.onresize)});
+})();
+</script></body></html>

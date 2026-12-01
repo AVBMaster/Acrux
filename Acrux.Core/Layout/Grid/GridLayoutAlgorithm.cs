@@ -67,7 +67,6 @@ public class GridLayoutAlgorithm
         _containerHeightAuto = _containerStyle.Height is not PixelLength;
         _containerWidthDefinite = _containerStyle.Width is PixelLength;
 
-
         // Gap percentages resolve against the container's own content box (CSS Box
         // Alignment): column-gap against the inline size, row-gap against the block
         // size. An indefinite axis (NaN) makes the percentage 0.

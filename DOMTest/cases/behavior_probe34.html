@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><body><form id="f">
+<input id="t1" type="text" value="init">
+<input id="c1" type="checkbox" checked>
+<select id="s1"><option value="1">one</option><option value="2" selected>two</option></select>
+<textarea id="ta1">ta</textarea>
+</form><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var f=document.getElementById('f');
+  var t=document.getElementById('t1'), c=document.getElementById('c1');
+  var s=document.getElementById('s1'), ta=document.getElementById('ta1');
+  row('F1 input.value initial', function(){return t.value});
+  row('F2 input.defaultValue', function(){return t.defaultValue});
+  row('F3 input.value set', function(){t.value='new';return t.value});
+  row('F4 input.defaultValue unchanged', function(){return t.defaultValue});
+  row('F5 checkbox.checked', function(){return c.checked});
+  row('F6 checkbox.checked=false', function(){c.checked=false;return c.checked});
+  row('F7 select.value', function(){return s.value});
+  row('F8 select.selectedIndex', function(){return s.selectedIndex});
+  row('F9 textarea.value', function(){return ta.value});
+  row('F10 form.reset restores', function(){f.reset();return t.value});
+  row('F11 form.method', function(){return f.method});
+  row('F12 form.elements.length', function(){return f.elements.length});
+})();
+</script></body></html>

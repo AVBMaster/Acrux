@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  localStorage.clear(); localStorage.setItem('a','1'); localStorage.b='2';
+  row('W1 length===2', function(){return localStorage.length===2});
+  row('W2 getItem(b)===2', function(){return localStorage.getItem('b')==='2'});
+  row('W3 a in localStorage', function(){return 'a' in localStorage});
+  row('W4 key(0)===a', function(){return localStorage.key(0)==='a'});
+  row('W5 Object.keys', function(){return Object.keys(localStorage).join(',')});
+  row('W6 localStorage.a', function(){return String(localStorage.a)});
+  row('W7 localStorage[0]', function(){return String(localStorage[0])});
+  row('W8 tag', function(){return Object.prototype.toString.call(localStorage)});
+  delete localStorage.a;
+  row('W9 after delete length', function(){return localStorage.length});
+  row('W10 after delete localStorage.a', function(){return String(localStorage.a)});
+  row('W11 after delete key(0)', function(){return localStorage.key(0)});
+  localStorage.clear();
+})();
+</script></body></html>

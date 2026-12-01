@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset=utf-8><style>
+#h{backdrop-filter:blur(2px)}
+#i{position-anchor:--a}
+#j{anchor-name:--b}
+#l{font-size-adjust:from-font}
+#q{text-spacing-trim:space-first}
+#c{text-box:trim-both cap alphabetic}
+#g{filter:drop-shadow(2px 2px red)}
+</style></head><body>
+<div id=h>H</div><div id=i>I</div><div id=j>J</div><div id=l>L</div>
+<div id=q>Q</div><div id=c>C</div><div id=g>G</div>
+<div id=o></div>
+<script>
+const rows=[["h","backdrop-filter"],["i","position-anchor"],["j","anchor-name"],["l","font-size-adjust"],["q","text-spacing-trim"],["c","text-box"],["g","filter"]];
+let a=[];for(const[k,p]of rows)a.push(k+":"+p+"="+getComputedStyle(document.getElementById(k)).getPropertyValue(p));
+document.getElementById("o").textContent=a.join(" | ");
+</script></body></html>

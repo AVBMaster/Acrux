@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  row('A1 clipboard addEventListener', function(){return typeof navigator.clipboard.addEventListener});
+  row('A2 clipboard removeEventListener', function(){return typeof navigator.clipboard.removeEventListener});
+  row('A3 Clipboard in __domProto', function(){return String(!!window.__domProto['Clipboard'])});
+  row('A4 Clipboard.prototype', function(){var lv=window.__domProto['Clipboard'];return lv?Object.getOwnPropertyNames(lv).join(','):'none'});
+  row('B1 navigator.serviceWorker.addEventListener', function(){return typeof navigator.serviceWorker.addEventListener});
+  row('C1 screen.onresize typeof', function(){return typeof Object.getOwnPropertyDescriptor(window.__domProto['Screen'],'onresize')});
+  row('C2 Screen.prototype props', function(){return Object.getOwnPropertyNames(window.__domProto['Screen']||{}).join(',')});
+  row('D1 window.constructor.name', function(){return window.constructor?window.constructor.name:'?'});
+  row('D2 Screen tag', function(){return Object.prototype.toString.call(screen)});
+  row('D3 Performance tag', function(){return Object.prototype.toString.call(performance)});
+  row('D4 History tag', function(){return Object.prototype.toString.call(history)});
+})();
+</script></body></html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body><button id="btn">click</button><input id="inp"><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var btn=document.getElementById('btn');
+  var inp=document.getElementById('inp');
+  // MouseEvent properties
+  row('M1 MouseEvent type', function(){var e;btn.addEventListener('click',function(ev){e=ev});btn.dispatchEvent(new MouseEvent('click',{clientX:10,clientY:20}));return e.type});
+  row('M2 MouseEvent button', function(){var b=null;btn.addEventListener('click',function(ev){b=ev.button});btn.dispatchEvent(new MouseEvent('click',{button:0}));return b});
+  row('M3 MouseEvent clientX/Y', function(){var x=null,y=null;btn.addEventListener('click',function(ev){x=ev.clientX;y=ev.clientY});btn.dispatchEvent(new MouseEvent('click',{clientX:10,clientY:20}));return x+'/'+y});
+  row('M4 MouseEvent altKey', function(){var a=null;btn.addEventListener('click',function(ev){a=ev.altKey});btn.dispatchEvent(new MouseEvent('click',{altKey:true}));return a});
+  // KeyboardEvent
+  row('K1 KeyboardEvent key', function(){var k=null;inp.addEventListener('keydown',function(ev){k=ev.key});inp.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter'}));return k});
+  row('K2 KeyboardEvent code', function(){var c=null;inp.addEventListener('keydown',function(ev){c=ev.code});inp.dispatchEvent(new KeyboardEvent('keydown',{code:'Enter'}));return c});
+  row('K3 KeyboardEvent keyCode', function(){var kc=null;inp.addEventListener('keydown',function(ev){kc=ev.keyCode});inp.dispatchEvent(new KeyboardEvent('keydown',{keyCode:13}));return kc});
+  // InputEvent
+  row('I1 InputEvent inputType', function(){var it=null;inp.addEventListener('input',function(ev){it=ev.inputType});inp.dispatchEvent(new InputEvent('input',{inputType:'insertText',data:'x'}));return it});
+  row('I2 InputEvent data', function(){var d=null;inp.addEventListener('input',function(ev){d=ev.data});inp.dispatchEvent(new InputEvent('input',{data:'x'}));return d});
+  // Event phases and propagation
+  row('PH1 bubbles event reaches body', function(){var hit=false;document.body.addEventListener('click',function(){hit=true});btn.dispatchEvent(new MouseEvent('click',{bubbles:true}));return hit});
+  row('PH2 non-bubbles stays', function(){var hit=false;document.body.addEventListener('click',function(){hit=true});btn.dispatchEvent(new MouseEvent('click',{bubbles:false}));return !hit});
+})();
+</script></body></html>

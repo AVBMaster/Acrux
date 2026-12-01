@@ -142,14 +142,17 @@ _scrollableAreaPainter = new ScrollableAreaPainter(_displayList);
     /// image with another tab's cache.
     /// </summary>
     public static Func<string?, Core.Layout.Geometry.PhysicalSize?> BuildReplacedIntrinsicResolver(
-        ImageCache imageCache, string? baseUrl) => source =>
+        ImageCache imageCache, string? baseUrl, Action? onIntrinsicPending = null) => source =>
     {
         var resolved = UrlResolver.Resolve(source, baseUrl);
         if (resolved == null)
             return null;
         var task = imageCache.GetImageAsync(resolved);
-        if (!task.Wait(TimeSpan.FromSeconds(2)) || task.Result == null)
+        if (!task.IsCompleted || task.Result == null)
+        {
+            onIntrinsicPending?.Invoke();
             return null;
+        }
         return new Core.Layout.Geometry.PhysicalSize(task.Result.Width, task.Result.Height);
     };
 
@@ -1186,7 +1189,7 @@ _scrollableAreaPainter = new ScrollableAreaPainter(_displayList);
             if (resolved != null)
             {
                 var task = _imageCache.GetImageAsync(resolved);
-                if (task.Wait(TimeSpan.FromSeconds(2)))
+                if (task.IsCompleted)
                     markerImage = task.Result;
             }
             if (markerImage != null)
@@ -2011,8 +2014,7 @@ private static SKBlendMode MixBlendModeToSkBlendMode(MixBlendModeType mode) => m
         var url = UrlResolver.Resolve(images[0], _baseUrl);
         if (url == null) return;
         var task = _imageCache.GetImageAsync(url);
-        task.Wait();
-        var image = task.Result;
+        var image = task.IsCompleted ? task.Result : null;
         if (image == null) return;
 
         var fillLayer = BackgroundImageGeometry.FromStyle(style);
@@ -4497,18 +4499,29 @@ private static SKBlendMode MixBlendModeToSkBlendMode(MixBlendModeType mode) => m
 
 public class ImageCache
 {
+    private static readonly HttpClient SharedHttpClient = new();
     private readonly Dictionary<string, SKImage> _cache = new();
     private readonly Dictionary<string, Task<SKImage?>> _pendingLoads = new();
     private readonly LinkedList<string> _accessOrder = new();
-    private readonly HttpClient _httpClient = new();
+    private readonly HttpClient _httpClient = SharedHttpClient;
     private readonly object _lock = new();
+    private long _completionVersion;
+    private long _generation;
+    private long _cacheBytes;
     private const int MaxCacheSize = 200;
+    private const long MaxCacheBytes = 128L * 1024 * 1024;
+
+    public long CompletionVersion => Volatile.Read(ref _completionVersion);
+    public bool HasPendingLoads
+    {
+        get { lock (_lock) return _pendingLoads.Count > 0; }
+    }
 
     // Performance-integrated storage layers:
     //  - DecodedImagePool: byte-budgeted LRU of decoded SKImages (the hot path)
     //  - ResourceCache:    byte-budgeted LRU of raw HTTP bodies (re-decode source)
     //  - StreamingHttpFetcher: priority-aware HTTP client with inflight dedup
-    private readonly DecodedImagePool _decodedPool = new();
+    private readonly DecodedImagePool _decodedPool = new(ownsImages: false);
     private readonly ResourceCache _resourceCache = new();
     private readonly StreamingHttpFetcher _fetcher;
 
@@ -4538,9 +4551,10 @@ public class ImageCache
         // Fallback: legacy dictionary cache hit (kept for stability)
         SKImage? cachedImage = null;
         Task<SKImage?>? pendingTask = null;
-
+        long generation;
         lock (_lock)
         {
+            generation = _generation;
             if (_cache.TryGetValue(url, out cachedImage))
             {
                 _accessOrder.Remove(url);
@@ -4566,23 +4580,30 @@ public class ImageCache
             var image = await pendingTask;
             lock (_lock)
             {
-                _pendingLoads.Remove(url);
-                if (image != null)
+                if (generation != _generation) return image;
+                if (_pendingLoads.TryGetValue(url, out var current) && ReferenceEquals(current, pendingTask))
+                    _pendingLoads.Remove(url);
+                if (image != null && !_cache.ContainsKey(url))
                 {
                     _cache[url] = image;
                     _accessOrder.AddFirst(url);
+                    _cacheBytes += (long)image.Width * image.Height * 4;
                     EvictIfNeeded();
-
-                    // Promote into the byte-budgeted pool with actual decoded size
                     _decodedPool.Put(url, image, image.Width, image.Height);
                     PipelineTimings.ImagesDecoded.AddSample(1);
+                    Interlocked.Increment(ref _completionVersion);
                 }
             }
             return image;
         }
         catch
         {
-            lock (_lock) _pendingLoads.Remove(url);
+            lock (_lock)
+            {
+                if (generation == _generation && _pendingLoads.TryGetValue(url, out var current)
+                    && ReferenceEquals(current, pendingTask))
+                    _pendingLoads.Remove(url);
+            }
             return null;
         }
     }
@@ -4660,12 +4681,13 @@ public class ImageCache
 
     private void EvictIfNeeded()
     {
-        while (_cache.Count > MaxCacheSize)
+        while (_cache.Count > 1 && (_cache.Count > MaxCacheSize || _cacheBytes > MaxCacheBytes))
         {
             var last = _accessOrder.Last;
             if (last == null) break;
             if (_cache.TryGetValue(last.Value, out var oldImage))
-                oldImage?.Dispose();
+                _cacheBytes -= (long)oldImage.Width * oldImage.Height * 4;
+            _decodedPool.Remove(last.Value);
             _cache.Remove(last.Value);
             _accessOrder.RemoveLast();
         }
@@ -4675,9 +4697,11 @@ public class ImageCache
     {
         lock (_lock)
         {
+            _generation++;
             foreach (var img in _cache.Values)
-                img?.Dispose();
+                img.Dispose();
             _cache.Clear();
+            _cacheBytes = 0;
             _accessOrder.Clear();
             _pendingLoads.Clear();
         }

@@ -1,0 +1,17 @@
+<!doctype html>
+<html><head><meta charset="utf-8"></head>
+<body><pre id="record" style="font:10px/1.35 monospace;white-space:pre-wrap"></pre>
+<script>
+const host=document.createElement('div');document.body.appendChild(host);
+const cases=['repeat(2,[a] 1fr)','repeat(2,[a b] 10px)','repeat(3,[a] 1fr 2fr)'];
+const rows=[];
+for (const c of cases){
+const d=document.createElement('div'); host.appendChild(d);
+d.style.setProperty('grid-template-columns', c);
+rows.push('['+c+'] gPV='+JSON.stringify(d.style.getPropertyValue('grid-template-columns'))
+ +' member='+JSON.stringify(d.style.gridTemplateColumns)
+ +' css='+JSON.stringify(d.style.cssText));
+d.remove();}
+document.getElementById('record').textContent=rows.join('\n');
+console.log(rows.join('\n'));
+</script></body></html>

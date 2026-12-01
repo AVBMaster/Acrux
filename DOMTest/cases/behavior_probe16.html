@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  // URL edge behaviors
+  row('U1 new URL relative base', function(){return new URL('path','https://ex.com/a/b/').href});
+  row('U2 URL searchParams set', function(){var u=new URL('https://x.com/');u.searchParams.set('k','v');return u.search});
+  row('U3 URL origin http', function(){return new URL('http://ex.com:80/').origin});
+  row('U4 URL pathname', function(){return new URL('https://ex.com/a/b?c=d').pathname});
+  // URLSearchParams
+  row('P1 URLSearchParams get', function(){return new URLSearchParams('?a=1&b=2').get('a')});
+  row('P2 URLSearchParams toString', function(){return new URLSearchParams({x:'1'}).toString()});
+  row('P3 URLSearchParams has', function(){return new URLSearchParams('?a=1').has('a')});
+  // fetch existence & basics
+  row('F1 fetch typeof', function(){return typeof fetch});
+  row('F2 Request typeof', function(){return typeof Request});
+  row('F3 Response typeof', function(){return typeof Response});
+  row('F4 Headers typeof', function(){return typeof Headers});
+  // console
+  row('Co1 console.log typeof', function(){return typeof console.log});
+  row('Co2 console.warn typeof', function(){return typeof console.warn});
+  // timers
+  row('Ti1 setTimeout typeof', function(){return typeof setTimeout});
+  row('Ti2 clearInterval typeof', function(){return typeof clearInterval});
+  // ArrayBuffer / typed arrays
+  row('AB1 ArrayBuffer byteLength', function(){return new ArrayBuffer(8).byteLength});
+  row('AB2 Uint8Array length', function(){return new Uint8Array(4).length});
+  row('AB3 Float64Array set', function(){var a=new Float64Array(2);a[0]=1.5;return a[0]});
+})();
+</script></body></html>

@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body><div id="h"></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h=document.getElementById('h');
+  h.innerHTML='<div><span>text</span></div>';
+  // Node properties
+  row('N1 nodeType element', function(){return h.firstChild.nodeType});
+  row('N2 nodeType text', function(){return h.firstChild.firstChild.nodeType});
+  row('N3 nodeName element', function(){return h.firstChild.nodeName});
+  row('N4 textContent of div', function(){return h.firstChild.textContent});
+  // traversal
+  row('Tr1 firstChild', function(){return h.firstChild.firstChild.firstChild.nodeValue});
+  row('Tr2 parentNode', function(){return h.firstChild.firstChild.parentNode.tagName});
+  row('Tr3 nextSibling text', function(){return h.firstChild.childNodes[0].nextSibling===null});
+  // ownerDocument
+  row('OD ownerDocument', function(){return h.firstChild.ownerDocument===document});
+  // hasChildNodes
+  row('HC hasChildNodes true', function(){return h.firstChild.hasChildNodes()});
+  row('HC2 hasChildNodes false', function(){return h.firstChild.lastChild.lastChild.hasChildNodes()});
+  h.innerHTML='';
+})();
+</script></body></html>

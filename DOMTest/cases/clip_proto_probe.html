@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,50)}window.__T(l,true,'v=['+String(v)+']')}
+  var c = navigator.clipboard;
+  var lv = window.__domProto['Clipboard'];
+  var p = Object.getPrototypeOf(c);
+  row('K1 c tag', function(){return Object.prototype.toString.call(c)});
+  row('K2 level tag', function(){return lv ? Object.prototype.toString.call({__proto__:lv}) : 'nolevel'});
+  row('K3 c proto === level', function(){return String(p === lv)});
+  row('K4 level has toStringTag', function(){
+    var d = lv && Object.getOwnPropertyDescriptor(lv, Symbol.toStringTag);
+    return d ? 'tag='+d.value : 'no-tag';
+  });
+  row('K5 c has addEventListener', function(){return String(typeof c.addEventListener)});
+  row('K6 level chain', function(){
+    var names=[]; var cur=p;
+    while(cur && cur!==Object.prototype){ names.push(cur.constructor?cur.constructor.name:'?'); cur=Object.getPrototypeOf(cur); }
+    return names.join('>');
+  });
+  row('K7 EventTarget level exists', function(){return String(!!window.__domProto['EventTarget'])});
+  row('K8 c readText typeof', function(){return String(typeof c.readText)});
+})();
+</script></body></html>

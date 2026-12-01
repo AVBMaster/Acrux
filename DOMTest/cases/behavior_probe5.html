@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><body><div id="h"></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h = document.getElementById('h');
+  // History API (now fixed pushState)
+  row('H1 pushState state', function(){history.pushState({a:1},'','#p1');return JSON.stringify(history.state)});
+  row('H2 replaceState', function(){history.replaceState({b:2},'','#p2');return JSON.stringify(history.state)});
+  row('H3 history.length', function(){return history.length > 0});
+  row('H4 scrollRestoration', function(){history.scrollRestoration='manual';var m=history.scrollRestoration;history.scrollRestoration='auto';return m});
+  // Node manipulation
+  row('N1 insertBefore', function(){h.innerHTML='<b></b>';var n=document.createElement('i');h.insertBefore(n,h.firstChild);return h.firstChild.tagName});
+  row('N2 replaceChild', function(){h.innerHTML='<b></b>';var n=document.createElement('i');h.replaceChild(n,h.firstChild);return h.firstChild.tagName});
+  row('N3 removeChild', function(){h.innerHTML='<b></b>';h.removeChild(h.firstChild);return h.children.length});
+  row('N4 cloneNode', function(){h.innerHTML='<b>x</b>';var c=h.firstChild.cloneNode(true);return c.textContent});
+  row('N5 normalize', function(){h.innerHTML='a<!--c-->b';h.normalize();return h.childNodes.length});
+  // Element props
+  row('E1 parentElement on root child', function(){return h.parentElement.tagName});
+  row('E2 children vs childNodes', function(){h.innerHTML='t<b></b>';return h.children.length});
+  row('E3 nextElementSibling', function(){h.innerHTML='<b></b><i></i>';return h.firstElementChild.nextElementSibling.tagName});
+  // textContent vs innerText setting
+  row('T1 set textContent', function(){var s=document.createElement('span');s.textContent='<b>x</b>';return s.textContent});
+  row('T2 textContent escapes', function(){var s=document.createElement('span');s.textContent='<b>';return s.innerHTML});
+  h.innerHTML='';
+})();
+</script></body></html>

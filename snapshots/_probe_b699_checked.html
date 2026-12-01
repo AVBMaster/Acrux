@@ -1,0 +1,38 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:8px;font:12px monospace}</style></head><body><div id="out"></div>
+<script>
+const out=[];
+function L(t,v){out.push("L~"+t+"~"+String(v).split(" ").join("_"));}
+// checked property
+const cb=document.createElement("input");cb.type="checkbox";cb.checked=true;document.body.appendChild(cb);
+L("prop-checked",cb.checked);
+L("prop-attr",cb.getAttribute("checked")==null?"null":cb.getAttribute("checked"));
+L("prop-matches",cb.matches(":checked"));
+cb.remove();
+// checked attribute
+const cb2=document.createElement("input");cb2.type="checkbox";cb2.setAttribute("checked","");document.body.appendChild(cb2);
+L("attr-checked-prop",cb2.checked);
+L("attr-matches",cb2.matches(":checked"));
+cb2.remove();
+// HTML-parsed
+const wrap=document.createElement("div");
+wrap.innerHTML='<input type="checkbox" checked>';
+const parsed=wrap.querySelector("input");
+document.body.appendChild(parsed);
+L("parsed-checked",parsed.checked);
+L("parsed-matches",parsed.matches(":checked"));
+parsed.remove();
+// radio
+const r=document.createElement("input");r.type="radio";r.checked=true;document.body.appendChild(r);
+L("radio-prop",r.checked);
+L("radio-matches",r.matches(":checked"));
+r.remove();
+// required attribute
+const rq=document.createElement("input");rq.setAttribute("required","");document.body.appendChild(rq);
+L("required-matches",rq.matches(":required"));
+rq.remove();
+// optional
+const op=document.createElement("input");op.type="text";document.body.appendChild(op);
+L("optional-no-req",op.matches(":optional"));
+op.remove();
+document.getElementById("out").textContent=out.join("\n");
+</script></body></html>

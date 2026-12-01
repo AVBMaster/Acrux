@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  // String methods
+  row('S1 String.startsWith', function(){return 'hello'.startsWith('he')});
+  row('S2 String.endsWith', function(){return 'hello'.endsWith('lo')});
+  row('S3 String.includes', function(){return 'hello'.includes('ell')});
+  row('S4 String.padStart', function(){return '5'.padStart(3,'0')});
+  row('S5 String.padEnd', function(){return '5'.padEnd(3,'0')});
+  row('S6 String.trimStart', function(){return JSON.stringify('  x  '.trimStart())});
+  row('S7 String.trimEnd', function(){return JSON.stringify('  x  '.trimEnd())});
+  row('S8 String.repeat', function(){return 'ab'.repeat(3)});
+  row('S9 String.codePointAt', function(){return '€'.codePointAt(0)});
+  row('S10 String.fromCodePoint', function(){return String.fromCodePoint(8364)});
+  // Array methods
+  row('A1 Array.includes', function(){return [1,2,3].includes(2)});
+  row('A2 Array.findIndex', function(){return [1,2,3].findIndex(function(x){return x>1})});
+  row('A3 Array.find', function(){return [1,2,3].find(function(x){return x>1})});
+  row('A4 Array.filter', function(){return [1,2,3,4].filter(function(x){return x%2===0}).join(',')});
+  row('A5 Array.map', function(){return [1,2,3].map(function(x){return x*2}).join(',')});
+  row('A6 Array.reduce', function(){return [1,2,3,4].reduce(function(a,b){return a+b})});
+  row('A7 Array.some', function(){return [1,2,3].some(function(x){return x>2})});
+  row('A8 Array.every', function(){return [1,2,3].every(function(x){return x>0})});
+  row('A9 Array.reverse', function(){return [1,2,3].reverse().join(',')});
+  row('A10 Array.sort', function(){return [3,1,2].sort().join(',')});
+})();
+</script></body></html>

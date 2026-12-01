@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  // URL parsing edge cases
+  row('U1 URL with space', function(){return new URL('https://ex.com/a b').href});
+  row('U2 URL percent decode', function(){return new URL('https://ex.com/%41').pathname});
+  row('U3 URL searchParams roundtrip', function(){return new URL('https://x.com/?a=1&b=2').search});
+  row('U4 URL hash empty', function(){return JSON.stringify(new URL('https://x.com/p').hash)});
+  // structuredClone edge cases
+  row('S1 structuredClone Date', function(){return structuredClone(new Date(1000)).getTime()});
+  row('S2 structuredClone Map', function(){var m=new Map([[1,'a']]);return structuredClone(m).get(1)});
+  row('S3 structuredClone Set', function(){var s=new Set([1,2]);return structuredClone(s).size});
+  row('S4 structuredClone cycles', function(){var o={};o.self=o;return structuredClone(o).self===structuredClone(o).self});
+  // Intl
+  row('I1 Intl.NumberFormat currency', function(){return new Intl.NumberFormat('en',{style:'currency',currency:'USD'}).format(5)});
+  row('I2 Intl.DateTimeFormat', function(){return new Intl.DateTimeFormat('en',{year:'numeric'}).format(new Date(2000,0,1))});
+  // crypto
+  row('C1 crypto.randomUUID len', function(){return crypto.randomUUID().length});
+  row('C2 crypto.getRandomValues', function(){var a=new Uint8Array(4);crypto.getRandomValues(a);return a.length});
+  // Array/String methods
+  row('A1 Array.at', function(){return [1,2,3].at(-1)});
+  row('A2 String.replaceAll', function(){return 'a-b-c'.replaceAll('-','+')});
+  row('A3 Array.flat', function(){return [1,[2,[3]]].flat(Infinity).join(',')});
+  row('A4 Object.fromEntries', function(){return Object.fromEntries([['a',1]]).a});
+  row('A5 String.matchAll', function(){return [...'a1b2'.matchAll(/\d/g)].length});
+})();
+</script></body></html>

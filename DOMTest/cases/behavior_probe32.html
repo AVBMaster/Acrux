@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><body><div id="h"></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h=document.getElementById('h');
+  // classList edge cases
+  row('CL1 classList add', function(){h.innerHTML='<p></p>';var p=h.firstChild;p.classList.add('a');return p.classList.contains('a')});
+  row('CL2 classList add dup', function(){var p=h.firstChild;p.classList.add('a');p.classList.add('a');return p.classList.length});
+  row('CL3 classList remove', function(){var p=h.firstChild;p.classList.remove('a');return p.classList.contains('a')});
+  row('CL4 classList toggle', function(){var p=h.firstChild;p.classList.toggle('b');var t=p.classList.contains('b');p.classList.toggle('b');return t});
+  row('CL5 classList item', function(){var p=h.firstChild;p.className='x y';return p.classList.item(0)});
+  row('CL6 classList contains', function(){var p=h.firstChild;p.className='x';return p.classList.contains('x')});
+  row('CL7 classList length', function(){var p=h.firstChild;p.className='x y z';return p.classList.length});
+  row('CL8 className roundtrip', function(){var p=h.firstChild;p.className='a b c';return p.className});
+  // style edge cases
+  row('St1 style.color', function(){var p=h.firstChild;p.style.color='red';return p.style.color});
+  row('St2 style.backgroundColor', function(){var p=h.firstChild;p.style.backgroundColor='blue';return p.style.backgroundColor});
+  row('St3 style.removeProperty', function(){var p=h.firstChild;p.style.removeProperty('color');return p.style.color});
+  row('St4 style.getPropertyValue', function(){var p=h.firstChild;p.style.setProperty('width','10px');return p.style.getPropertyValue('width')});
+  h.innerHTML='';
+})();
+</script></body></html>

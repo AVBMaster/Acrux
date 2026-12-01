@@ -1,0 +1,15 @@
+<!doctype html><html><head><meta charset=utf-8><style>
+body{margin:0;font:12px monospace}
+/* each div at a known offset so pixels can be sampled */
+#r1{position:absolute;left:0;top:0;width:60px;height:30px;background:rgb(255,128,128)}
+#r2{position:absolute;left:70px;top:0;width:60px;height:30px;background:rgba(0,0,255,0.5);background-color:blue}
+#r3{position:absolute;left:0;top:40px;width:60px;height:30px;background:linear-gradient(to right,red,blue)}
+#r4{position:absolute;left:70px;top:40px;width:60px;height:30px;background:#0f0;border:3px solid red;border-radius:8px}
+#r5{position:absolute;left:0;top:80px;width:60px;height:30px;background:transparent;border:4px solid rgb(0,200,0)}
+#r6{position:absolute;left:70px;top:80px;width:60px;height:30px;background:purple;opacity:0.5}
+#r7{position:absolute;left:0;top:120px;width:60px;height:30px;background:linear-gradient(45deg,#ff0000,#0000ff)}
+#r8{position:absolute;left:70px;top:120px;width:60px;height:30px;background-color:hsl(120,100%,50%)}
+</style></head><body>
+<div id=r1></div><div id=r2></div><div id=r3></div><div id=r4></div>
+<div id=r5></div><div id=r6></div><div id=r7></div><div id=r8></div>
+</body></html>

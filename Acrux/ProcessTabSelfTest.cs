@@ -439,6 +439,16 @@ internal static class ProcessTabSelfTest
     /// </summary>
     private static bool WatchdogTest()
     {
+        // Regression cases for the two false-positive paths: a long first pipeline stage
+        // without a frame, and housekeeping input arriving while the page is otherwise idle.
+        bool falsePositiveCases =
+            ResponsivenessEvaluator.Evaluate(12_000, true, false, loading: true, hasFrame: false)
+                != PageResponsiveness.Unresponsive
+            && ResponsivenessEvaluator.Evaluate(4_000, false, false, loading: false, hasFrame: true)
+                == PageResponsiveness.Healthy
+            && ResponsivenessEvaluator.Evaluate(6_000, false, false, loading: false, hasFrame: true)
+                == PageResponsiveness.Unresponsive;
+
         var dir = Path.Combine(Path.GetTempPath(), "acrux_proctest_wd");
         Directory.CreateDirectory(dir);
         var page = Path.Combine(dir, "wd.html");
@@ -476,6 +486,13 @@ internal static class ProcessTabSelfTest
             idle.Navigate(new Uri(alertPage).AbsoluteUri);
             if (WaitUntil(() => !idle.AwaitingPage, 6000) > 0)
             {
+                idle.MouseMove(1, 1);
+                idle.Resize(800, 600);
+                idle.ScrollTo(0, 0);
+                idle.SetActive(false);
+                idle.ImeUpdate("", 0, 0);
+                bool housekeepingStaysUnarmed = !idle.AwaitingPage;
+
                 // Leave the dialog unanswered for longer than the unresponsive budget.
                 long until = Environment.TickCount64 + 4000;
                 bool everBad = false;
@@ -484,14 +501,14 @@ internal static class ProcessTabSelfTest
                     if (idle.Responsiveness != PageResponsiveness.Healthy) { everBad = true; break; }
                     Thread.Sleep(50);
                 }
-                dialogWaitStaysHealthy = !everBad && !idle.IsDead;
+                dialogWaitStaysHealthy = !everBad && !idle.IsDead && housekeepingStaysUnarmed;
             }
             Console.WriteLine($"[proctest] watchdog dialogWaitHealthy={dialogWaitStaysHealthy} " +
-                $"beats={idle.HeartbeatSeq} silent={idle.SilentMs}ms");
+                $"falsePositiveCases={falsePositiveCases} beats={idle.HeartbeatSeq} silent={idle.SilentMs}ms");
         }
 
         try { Directory.Delete(dir, true); } catch { }
-        return caughtWedged && suspectFirst && dialogWaitStaysHealthy;
+        return falsePositiveCases && caughtWedged && suspectFirst && dialogWaitStaysHealthy;
     }
 
     /// <summary>

@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><body><input id="i"><style id="st">b{color:red}</style><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var i=document.getElementById('i');
+  // focus actually moves
+  row('F1 focus moves activeElement', function(){i.focus();return document.activeElement===i});
+  row('F2 blur resets activeElement', function(){i.blur();return document.activeElement===document.body});
+  // CSSOM manipulation
+  row('C1 styleSheets length', function(){return document.styleSheets.length});
+  row('C2 insertRule works', function(){return document.styleSheets[0].insertRule('i{color:blue}',0)});
+  row('C3 cssRules count after insert', function(){return document.styleSheets[0].cssRules.length});
+  row('C4 deleteRule works', function(){document.styleSheets[0].deleteRule(0);return document.styleSheets[0].cssRules.length});
+  // createRange geometry
+  row('R1 createRange bounding rect', function(){return typeof document.createRange().getBoundingClientRect().width});
+  row('R2 range.setStart/setEnd', function(){var r=document.createRange();r.setStart(document.body,0);r.setEnd(document.body,0);return r.collapsed});
+  // window sizing
+  row('W1 innerWidth typeof', function(){return typeof window.innerWidth});
+  row('W2 innerHeight typeof', function(){return typeof window.innerHeight});
+  row('W3 document.documentElement.clientWidth', function(){return typeof document.documentElement.clientWidth});
+  row('W4 window.scrollX typeof', function(){return typeof window.scrollX});
+  // element geometry
+  row('G1 getBoundingClientRect', function(){var b=document.createElement('b');document.body.appendChild(b);var r=b.getBoundingClientRect();return typeof r.width+'/'+typeof r.height;});
+  row('G2 offsetWidth typeof', function(){var b=document.createElement('b');document.body.appendChild(b);return typeof b.offsetWidth});
+  document.body.removeChild(document.body.lastChild);
+})();
+</script></body></html>

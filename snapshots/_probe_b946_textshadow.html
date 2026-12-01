@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => ts='+JSON.stringify(v.textShadow)+' stroke='+JSON.stringify(v.webkitTextStroke)+' sw='+JSON.stringify(v.webkitTextStrokeWidth)+' sc='+JSON.stringify(v.webkitTextStrokeColor)+' f='+JSON.stringify(v.webkitTextFillColor);};
+const out=[
+ mk('text-shadow:2px 2px red'),
+ mk('text-shadow:1px 1px 2px black'),
+ mk('text-shadow:none'),
+ mk('text-shadow:0 0 4px blue, 1px 1px red'),
+ mk('-webkit-text-stroke:1px black'),
+ mk('-webkit-text-stroke-width:2px'),
+ mk('-webkit-text-stroke-color:red'),
+ mk('-webkit-text-fill-color:blue'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>

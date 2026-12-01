@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><body>
+<input id="t" type="text" value="init">
+<input id="cb" type="checkbox" checked>
+<input id="r1" type="radio" name="g" checked>
+<input id="r2" type="radio" name="g">
+<textarea id="ta">init</textarea>
+<script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var t=document.getElementById('t'), cb=document.getElementById('cb');
+  var r1=document.getElementById('r1'), r2=document.getElementById('r2');
+  var ta=document.getElementById('ta');
+  // input value/defaultValue
+  row('I1 input.value initial', function(){return t.value});
+  row('I2 input.defaultValue', function(){return t.defaultValue});
+  row('I3 change value updates value', function(){t.value='new';return t.value});
+  row('I4 defaultValue unchanged', function(){return t.defaultValue});
+  // checkbox
+  row('C1 checkbox.checked', function(){return cb.checked});
+  row('C2 checkbox set checked', function(){cb.checked=false;return cb.checked});
+  row('C3 checkbox.defaultChecked', function(){return cb.defaultChecked});
+  // radio
+  row('R1 radio r1 checked', function(){return r1.checked});
+  row('R2 radio r2 unchecked', function(){return r2.checked});
+  row('R3 radio same name group', function(){r2.checked=true;return !r1.checked});
+  // textarea
+  row('TA1 textarea.value', function(){return ta.value});
+  row('TA2 textarea.defaultValue', function(){return ta.defaultValue});
+  row('TA3 textarea set value', function(){ta.value='new';return ta.value});
+})();
+</script></body></html>

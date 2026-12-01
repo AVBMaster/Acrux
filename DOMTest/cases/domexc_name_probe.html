@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,30)}window.__T(l,true,'v=['+String(v)+']')}
+  var dc = new DOMException('x','DataCloneError');
+  row('N1 name', function(){return dc.name});
+  row('N2 code', function(){return dc.code});
+  row('N3 String(name)', function(){return String(dc.name)});
+  var idx = new DOMException('x','IndexSizeError');
+  row('N4 idx.name', function(){return idx.name});
+  row('N5 idx.code', function(){return idx.code});
+})();
+</script></body></html>

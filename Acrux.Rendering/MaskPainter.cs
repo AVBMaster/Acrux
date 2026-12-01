@@ -182,8 +182,7 @@ internal sealed class MaskPainter
         var resolved = ResolveMaskUrl(image);
         if (resolved == null) return null;
         var task = _imageCache.GetImageAsync(resolved);
-        task.Wait();
-        var decoded = task.Result;
+        var decoded = task.IsCompleted ? task.Result : null;
         return decoded == null ? null : new SKSize(decoded.Width, decoded.Height);
     }
 
@@ -305,8 +304,7 @@ internal sealed class MaskPainter
         var resolved = ResolveMaskUrl(image);
         if (resolved == null) return;
         var task = _imageCache.GetImageAsync(resolved);
-        task.Wait();
-        var decoded = task.Result;
+        var decoded = task.IsCompleted ? task.Result : null;
         if (decoded == null) return;
         using var imagePaint = new SKPaint { BlendMode = blend };
         if (_luminance)

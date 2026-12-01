@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><body><div id="h"></div><style id="s">.x{color:red}</style><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h=document.getElementById('h');
+  // Event listener edge cases
+  row('E1 addEventListener removeEventListener', function(){var c=0;function f(){c++}h.addEventListener('x',f);h.removeEventListener('x',f);h.dispatchEvent(new Event('x'));return c});
+  row('E2 same listener twice fires twice', function(){var c=0;function f(){c++}h.addEventListener('y',f);h.addEventListener('y',f);h.dispatchEvent(new Event('y'));h.removeEventListener('y',f);return c});
+  row('E3 listener once option', function(){var c=0;function f(){c++}h.addEventListener('z',f,{once:true});h.dispatchEvent(new Event('z'));h.dispatchEvent(new Event('z'));return c});
+  row('E4 stopPropagation', function(){var c=0;h.addEventListener('w',function(e){e.stopPropagation()},true);h.addEventListener('w',function(){c++},true);h.dispatchEvent(new Event('w'));return c});
+  row('E5 preventDefault returns false', function(){var e=new Event('q',{cancelable:true});h.dispatchEvent(e);return e.defaultPrevented});
+  // createEvent
+  row('CE createEvent Event', function(){var e=document.createEvent('Event');e.initEvent('foo',true,true);return e.type});
+  row('CE2 createEvent MouseEvent', function(){return document.createEvent('MouseEvent').type});
+  // CSSOM
+  row('C1 style.sheet.cssRules', function(){return document.getElementById('s').sheet.cssRules.length});
+  row('C2 cssRules[0].selectorText', function(){return document.getElementById('s').sheet.cssRules[0].selectorText});
+  row('C3 cssRules[0].style.color', function(){return document.getElementById('s').sheet.cssRules[0].style.color});
+  h.innerHTML='';
+})();
+</script></body></html>

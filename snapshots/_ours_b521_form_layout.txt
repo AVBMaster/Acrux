@@ -1,0 +1,12 @@
+Go
+t
+L
+txt: w=100 h=21 value="hello" checked=false
+chk: w=13 h=13 value="on" checked=true
+radio: w=13 h=13 value="on" checked=false
+btn: w=80 h=30 value="" checked=false
+ta: w=120 h=40 value="t" checked=false
+sel: w=30 h=19 value="a" checked=false
+fs: w=784 h=35.6 value=null checked=false
+fsin: w=780 h=6 value="" checked=false
+fsin.form = null

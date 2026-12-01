@@ -1,0 +1,28 @@
+<!doctype html><html><body><pre id=rec></pre><script>
+const out=[];
+function mk(setup){
+  const d=document.createElement('div');
+  if(setup.attr!==undefined) d.setAttribute('style', setup.attr);
+  if(setup.prop){ for(const k in setup.prop) d.style.setProperty(k, setup.prop[k]); }
+  document.body.appendChild(d);
+  return d;
+}
+function row(label, setup, readStyle){
+  const d=mk(setup);
+  const cs=getComputedStyle(d);
+  d.style.setProperty('color', readStyle);
+  const after=getComputedStyle(d).color;
+  out.push(label+' color='+JSON.stringify(after));
+  d.remove();
+}
+// custom property from setAttribute
+row('attr-blue',    {attr:'--c: blue'},                    'var(--c)');
+row('attr-green',   {attr:'--c: green'},                   'var(--c)');
+// custom property from setProperty
+row('setprop-blue', {prop:{'--c':'blue'}},                 'var(--c)');
+// value set via setProperty, custom prop via setAttribute
+row('mix',          {attr:'--c: blue'},                    'var(--c, red)');
+row('fb-present',   {attr:'--c: blue'},                    'var(--missing, red)');
+row('fb-only',      {attr:''},                             'var(--missing, red)');
+document.getElementById('rec').textContent=out.join('\n');
+</script></body></html>

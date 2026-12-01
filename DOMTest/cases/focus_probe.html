@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><body><input id="i"><div id="d" tabindex="-1"></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var i=document.getElementById('i');
+  var d=document.getElementById('d');
+  // Test focus()
+  i.focus();
+  row('F1 focus() sets activeElement', function(){return document.activeElement===i});
+  row('F2 focus() fires focus event', function(){var hit=false;i.addEventListener('focus',function(){hit=true});i.focus();return hit});
+  // Test blur() moves back to body
+  i.focus();
+  i.blur();
+  row('F3 blur() moves to body', function(){return document.activeElement===document.body});
+  // Test focus() on div with tabindex
+  d.focus();
+  row('F4 focus() on tabindex=-1', function(){return document.activeElement===d});
+  // Test document.hasFocus
+  row('F5 document.hasFocus after focus', function(){i.focus();return document.hasFocus()});
+})();
+</script></body></html>

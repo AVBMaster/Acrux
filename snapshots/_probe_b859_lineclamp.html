@@ -1,0 +1,8 @@
+<!DOCTYPE html><html><body>
+<div id=a style="-webkit-line-clamp:3;display:-webkit-box;-webkit-box-orient:vertical">x</div>
+<div id=b style="-webkit-line-clamp:none">y</div>
+<div id=c style="line-clamp:3">z</div>
+<pre id=out></pre><script>
+const g=id=>{const c=getComputedStyle(document.getElementById(id));return id+': wlc='+JSON.stringify(c.getPropertyValue('-webkit-line-clamp'))+' lc='+JSON.stringify(c.getPropertyValue('line-clamp'))+' disp='+JSON.stringify(c.display);};
+document.getElementById('out').textContent=['a','b','c'].map(g).join('\n');
+</script></body></html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>Linux input probe</title>
+<style>
+  body { font-family: sans-serif; margin: 20px; background: #ffffff; color: #000; }
+  h2 { font-size: 28px; margin: 6px 0 14px; }
+  input, textarea { font-size: 34px; padding: 10px; border: 3px solid #333; width: 620px; }
+  #log { font-size: 24px; margin-top: 18px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+  <h2>Input probe</h2>
+  <input id="box" type="text" value="start">
+  <div id="log">ready</div>
+  <script>
+    var log = document.getElementById('log');
+    var box = document.getElementById('box');
+    box.addEventListener('keydown', function (e) {
+      log.textContent = 'keydown key=' + e.key + ' code=' + e.code +
+        ' ctrl=' + e.ctrlKey + ' shift=' + e.shiftKey + ' alt=' + e.altKey;
+    });
+    box.addEventListener('keyup', function (e) {
+      log.textContent = 'keyup key=' + e.key + ' code=' + e.code;
+    });
+    box.addEventListener('input', function () {
+      log.textContent = 'input value=' + box.value;
+    });
+  </script>
+</body>
+</html>

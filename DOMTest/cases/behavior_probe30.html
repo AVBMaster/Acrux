@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><body><div id="h"></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h=document.getElementById('h');
+  // Event listener edge cases
+  row('EL1 addEventListener options capture', function(){var c=0;h.addEventListener('x',function(){c++},{capture:true});h.dispatchEvent(new Event('x',{bubbles:false}));return c});
+  row('EL2 removeEventListener wrong fn', function(){var c=0;h.addEventListener('y',function(){c++});h.removeEventListener('y',function(){});h.dispatchEvent(new Event('y'));return c});
+  row('EL3 addEventListener once', function(){var c=0;h.addEventListener('z',function(){c++},{once:true});h.dispatchEvent(new Event('z'));h.dispatchEvent(new Event('z'));return c});
+  row('EL4 stopImmediatePropagation', function(){var a=false,b=false;h.addEventListener('s',function(){a=true;e.stopImmediatePropagation()});var e;h.addEventListener('s',function(ev){b=true});var ev2=new Event('s');h.dispatchEvent(ev2);return a});
+  // Event object
+  row('EV1 Event.type', function(){return new Event('foo').type});
+  row('EV2 Event.isTrusted false', function(){return new Event('foo').isTrusted===false});
+  row('EV3 Event.currentTarget during dispatch', function(){var ct=null;h.addEventListener('x',function(ev){ct=ev.currentTarget===h});h.dispatchEvent(new Event('x'));return ct});
+  // Element from HTML parsing
+  row('HT1 innerHTML table', function(){h.innerHTML='<table><tr><td>x</td></tr></table>';return h.querySelector('td').textContent});
+  row('HT2 innerHTML nested', function(){h.innerHTML='<ul><li>a</li><li>b</li></ul>';return h.querySelectorAll('li').length});
+  row('HT3 innerHTML attr', function(){h.innerHTML='<a href="x">l</a>';return h.querySelector('a').getAttribute('href')});
+  h.innerHTML='';
+})();
+</script></body></html>

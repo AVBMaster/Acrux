@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  row('U1 object arg', function(){return new URLSearchParams({x:'1'}).toString()});
+  row('U2 object arg multi', function(){return new URLSearchParams({a:'1',b:'2'}).toString()});
+  row('U3 query string arg', function(){return new URLSearchParams('?a=1&b=2').get('a')});
+  row('U4 forEach arg', function(){return new URLSearchParams([['x','1'],['y','2']]).toString()});
+  row('U5 no arg', function(){return new URLSearchParams().toString()});
+})();
+</script></body></html>

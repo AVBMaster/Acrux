@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body><div id="h"></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h=document.getElementById('h');
+  // createElement / appendChild
+  row('E1 createElement', function(){var e=document.createElement('div');return e.tagName});
+  row('E2 appendChild', function(){var e=document.createElement('span');h.appendChild(e);return h.children.length});
+  row('E3 createElementNS', function(){return document.createElementNS('http://www.w3.org/2000/svg','svg').tagName});
+  // innerHTML roundtrip
+  row('I1 innerHTML set', function(){h.innerHTML='<b>text</b>';return h.innerHTML});
+  row('I2 innerHTML clears', function(){h.innerHTML='';return h.children.length});
+  // querySelector edge
+  row('Q1 querySelectorAll', function(){h.innerHTML='<p></p><p></p><p></p>';return h.querySelectorAll('p').length});
+  row('Q2 querySelector returns first', function(){return h.querySelectorAll('p')[0].tagName});
+  row('Q3 closest', function(){return h.querySelector('p').closest('div').id});
+  row('Q4 matches', function(){return h.querySelector('p').matches('p')});
+  // textContent roundtrip
+  row('T1 textContent set', function(){var p=h.querySelector('p');p.textContent='new';return p.textContent});
+  row('T2 textContent clears children', function(){var p=h.querySelector('p');p.textContent='';return p.children.length});
+  h.innerHTML='';
+})();
+</script></body></html>

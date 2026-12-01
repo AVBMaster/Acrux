@@ -1,0 +1,39 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:8px;font:12px monospace}
+</style></head><body>
+<div id="out"></div>
+<script>
+const out=[];
+function L(t,v){out.push("L~"+t+"~"+String(v).split(" ").join("_"));}
+function gc(tag,css,props){
+  if(typeof props==="string") props=[props];
+  const d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  const cs=getComputedStyle(d);
+  for(const p of props){const v=cs.getPropertyValue(p).trim();L(tag,p+"="+(v===""?"(empty)":v.split(" ").join("_")));}
+  d.remove();
+}
+// background-color values
+gc("bgc-red","background-color:red","background-color");
+gc("bgc-hex3","background-color:#f00","background-color");
+gc("bgc-hex6","background-color:#ff0000","background-color");
+gc("bgc-hex8","background-color:#ff000080","background-color");
+gc("bgc-rgb","background-color:rgb(255,0,0)","background-color");
+gc("bgc-rgba","background-color:rgba(255,0,0,0.5)","background-color");
+gc("bgc-hsl","background-color:hsl(0,100%,50%)","background-color");
+gc("bgc-hsla","background-color:hsla(0,100%,50%,0.5)","background-color");
+gc("bgc-transparent","background-color:transparent","background-color");
+gc("bgc-current","background-color:currentColor","background-color");
+gc("bgc-inherit","background-color:inherit","background-color");
+gc("bgc-initial","background-color:initial","background-color");
+// color values
+gc("col-named","color:rebeccapurple","color");
+gc("col-hsl","color:hsl(120,100%,25%)","color");
+gc("col-hexlower","color:#abcdef","color");
+gc("col-rgbpct","color:rgb(100%,0%,0%)","color");
+// background-image gradients
+gc("bgi-linear","background-image:linear-gradient(red,blue)","background-image");
+gc("bgi-radial","background-image:radial-gradient(circle,red,blue)","background-image");
+gc("bgi-conic","background-image:conic-gradient(red,blue)","background-image");
+gc("bgi-none","background-image:none","background-image");
+document.getElementById("out").textContent=out.join("\n");
+</script></body></html>

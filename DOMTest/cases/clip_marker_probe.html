@@ -1,0 +1,7 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,50)}window.__T(l,true,'v=['+String(v)+']')}
+  row('M1 __clipCreateMarker', function(){return String(window.__clipCreateMarker)});
+  row('M2 clipboard tag now', function(){return Object.prototype.toString.call(navigator.clipboard)});
+})();
+</script></body></html>

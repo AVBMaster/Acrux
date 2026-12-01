@@ -1,4 +1,5 @@
 using Acrux.Core.JavaScript;
+using Acrux.Core.Performance;
 
 namespace Acrux.Core.Dom;
 
@@ -335,6 +336,7 @@ public abstract class Node : EventTarget
         _children.Add(child);
         child.OwnerDocument = InsertedChildOwner;
         OnChildInserted(child);
+        MarkParentLayoutDirty();
         LiveRangeAdjustments.InsertAt(child, this, insertionIndex);
         CustomElements.Inserted(child, previousOwner);
         DomMutationTracker.NoteChildList(this, new[] { child }, EmptyChildren, frame, null);
@@ -372,6 +374,7 @@ public abstract class Node : EventTarget
         _children.Insert(index, newChild);
         newChild.OwnerDocument = InsertedChildOwner;
         OnChildInserted(newChild);
+        MarkParentLayoutDirty();
         LiveRangeAdjustments.InsertAt(newChild, this, insertionIndex);
         CustomElements.Inserted(newChild, previousOwner);
         DomMutationTracker.NoteChildList(this, new[] { newChild }, EmptyChildren, frame, refChild);
@@ -387,6 +390,7 @@ public abstract class Node : EventTarget
             throw new DOMException("Node is not a child", "NotFoundError");
         child._parent = null;
         OnChildRemoved(child);
+        MarkParentLayoutDirty();
         CustomElements.Removed(child);
         DomMutationTracker.NoteChildList(this, EmptyChildren, new[] { child }, frame.Item1, frame.Item2);
         DomMutationTracker.Notify();
@@ -418,6 +422,7 @@ public abstract class Node : EventTarget
         newChild.OwnerDocument = InsertedChildOwner;
         OnChildInserted(newChild);
         OnChildRemoved(oldChild);
+        MarkParentLayoutDirty();
         // The node that came away is the one that was taken out, and the replacement is put in:
         // the disconnected callback of the first and the connected callback of the second are both
         // owed, in that order (DOM §4.1 replace, HTML §1).
@@ -427,6 +432,12 @@ public abstract class Node : EventTarget
             frame.Item1, frame.Item2);
         DomMutationTracker.Notify();
         return oldChild;
+    }
+
+    private void MarkParentLayoutDirty()
+    {
+        if (this is Element element)
+            DirtyState.MarkLayoutDirty(element);
     }
 
     public void Remove()
@@ -463,6 +474,7 @@ public abstract class Node : EventTarget
         }
         if (removed.Length != 0 || added.Count != 0)
         {
+            MarkParentLayoutDirty();
             DomMutationTracker.NoteChildList(this, added, removed, null, null);
             DomMutationTracker.Notify();
         }

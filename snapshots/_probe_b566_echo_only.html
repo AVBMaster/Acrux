@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset=utf-8><style>
+#pa{position-anchor:--a}
+#an{anchor-name:--b}
+#tt{text-spacing-trim:space-first}
+#ct{container-type:inline-size}
+#cn{container-name:cards}
+#vt{view-transition-name:hero}
+#at{animation-timeline:--t}
+#in{interpolate-size:allow-keywords}
+</style></head><body>
+<div id=pa>pa</div><div id=an>an</div><div id=tt>tt</div><div id=ct>ct</div>
+<div id=cn>cn</div><div id=vt>vt</div><div id=at>at</div><div id=in>in</div>
+<div id=out></div>
+<script>
+const m={"pa":"position-anchor","an":"anchor-name","tt":"text-spacing-trim","ct":"container-type","cn":"container-name","vt":"view-transition-name","at":"animation-timeline","in":"interpolate-size"};
+let o=[];
+for(const [id,p] of Object.entries(m)) o.push(id+"="+getComputedStyle(document.getElementById(id)).getPropertyValue(p));
+document.getElementById("out").textContent=o.join(" | ");
+</script></body></html>

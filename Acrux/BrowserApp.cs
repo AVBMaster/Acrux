@@ -89,6 +89,7 @@ namespace Acrux;
     /// </summary>
     private readonly Acrux.Core.Dom.Animations.CssAnimationEngine _animations = new();
     private bool _animationsRunning;
+    private bool _animNeedsLayout;
 
     /// <summary>
     /// Wall-clock instant the document timeline was last re-based. The timeline's
@@ -116,6 +117,7 @@ namespace Acrux;
     private readonly DevToolsPanel _devTools;
 
     private readonly ImageCache _sharedImageCache = new();
+    private long _observedImageCompletion;
     private readonly Dictionary<string, SKTypeface> _sharedTypefaceCache = new();
     private static string[]? _fontFamilies;
     private bool _pendingRelayout;
@@ -163,6 +165,9 @@ namespace Acrux;
 
     private string? _dialogResult;
     private string? _dialogInput;
+    /// <summary>Pinyin a still-composing input method has not committed into the prompt yet.</summary>
+    private string _dialogComposition = "";
+    private IImeSupport? _dialogImeHost;
     private bool _dialogActive;
     private string _dialogMessage = "";
     private string _dialogType = "";
@@ -288,6 +293,10 @@ namespace Acrux;
 
         LogCtor("SkiaRenderer");
         _skiaRenderer = new SkiaRenderer();
+        if (_window is Acrux.Platform.IGpuWindow gpuWindow)
+            _skiaRenderer.BindNativeWindow(gpuWindow);
+        else
+            Console.WriteLine("[GPU] Window has no native GPU drawable; offscreen/CPU fallback");
         LogCtorDone("SkiaRenderer");
 
         LogCtor("LoadSettingsConfig");
@@ -740,6 +749,7 @@ namespace Acrux;
             _input.NeedsRedraw = true;
         };
 
+        _input.OnDialogKey = HandleDialogKey;
         _input.OnDialogClick = (x, y) =>
         {
             if (!_dialogActive) return false;
@@ -846,6 +856,7 @@ namespace Acrux;
         _dialogInput = (type ?? "").StartsWith("prompt:") ? (type ?? "")[7..] : "";
         _dialogResult = null;
         _dialogActive = true;
+        UpdateImeTarget();
 
         var (pw, ph) = _window.GetClientSize();
         int ww = (int)(pw / _dpiScale);
@@ -862,7 +873,97 @@ namespace Acrux;
         }
 
         _dialogActive = false;
+        UpdateImeTarget();
         return _dialogResult;
+    }
+
+    /// <summary>
+    /// Keys for the modal in front of the page. Enter accepts, Escape cancels, and a prompt
+    /// field edits like any other single-line input — typed characters, Backspace, a paste
+    /// and input-method commits. Everything else the modal swallows: a keystroke that
+    /// reaches the page behind an unanswered alert is one the user did not mean for it.
+    /// </summary>
+    private bool HandleDialogKey(char charCode, Key key, bool shift)
+    {
+        if (!_dialogActive) return false;
+        bool isPrompt = _dialogType.StartsWith("prompt:");
+
+        switch (key)
+        {
+            case Key.Enter:
+                CompleteDialog(accepted: true, isPrompt ? _dialogInput : null);
+                return true;
+            case Key.Escape:
+                CompleteDialog(accepted: false, null);
+                return true;
+            case Key.Backspace:
+                if (isPrompt && !string.IsNullOrEmpty(_dialogInput))
+                {
+                    _dialogInput = _dialogInput[..^1];
+                    _input.NeedsRedraw = true;
+                }
+                return true;
+            case Key.Tab:
+            case Key.Up:
+            case Key.Down:
+            case Key.Left:
+            case Key.Right:
+                return true;
+        }
+
+        if (!isPrompt)
+            return charCode != ' ';   // Space presses the default button of an alert
+
+        if (charCode == 22)   // Ctrl+V
+        {
+            string? text = Clipboard.GetText();
+            if (!string.IsNullOrEmpty(text))
+            {
+                _dialogInput = (_dialogInput ?? "") + new string(text.Where(c => c >= 32 && c != 127).ToArray());
+                _input.NeedsRedraw = true;
+            }
+            return true;
+        }
+        if (charCode >= 32 && charCode != 127)
+        {
+            _dialogInput = (_dialogInput ?? "") + charCode;
+            _input.NeedsRedraw = true;
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// The prompt field as an input-method target, so composition lands in the dialog
+    /// instead of the page behind it. The preedit is drawn after the committed text.
+    /// </summary>
+    private sealed class DialogImeHost : IImeSupport
+    {
+        private readonly BrowserApp _app;
+        public DialogImeHost(BrowserApp app) => _app = app;
+
+        public Point GetImeCaretPosition()
+        {
+            var rect = _app._dialogInputRect;
+            if (rect.Width <= 0) return new Point(0, 0);
+            using var font = FontHelper.CreateFont(13);
+            return new Point(rect.Left + 8 + font.MeasureText(_app._dialogInput ?? ""), rect.Bottom);
+        }
+
+        public void OnImeCompositionStart() => _app._dialogComposition = "";
+
+        public void OnImeCompositionUpdate(string compositionString, int cursorPosition)
+        {
+            _app._dialogComposition = compositionString ?? "";
+            _app._input.NeedsRedraw = true;
+        }
+
+        public void OnImeCompositionEnd(string? resultString)
+        {
+            _app._dialogComposition = "";
+            if (!string.IsNullOrEmpty(resultString))
+                _app._dialogInput = (_app._dialogInput ?? "") + resultString;
+            _app._input.NeedsRedraw = true;
+        }
     }
 
     /// <summary>
@@ -880,6 +981,7 @@ namespace Acrux;
             _remoteDialogTab = -1;
             _dialogActive = false;
             _input.NeedsRedraw = true;
+            UpdateImeTarget();
             PresentRemoteDialog();   // another tab may have been waiting behind this one
             return;
         }
@@ -891,6 +993,7 @@ namespace Acrux;
             _ => "",
         };
         _dialogActive = false;
+        UpdateImeTarget();
     }
 
     /// <summary>A page-host modal arrived. It shows only while its tab is frontmost;
@@ -917,6 +1020,7 @@ namespace Acrux;
         _dialogResult = null;
         _dialogActive = true;
         _input.NeedsRedraw = true;
+        UpdateImeTarget();
     }
 
     /// <summary>Put the on-screen modal back to waiting, because another tab came to the
@@ -929,6 +1033,7 @@ namespace Acrux;
         _remoteDialogTab = -1;
         _dialogActive = false;
         _input.NeedsRedraw = true;
+        UpdateImeTarget();   // the page behind the parked modal gets its input method back
     }
 
     /// <summary>Forget a modal that can never be answered — its tab died or closed.</summary>
@@ -940,6 +1045,7 @@ namespace Acrux;
         _remoteDialogTab = -1;
         _dialogActive = false;
         _input.NeedsRedraw = true;
+        UpdateImeTarget();
     }
 
     private void RenderDialogFrame(int windowWidth, int windowHeight)
@@ -967,8 +1073,16 @@ namespace Acrux;
 
         RenderDialogOverlay(_skiaRenderer.Canvas, windowWidth, windowHeight);
 
-        var pixels = _skiaRenderer.GetPixelData();
-        _window.Render(pixels, _skiaRenderer.PhysicalWidth, _skiaRenderer.PhysicalHeight);
+        PresentRendererFrame();
+    }
+
+    private void PresentRendererFrame()
+    {
+        if (!_skiaRenderer.PresentGpu())
+        {
+            var pixels = _skiaRenderer.GetPixelData();
+            _window.Render(pixels, _skiaRenderer.PhysicalWidth, _skiaRenderer.PhysicalHeight);
+        }
     }
 
     private void RenderDialogOverlay(SKCanvas canvas, float windowWidth, float windowHeight)
@@ -1017,7 +1131,13 @@ namespace Acrux;
             using var inputBg = new SKPaint { Color = SKColor.Parse("#F5F5F5"), Style = SKPaintStyle.Fill };
             float inpX = dlgX + 16, inpY = dlgY + 80, inpW = dlgW - 32, inpH = 28;
             canvas.DrawRoundRect(inpX, inpY, inpW, inpH, 4, 4, inputBg);
-            canvas.DrawText(_dialogInput ?? "", inpX + 8, inpY + inpH * 0.7f, SKTextAlign.Left, inputFont, inputPaint);
+            // The preedit rides along after the committed text: an input method that has not
+            // answered yet still shows the user what they are typing.
+            string shown = (_dialogInput ?? "") + _dialogComposition;
+            canvas.DrawText(shown, inpX + 8, inpY + inpH * 0.7f, SKTextAlign.Left, inputFont, inputPaint);
+            float caretX = inpX + 8 + inputFont.MeasureText(shown);
+            using var caretPaint = new SKPaint { Color = SKColor.Parse("#333333"), StrokeWidth = 1f };
+            canvas.DrawLine(caretX, inpY + 6, caretX, inpY + inpH - 6, caretPaint);
             _dialogInputRect = new SKRect(inpX, inpY, inpX + inpW, inpY + inpH);
         }
 
@@ -1116,9 +1236,6 @@ namespace Acrux;
         var initialProc = _processManager.CreateProcess(0, "acrux://local");
         LogDone("CreateProcess");
         initialProc.UpdateTitle(_currentLoad.Document.Title ?? "");
-
-        var bodyBox = _currentLoad.Document.Body?.LayoutBox;
-        var lastContentHeight = bodyBox?.BorderBox.Height ?? 0;
         }
 
         LogStart("WireNavigation");
@@ -1396,7 +1513,10 @@ namespace Acrux;
         {
             Console.WriteLine("New tab requested");
             int newIdx = _chrome.TabCount;
-            _processManager.CreateProcess(newIdx, "acrux://newtab");
+            // In process mode the tab's page lives in a page-host child (created on the
+            // first pump); a ThreadedTabs worker beside it would only idle and cost a core.
+            if (!_processTabs)
+                _processManager.CreateProcess(newIdx, "acrux://newtab");
             _input.NeedsRedraw = true;
         };
 
@@ -1484,9 +1604,24 @@ namespace Acrux;
                 _lastRemoteMoveTick = now;
                 ActiveRemote()?.Proc.MouseMove(x, y - _contentOffset);
             };
+            // While the omnibox owns the keyboard its text must not also reach the page:
+            // the child keeps its own focus, so an unguarded forward types the new address
+            // into whatever input was focused there.
             _input.OnDomKeyDown = (charCode, key, repeat) =>
-                ActiveRemote()?.Proc.KeyDown((ushort)charCode, (ushort)key, repeat);
-            _input.OnDomChar = (charCode) => ActiveRemote()?.Proc.Char((ushort)charCode);
+            {
+                if (_chrome.IsUrlBarFocused()) return;
+                ActiveRemote()?.Proc.KeyDown((ushort)charCode, (ushort)key, repeat, CurrentModifierKeys());
+            };
+            _input.OnDomKeyUp = (charCode, key, repeat) =>
+            {
+                if (_chrome.IsUrlBarFocused()) return;
+                ActiveRemote()?.Proc.KeyUp((ushort)charCode, (ushort)key, CurrentModifierKeys());
+            };
+            _input.OnDomChar = (charCode) =>
+            {
+                if (_chrome.IsUrlBarFocused()) return;
+                ActiveRemote()?.Proc.Char((ushort)charCode);
+            };
             // Wheel goes to the child first (element scrollers); page scroll
             // happens only when the child passes or the reply times out.
             _input.OnScrollContainerWheel = (dx, dy, mx, my) =>
@@ -2390,7 +2525,11 @@ namespace Acrux;
                     using var bgPaint = new SKPaint { Color = view.PageBg };
                     canvas.DrawRect(new SKRect(0, 0, windowWidth, contentViewportHeight), bgPaint);
                 }
-                canvas.DrawBitmap(bmp, new SKRect(dx, dy, dx + lw, dy + lh));
+                var gpuImage = _skiaRenderer.UseGpu ? view.GetGpuImage(_skiaRenderer) : null;
+                if (gpuImage != null)
+                    canvas.DrawImage(gpuImage, new SKRect(dx, dy, dx + lw, dy + lh));
+                else
+                    canvas.DrawBitmap(bmp, new SKRect(dx, dy, dx + lw, dy + lh));
             }
         }
         canvas.Restore();
@@ -2667,6 +2806,7 @@ namespace Acrux;
         _currentHtml = html;
         _currentBaseUrl = baseUrl;
         _sharedImageCache.Clear();
+        _observedImageCompletion = _sharedImageCache.CompletionVersion;
         _sharedTypefaceCache.Clear();
         _hasSelection = false;
         _isSelecting = false;
@@ -2871,7 +3011,8 @@ namespace Acrux;
         LoadAndRenderHtml(searchHtml);
     }
 
-    private void BuildDisplayList(float windowWidth, float windowHeight, bool styleRecomputed = true)
+    private void BuildDisplayList(float windowWidth, float windowHeight, bool styleRecomputed = true,
+        bool allowLayout = true)
     {
         if (_currentLoad == null) return;
 
@@ -2881,12 +3022,12 @@ namespace Acrux;
         {
             _perfHub.LongTasks.Observe("BuildDisplayList", TaskPriority.High, () =>
             {
-                BuildDisplayListImpl(windowWidth, windowHeight, styleRecomputed);
+                BuildDisplayListImpl(windowWidth, windowHeight, styleRecomputed, allowLayout);
             });
         }
         else
         {
-            BuildDisplayListImpl(windowWidth, windowHeight, styleRecomputed);
+            BuildDisplayListImpl(windowWidth, windowHeight, styleRecomputed, allowLayout);
         }
     }
 
@@ -2895,9 +3036,7 @@ namespace Acrux;
     /// results into the elements' computed styles.
     ///
     /// Must be called after style resolution and before layout. Returns true when
-    /// something is animating, which the frame loop uses to keep repainting: a
-    /// running animation is the only reason a page repaints with nothing else
-    /// having changed.
+    /// sampled pixels changed or an effect ended and needs its base style restored.
     /// </summary>
     private bool AdvanceAnimations(bool styleRecomputed = true)
     {
@@ -2924,12 +3063,16 @@ namespace Acrux;
             var result = _animations.Update(root, _currentLoad.StyleComputer?.CollectKeyframeRules(_currentLoad.Document),
                 styleRecomputed: styleRecomputed);
             _animationsRunning = result.HasActiveAnimations;
+            _animNeedsLayout = result.NeedsLayout;
+            if (result.EffectsEnded)
+                _pendingRelayout = true;
             if (_animTrace)
                 Console.WriteLine($"[anim] t={_animations.Timeline.CurrentTimeMs:F1}ms " +
                                   $"kf={_currentLoad.StyleComputer?.CollectKeyframeRules(_currentLoad.Document).Count ?? -1} " +
                                   $"active={result.HasActiveAnimations} effects={_animations.ActiveEffectCount} " +
+                                  $"advanced={result.TimeAdvanced} ended={result.EffectsEnded} " +
                                   $"animated={result.AnimatedElements}");
-            return result.HasActiveAnimations;
+            return result.TimeAdvanced || result.EffectsEnded;
         }
         catch (Exception ex)
         {
@@ -2983,13 +3126,16 @@ namespace Acrux;
         }
     }
 
-    private void BuildDisplayListImpl(float windowWidth, float windowHeight, bool styleRecomputed = true)
+    private void BuildDisplayListImpl(float windowWidth, float windowHeight, bool styleRecomputed = true,
+        bool allowLayout = true)
     {
         // "Update animations and send events" runs here, between style resolution
         // and layout, so animated values are in the styles layout reads. When style
         // resolution has just run, the engine compares the cascaded values to find
         // transition start conditions, which is why it needs that ordering.
         AdvanceAnimations(styleRecomputed);
+        if (allowLayout || _animNeedsLayout)
+        {
         // Route layout through the incremental engine when available.
         // It consults LayoutCache + DirtyFlags and skips clean subtrees,
         // which is the main win on small JS-driven DOM updates and typing.
@@ -3010,6 +3156,7 @@ namespace Acrux;
         else
         {
             _layout.Layout(_currentLoad.Document, windowWidth, windowHeight, _dpiScale);
+        }
         }
 
         // Refresh the shared scroll state so the painter and the click->caret mapping
@@ -3073,7 +3220,7 @@ namespace Acrux;
         // Only invalidate the focused input region when possible, full page otherwise.
         // This avoids destroying ALL tiles on every keystroke — only the tiles covering
         // the input element are re-rasterized.
-        if (!_pendingRelayout && _focusedElement is { IsFormElement: true, LayoutBox: not null })
+        if (!_pendingRelayout && !_animationsRunning && _focusedElement is { IsFormElement: true, LayoutBox: not null })
         {
             var box = _focusedElement.LayoutBox.PaddingBox;
             var invalidRect = new SKRect(box.Left, box.Top, box.Right + 2, box.Bottom + 2);
@@ -3274,6 +3421,16 @@ namespace Acrux;
 
         _eventLoop.ProcessTasks();
 
+        if (!_processTabs)
+        {
+            long imageCompletion = _sharedImageCache.CompletionVersion;
+            if (imageCompletion != _observedImageCompletion)
+            {
+                _observedImageCompletion = imageCompletion;
+                _pendingRelayout = true;
+            }
+        }
+
         var jsInt = _jsEngine.IntegrationService;
         if (jsInt != null)
         {
@@ -3444,7 +3601,10 @@ namespace Acrux;
                 var line = $"[parent stats] frames={_rsTotal} redraw={_rsRedraw} loading={_rsLoading} " +
                            $"scroll={_rsScroll} relayout={_rsRelayout} input={_rsInput} rendered={_rsRendered} " +
                            $"ms pre={_rsPreMs / n} pump={_rsPumpMs / n} body={_rsBodyMs / n} present={_rsPresentMs / n} " +
-                           $"heapMB={GC.GetTotalMemory(false) / 1048576} wsMB={Environment.WorkingSet / 1048576}";
+                           $"heapMB={GC.GetTotalMemory(false) / 1048576} wsMB={Environment.WorkingSet / 1048576} " +
+                           $"gpu={_skiaRenderer.GpuBackend} native={_skiaRenderer.NativePresentAvailable} " +
+                           $"readbacks={_skiaRenderer.GpuReadbacks} presents={_skiaRenderer.Presents} " +
+                           $"presentFailures={_skiaRenderer.PresentFailures} remoteUploads={_skiaRenderer.RemoteUploads}";
                 Console.WriteLine(line);
                 try { File.AppendAllText("acrux_tabstats_parent.log", line + "\n"); } catch { }
                 _rsTotal = _rsRedraw = _rsLoading = _rsScroll = _rsRelayout = _rsInput = _rsDevTools = _rsCursor = 0;
@@ -3489,9 +3649,9 @@ namespace Acrux;
         else if (sizeChanged && _threadedTabs)
             _processManager.SetViewportAll(windowWidth, Math.Max(100, contentViewportHeight));
 
-        bool needsFullRebuild = (sizeChanged || windowWidth != _lastLayoutWidth || _pendingRelayout || devToolsChanged
-                                 || _animationsRunning)
+        bool needsFullRebuild = (sizeChanged || windowWidth != _lastLayoutWidth || _pendingRelayout || devToolsChanged)
                                 && !_adoptionPending && !_processTabs;
+        bool animationFrame = _animationsRunning && !_adoptionPending && !_processTabs;
         if (_processTabs) _pendingRelayout = false;
 
         // While a resize/move drag is in flight, bypass the tile compositor and
@@ -3513,6 +3673,7 @@ namespace Acrux;
         // work; tiles that complete land on the next repaint. Frames with nothing
         // pending clear so overlay/caret changes stay crisp.
         bool tileBacklogRetained =
+            !_skiaRenderer.NativePresentAvailable &&
             _skiaRenderer.TileCompositorActive && !devToolsChanged && !directDraw && !_processTabs &&
             (needsFullRebuild || scrollChanged || _scrollDirty || _elementScrollDirty ||
              _compositorBacklogLast || _pendingTileWorkLast);
@@ -3591,6 +3752,14 @@ namespace Acrux;
                 _skiaRenderer.SetChangeRegion(_hoverDirtyRect);
                 _skiaRenderer.PrerasterizePageRect(_hoverDirtyRect);
             }
+        }
+        else if (animationFrame)
+        {
+            ScrollLayerCache.ClearAll();
+            float sbWidth = _scroll.CanScrollY ? 12f : 0f;
+            int layoutWidth = Math.Max(100, windowWidth - (int)sbWidth);
+            BuildDisplayList(layoutWidth, Math.Max(100, (int)contentViewportHeight),
+                styleRecomputed: false, allowLayout: false);
         }
         else if (_elementScrollDirty && _currentLoad != null)
         {
@@ -3933,9 +4102,21 @@ namespace Acrux;
         _skiaRenderer.TickFrame();
         _skiaRenderer.RenderFpsCounter(_skiaRenderer.Canvas, windowWidth, windowHeight);
 
-        var pixels = _skiaRenderer.GetPixelData();
-        if (_renderStats) { long t = Stopwatch.GetTimestamp(); _rsBodyMs += (t - rsMark) * 1000 / Stopwatch.Frequency; rsMark = t; }
-        _window.Render(pixels, _skiaRenderer.PhysicalWidth, _skiaRenderer.PhysicalHeight);
+        if (_skiaRenderer.NativePresentAvailable)
+        {
+            if (_renderStats) { long t = Stopwatch.GetTimestamp(); _rsBodyMs += (t - rsMark) * 1000 / Stopwatch.Frequency; rsMark = t; }
+            if (!_skiaRenderer.PresentGpu())
+            {
+                var pixels = _skiaRenderer.GetPixelData();
+                _window.Render(pixels, _skiaRenderer.PhysicalWidth, _skiaRenderer.PhysicalHeight);
+            }
+        }
+        else
+        {
+            var pixels = _skiaRenderer.GetPixelData();
+            if (_renderStats) { long t = Stopwatch.GetTimestamp(); _rsBodyMs += (t - rsMark) * 1000 / Stopwatch.Frequency; rsMark = t; }
+            _window.Render(pixels, _skiaRenderer.PhysicalWidth, _skiaRenderer.PhysicalHeight);
+        }
         if (_renderStats)
         {
             _rsPresentMs += (Stopwatch.GetTimestamp() - rsMark) * 1000 / Stopwatch.Frequency;
@@ -3961,6 +4142,16 @@ namespace Acrux;
 
     private void UpdateImeTarget()
     {
+        // A prompt dialog is the frontmost text field: its own input method target, so
+        // composition cannot leak into the page (or the omnibox) waiting behind it.
+        if (_dialogActive && _dialogType.StartsWith("prompt:"))
+        {
+            _devToolsFocused = false;
+            _focusedElement = null;
+            _window.SetImeTarget(_dialogImeHost ??= new DialogImeHost(this));
+            return;
+        }
+
         if (_chrome.IsUrlBarFocused())
         {
             _devToolsFocused = false;
@@ -4724,8 +4915,8 @@ namespace Acrux;
         var target = _focusedElement ?? _currentLoad.Document.Body ?? _currentLoad.Document.DocumentElement;
         if (target == null) return;
 
-        var keyStr = KeyToJsKey(charCode, key);
-        var codeStr = KeyToJsCode(key);
+        var keyStr = KeyNames.JsKey(charCode, key);
+        var codeStr = KeyNames.JsCode(key);
 
         var host = _jsEngine.GetElementHost(target);
         var evt = new ScriptEvent("keydown", host)
@@ -4735,6 +4926,7 @@ namespace Acrux;
             ctrlKey = IsCtrlPressed(),
             shiftKey = IsShiftPressed(),
             altKey = IsAltPressed(),
+            metaKey = IsMetaPressed(),
             repeat = repeat,
             keyCode = (int)key,
             which = (int)key,
@@ -4751,8 +4943,8 @@ namespace Acrux;
         var target = _focusedElement ?? _currentLoad.Document.Body ?? _currentLoad.Document.DocumentElement;
         if (target == null) return;
 
-        var keyStr = KeyToJsKey(charCode, key);
-        var codeStr = KeyToJsCode(key);
+        var keyStr = KeyNames.JsKey(charCode, key);
+        var codeStr = KeyNames.JsCode(key);
 
         var host = _jsEngine.GetElementHost(target);
         var evt = new ScriptEvent("keyup", host)
@@ -4762,6 +4954,7 @@ namespace Acrux;
             ctrlKey = IsCtrlPressed(),
             shiftKey = IsShiftPressed(),
             altKey = IsAltPressed(),
+            metaKey = IsMetaPressed(),
             repeat = repeat,
             keyCode = (int)key,
             which = (int)key,
@@ -5973,62 +6166,17 @@ namespace Acrux;
         return aPath.Count.CompareTo(bPath.Count);
     }
 
-    private static string KeyToJsKey(char charCode, Key key)
-    {
-        if (charCode != '\0' && charCode >= 32) return new string(charCode, 1);
-        return key switch
-        {
-            Key.Enter => "Enter",
-            Key.Escape => "Escape",
-            Key.Tab => "Tab",
-            Key.Backspace => "Backspace",
-            Key.Delete => "Delete",
-            Key.Left => "ArrowLeft",
-            Key.Up => "ArrowUp",
-            Key.Right => "ArrowRight",
-            Key.Down => "ArrowDown",
-            Key.Home => "Home",
-            Key.End => "End",
-            Key.PageUp => "PageUp",
-            Key.PageDown => "PageDown",
-            Key.Space => " ",
-            Key.F1 => "F1", Key.F2 => "F2", Key.F3 => "F3", Key.F4 => "F4",
-            Key.F5 => "F5", Key.F6 => "F6", Key.F7 => "F7", Key.F8 => "F8",
-            Key.F9 => "F9", Key.F10 => "F10", Key.F11 => "F11", Key.F12 => "F12",
-            >= Key.A and <= Key.Z => ((char)(int)key).ToString(),
-            _ => "Unidentified"
-        };
-    }
-
-    private static string KeyToJsCode(Key key)
-    {
-        return key switch
-        {
-            Key.Enter => "Enter",
-            Key.Escape => "Escape",
-            Key.Tab => "Tab",
-            Key.Backspace => "Backspace",
-            Key.Delete => "Delete",
-            Key.Left => "ArrowLeft",
-            Key.Up => "ArrowUp",
-            Key.Right => "ArrowRight",
-            Key.Down => "ArrowDown",
-            Key.Home => "Home",
-            Key.End => "End",
-            Key.PageUp => "PageUp",
-            Key.PageDown => "PageDown",
-            Key.Space => "Space",
-            Key.F1 => "F1", Key.F2 => "F2", Key.F3 => "F3", Key.F4 => "F4",
-            Key.F5 => "F5", Key.F6 => "F6", Key.F7 => "F7", Key.F8 => "F8",
-            Key.F9 => "F9", Key.F10 => "F10", Key.F11 => "F11", Key.F12 => "F12",
-            >= Key.A and <= Key.Z => "Key" + (char)(int)key,
-            _ => ""
-        };
-    }
-
     private bool IsCtrlPressed() => _input.IsCtrlDown;
     private bool IsShiftPressed() => _input.IsShiftDown;
     private bool IsAltPressed() => _input.IsAltDown;
+    private bool IsMetaPressed() => _input.IsMetaDown;
+
+    /// <summary>The modifier state as the page-host protocol carries it.</summary>
+    private Acrux.PageContract.ModifierKeys CurrentModifierKeys() =>
+        (IsCtrlPressed() ? Acrux.PageContract.ModifierKeys.Control : 0) |
+        (IsShiftPressed() ? Acrux.PageContract.ModifierKeys.Shift : 0) |
+        (IsAltPressed() ? Acrux.PageContract.ModifierKeys.Alt : 0) |
+        (IsMetaPressed() ? Acrux.PageContract.ModifierKeys.Meta : 0);
 
     private void UpdateInputScrollOffset(Core.Dom.Element? element)
     {
@@ -6223,6 +6371,13 @@ namespace Acrux;
     private void HandleImeChar(char charCode)
     {
         if (charCode == '\0') return;
+
+        if (_dialogActive && _dialogType.StartsWith("prompt:"))
+        {
+            _dialogInput = (_dialogInput ?? "") + charCode;
+            _input.NeedsRedraw = true;
+            return;
+        }
 
         if (_devTools.IsInputField(_input.GetMousePosition().x, _input.GetMousePosition().y))
         {

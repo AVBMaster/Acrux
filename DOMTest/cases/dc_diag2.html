@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,30)}window.__T(l,true,'v=['+String(v)+']')}
+  row('DD1 __codeHeld', function(){return String(window.__codeHeld)});
+  row('DD2 __codeGetterInstalled', function(){return String(window.__codeGetterInstalled)});
+  row('DD3 __codeGetterErr', function(){return String(window.__codeGetterErr)});
+  row('DD4 code', function(){return new DOMException('x','DataCloneError').code});
+  row('DD5 __codeLookup', function(){return String(window.__codeLookup)});
+})();
+</script></body></html>

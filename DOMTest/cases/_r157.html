@@ -1,0 +1,62 @@
+<!DOCTYPE html><html><body><div id="root"></div>
+<script>
+(function () {
+    function eq(l,g,w){ window.__T(l, String(g)===String(w), 'got=['+g+'] want=['+w+']'); }
+    // ── A. CSS object ────────────────────────────────────────────────────────
+    eq('A1 CSS is object', typeof CSS, 'object');
+    eq('A2 CSS.supports is fn', typeof CSS.supports, 'function');
+    eq('A3 CSS.escape is fn', typeof CSS.escape, 'function');
+    eq('A4 CSS.registerProperty is fn', typeof CSS.registerProperty, 'function');
+    // ── B. CSSStyleValue ─────────────────────────────────────────────────────
+    eq('B1 CSSStyleValue is fn', typeof CSSStyleValue, 'function');
+    eq('B2 CSSUnitValue is fn', typeof CSSUnitValue, 'function');
+    eq('B3 CSSKeywordValue is fn', typeof CSSKeywordValue, 'function');
+    eq('B4 CSSMathValue is fn', typeof CSSMathValue, 'function');
+    // ── C. CSSTransformValue ─────────────────────────────────────────────────
+    eq('C1 CSSTransformValue is fn', typeof CSSTransformValue, 'function');
+    eq('C2 CSSTranslate is fn', typeof CSSTranslate, 'function');
+    eq('C3 CSSRotate is fn', typeof CSSRotate, 'function');
+    eq('C4 CSSScale is fn', typeof CSSScale, 'function');
+    eq('C5 CSSSkew is fn', typeof CSSSkew, 'function');
+    eq('C6 CSSPerspective is fn', typeof CSSPerspective, 'function');
+    eq('C7 CSSMatrixComponent is fn', typeof CSSMatrixComponent, 'function');
+    // ── D. CSSMath subclasses ────────────────────────────────────────────────
+    eq('D1 CSSMathSum is fn', typeof CSSMathSum, 'function');
+    eq('D2 CSSMathProduct is fn', typeof CSSMathProduct, 'function');
+    eq('D3 CSSMathNegate is fn', typeof CSSMathNegate, 'function');
+    eq('D4 CSSMathInvert is fn', typeof CSSMathInvert, 'function');
+    eq('D5 CSSMathMin is fn', typeof CSSMathMin, 'function');
+    eq('D6 CSSMathMax is fn', typeof CSSMathMax, 'function');
+    eq('D7 CSSMathClamp is fn', typeof CSSMathClamp, 'function');
+    // ── E. CSSRule types ─────────────────────────────────────────────────────
+    eq('E1 CSSRule is fn', typeof CSSRule, 'function');
+    eq('E2 CSSStyleRule is fn', typeof CSSStyleRule, 'function');
+    eq('E3 CSSMediaRule is fn', typeof CSSMediaRule, 'function');
+    eq('E4 CSSFontFaceRule is fn', typeof CSSFontFaceRule, 'function');
+    eq('E5 CSSKeyframesRule is fn', typeof CSSKeyframesRule, 'function');
+    eq('E6 CSSKeyframeRule is fn', typeof CSSKeyframeRule, 'function');
+    eq('E7 CSSPageRule is fn', typeof CSSPageRule, 'function');
+    eq('E8 CSSNamespaceRule is fn', typeof CSSNamespaceRule, 'function');
+    eq('E9 CSSImportRule is fn', typeof CSSImportRule, 'function');
+    eq('E10 CSSSupportsRule is fn', typeof CSSSupportsRule, 'function');
+    eq('E11 CSSGroupingRule is fn', typeof CSSGroupingRule, 'function');
+    eq('E12 CSSConditionRule is fn', typeof CSSConditionRule, 'function');
+    eq('E13 CSSMarginRule is fn', typeof CSSMarginRule, 'function');
+    eq('E14 CSSCounterStyleRule is fn', typeof CSSCounterStyleRule, 'function');
+    eq('E15 CSSFontFeatureValuesRule is fn', typeof CSSFontFeatureValuesRule, 'function');
+    eq('E16 CSSPropertyRule is fn', typeof CSSPropertyRule, 'function');
+    // ── F. StyleSheet types ──────────────────────────────────────────────────
+    eq('F1 StyleSheet is fn', typeof StyleSheet, 'function');
+    eq('F2 CSSStyleSheet is fn', typeof CSSStyleSheet, 'function');
+    eq('F3 MediaList is fn', typeof MediaList, 'function');
+    eq('F4 FontFace is fn', typeof FontFace, 'function');
+    eq('F5 FontFaceSet is undefined (reference does not expose it)', typeof FontFaceSet, 'undefined');
+    eq('F6 FontFaceSetLoadEvent is fn', typeof FontFaceSetLoadEvent, 'function');
+    // ── G. CSSStyleValue subclasses ──────────────────────────────────────────
+    eq('G1 CSSImageValue is fn', typeof CSSImageValue, 'function');
+    eq('G2 CSSColorValue is fn', typeof CSSColorValue, 'function');
+    eq('G3 CSSUnparsedValue is fn', typeof CSSUnparsedValue, 'function');
+    eq('G4 CSSVariableReferenceValue is fn', typeof CSSVariableReferenceValue, 'function');
+    eq('G5 CSSNumericValue is fn', typeof CSSNumericValue, 'function');
+})();
+</script></body></html>

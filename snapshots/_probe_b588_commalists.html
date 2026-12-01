@@ -1,0 +1,28 @@
+<!doctype html><html><head><meta charset=utf-8><style>
+body{font:12px monospace;margin:4px}
+/* box-shadow multi-layer */
+#bs{box-shadow:2px 2px 0 red,4px 4px 4px blue;width:40px;height:20px}
+#bsi{box-shadow:inset 2px 2px 0 red,3px 3px 0 green;width:40px;height:20px}
+/* text-shadow */
+#ts{text-shadow:1px 1px 0 red,2px 2px 2px blue;width:60px;height:20px}
+/* background multiple layers */
+#bg{background:url(a.png) no-repeat left top,url(b.png) repeat-x right bottom #eee;width:60px;height:30px}
+/* background-position multiple */
+#bp{background-position:10px 5px,20px 10px;width:60px;height:20px;background-color:#eef}
+/* transition lists */
+#tr{transition-property:width,height,opacity;transition-duration:1s,2s,3s;width:40px;height:20px}
+/* font-family multi */
+#ff{font-family:Georgia,"Times New Roman",serif;width:40px;height:20px}
+/* grid-template-areas */
+#ga{display:grid;grid-template-areas:"hd hd" "sb mn";width:100px;height:40px}
+</style></head><body><meta charset=utf-8>
+<div id=bs></div><div id=bsi></div><div id=ts>ts</div><div id=bg></div>
+<div id=bp></div><div id=tr></div><div id=ff>ff</div><div id=ga>ga</div>
+<script>
+// Read comma-lists with a NON-COMMA delimiter to dodge the textops truncation trap.
+const j=v=>String(v).split(",").map(s=>s.trim()).join("/");
+const ids=["bs","bsi","ts","bg","bp","tr","ff","ga"];
+const g=id=>{const s=getComputedStyle(document.getElementById(id));
+ return id+":bs="+j(s.boxShadow)+"|ts="+j(s.textShadow)+"|bp="+j(s.backgroundPosition)+"|bgp="+j(s.backgroundPosition)+"|tp="+j(s.transitionProperty)+"|td="+j(s.transitionDuration)+"|ff="+j(s.fontFamily)+"|ga="+j(s.gridTemplateAreas);};
+document.body.appendChild(document.createElement("div")).textContent=ids.map(g).join(" ## ");
+</script></body></html>

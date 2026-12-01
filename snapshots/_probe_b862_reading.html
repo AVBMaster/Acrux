@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><body>
+<div id=a style="reading-order:3"></div>
+<div id=b style="reading-order:auto"></div>
+<div id=c style="reading-order:-2"></div>
+<div id=d style="reading-order:calc(2 + 1)"></div>
+<div id=e style="reading-order:bogus"></div>
+<div id=f style="reading-flow:grid-rows"></div>
+<div id=g style="reading-flow:grid-columns"></div>
+<div id=h style="reading-flow:row"></div>
+<div id=i style="reading-flow:grid"></div>
+<pre id=out></pre><script>
+const g=id=>{const c=getComputedStyle(document.getElementById(id));return id+': ro='+JSON.stringify(c.getPropertyValue('reading-order'))+' rf='+JSON.stringify(c.getPropertyValue('reading-flow'));};
+document.getElementById('out').textContent=['a','b','c','d','e','f','g','h','i'].map(g).join('\n');
+</script></body></html>

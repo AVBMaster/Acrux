@@ -72,6 +72,7 @@ public static class DirtyState
         public int SubtreeElementCount;
         public long LayoutVersion;
         public long StyleVersion;
+        public long ContentVersion;
     }
 
     // Element is the key, and we keep the entry's value alive while the element is alive.
@@ -168,6 +169,26 @@ public static class DirtyState
 
     public static long BumpStyleVersion(Element element) =>
         Get(element).StyleVersion = unchecked(Get(element).StyleVersion + 1);
+
+    public static long BumpContentVersion(Element element) =>
+        Get(element).ContentVersion = unchecked(Get(element).ContentVersion + 1);
+
+    /// <summary>Invalidate the changed element's content and every ancestor's child flow.</summary>
+    public static void MarkLayoutDirty(Element element)
+    {
+        for (Element? current = element; current != null; current = current.ParentElement)
+        {
+            var state = Get(current);
+            state.ContentVersion = unchecked(state.ContentVersion + 1);
+            if (ReferenceEquals(current, element))
+                state.Self |= DirtyFlags.AllLayout;
+            else
+                state.Children |= DirtyFlags.ChildrenLayout;
+        }
+    }
+
+    public static long GetContentVersion(Element element) =>
+        TryGet(element, out var s) && s is not null ? s.ContentVersion : 0;
 
     public static long GetLayoutVersion(Element element) =>
         TryGet(element, out var s) && s is not null ? s.LayoutVersion : 0;

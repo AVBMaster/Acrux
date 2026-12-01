@@ -1,0 +1,22 @@
+<!doctype html><html><body><pre id=rec></pre><script>
+const out=[];
+// A) --c on a PARENT, color on child
+const p=document.createElement('div'); p.style.setProperty('--c','blue');
+const c1=document.createElement('div'); c1.style.setProperty('color','var(--c)');
+p.appendChild(c1); document.body.appendChild(p);
+out.push('A parent-var color='+JSON.stringify(getComputedStyle(c1).color));
+// B) --c on SELF, color on self
+const c2=document.createElement('div'); c2.style.setProperty('--c','green'); c2.style.setProperty('color','var(--c)');
+document.body.appendChild(c2);
+out.push('B self-var color='+JSON.stringify(getComputedStyle(c2).color));
+// C) bare var whole-value via setProperty with fallback
+const c3=document.createElement('div'); c3.style.setProperty('color','var(--nope, red)');
+document.body.appendChild(c3);
+out.push('C fallback color='+JSON.stringify(getComputedStyle(c3).color));
+// D) whole value is var but a length property (sanity)
+const c4=document.createElement('div'); c4.style.setProperty('--w','30px'); c4.style.setProperty('width','var(--w)');
+document.body.appendChild(c4);
+out.push('D width='+JSON.stringify(getComputedStyle(c4).width));
+p.remove();
+document.getElementById('rec').textContent=out.join('\n');
+</script></body></html>

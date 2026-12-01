@@ -100,59 +100,71 @@ public static class PlatformFactory
             if (display == IntPtr.Zero)
                 return 1.0f;
 
-            try
+            try { return LinuxDpiScaleFromResourceDb(display); }
+            finally { XCloseDisplay(display); }
+        }
+        catch { }
+        return 1.0f;
+    }
+
+    /// <summary>
+    /// The scale BrowserApp uses, read from an already-open display so a window can
+    /// answer the same question without a second connection: the IME spot location is
+    /// in device pixels, while the caret it is derived from is in logical ones.
+    /// </summary>
+    internal static float LinuxDpiScaleFromResourceDb(IntPtr display)
+    {
+        try
+        {
+            // Desktop environments publish the user's text-scaling factor
+            // as the Xft.dpi resource — the same source GTK/Qt read.
+            XrmInitialize();
+            IntPtr resourceString = XResourceManagerString(display);
+            // XrmGetStringDatabase crashes on a NULL database string (e.g. bare
+            // X servers without an Xft.dpi publisher); only call it with data.
+            IntPtr rdb = resourceString != IntPtr.Zero ? XrmGetStringDatabase(resourceString) : IntPtr.Zero;
+            if (rdb != IntPtr.Zero)
             {
-                // Desktop environments publish the user's text-scaling factor
-                // as the Xft.dpi resource — the same source GTK/Qt read.
-                XrmInitialize();
-                IntPtr resourceString = XResourceManagerString(display);
-                // XrmGetStringDatabase crashes on a NULL database string (e.g. bare
-                // X servers without an Xft.dpi publisher); only call it with data.
-                IntPtr rdb = resourceString != IntPtr.Zero ? XrmGetStringDatabase(resourceString) : IntPtr.Zero;
-                if (rdb != IntPtr.Zero)
+                try
                 {
+                    IntPtr value = IntPtr.Zero;
+                    IntPtr namePtr = Marshal.StringToHGlobalAnsi("Xft.dpi");
+                    IntPtr typePtr = Marshal.AllocHGlobal(16);
                     try
                     {
-                        IntPtr value = IntPtr.Zero;
-                        IntPtr namePtr = Marshal.StringToHGlobalAnsi("Xft.dpi");
-                        IntPtr typePtr = Marshal.AllocHGlobal(16);
-                        try
-                        {
-                            if (XrmGetResource(rdb, namePtr, typePtr, out IntPtr valuePtr, out _) != 0)
-                                value = valuePtr;
-                        }
-                        finally
-                        {
-                            Marshal.FreeHGlobal(typePtr);
-                            Marshal.FreeHGlobal(namePtr);
-                        }
-                        if (value != IntPtr.Zero &&
-                            float.TryParse(Marshal.PtrToStringAnsi(value),
-                                System.Globalization.NumberStyles.Float,
-                                System.Globalization.CultureInfo.InvariantCulture,
-                                out float xftDpi) &&
-                            xftDpi >= 48f && xftDpi <= 768f)
-                        {
-                            return xftDpi / 96.0f;
-                        }
+                        if (XrmGetResource(rdb, namePtr, typePtr, out IntPtr valuePtr, out _) != 0)
+                            value = valuePtr;
                     }
-                    finally { XrmDestroyDatabase(rdb); }
+                    finally
+                    {
+                        Marshal.FreeHGlobal(typePtr);
+                        Marshal.FreeHGlobal(namePtr);
+                    }
+                    if (value != IntPtr.Zero &&
+                        float.TryParse(Marshal.PtrToStringAnsi(value),
+                            System.Globalization.NumberStyles.Float,
+                            System.Globalization.CultureInfo.InvariantCulture,
+                            out float xftDpi) &&
+                        xftDpi >= 48f && xftDpi <= 768f)
+                    {
+                        return xftDpi / 96.0f;
+                    }
                 }
-
-                // Fallback: derive from the physical panel size.
-                int screen = XDefaultScreen(display);
-                int widthMm = XDisplayWidthMM(display, screen);
-                int widthPx = XDisplayWidth(display, screen);
-                if (widthMm > 0)
-                {
-                    float dpi = widthPx * 25.4f / widthMm;
-                    // Physical-size estimation is wildly wrong on virtual/scaling
-                    // displays; only trust it if it lands in a sane range.
-                    if (dpi >= 48f && dpi <= 400f)
-                        return dpi / 96.0f;
-                }
+                finally { XrmDestroyDatabase(rdb); }
             }
-            finally { XCloseDisplay(display); }
+
+            // Fallback: derive from the physical panel size.
+            int screen = XDefaultScreen(display);
+            int widthMm = XDisplayWidthMM(display, screen);
+            int widthPx = XDisplayWidth(display, screen);
+            if (widthMm > 0)
+            {
+                float dpi = widthPx * 25.4f / widthMm;
+                // Physical-size estimation is wildly wrong on virtual/scaling
+                // displays; only trust it if it lands in a sane range.
+                if (dpi >= 48f && dpi <= 400f)
+                    return dpi / 96.0f;
+            }
         }
         catch { }
         return 1.0f;

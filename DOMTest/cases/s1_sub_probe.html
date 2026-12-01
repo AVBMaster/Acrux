@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function eq(l,g,w){window.__T(l,String(g)===String(w),'got=['+g+'] want=['+w+']');}
+  localStorage.clear(); localStorage.setItem('a','1'); localStorage.b='2';
+  var read = [localStorage.length === 2, localStorage.getItem('b') === '2', 'a' in localStorage,
+      localStorage.key(0) === 'a', localStorage.key(1) === 'b',
+      Object.keys(localStorage).join(',') === 'a,b', localStorage.a === '1',
+      localStorage[0] === undefined, Object.prototype.toString.call(localStorage) === '[object Storage]'];
+  delete localStorage.a;
+  read.push(localStorage.length === 1, localStorage.a === undefined, localStorage.key(0) === 'b');
+  localStorage.clear();
+  for (var i=0;i<read.length;i++) eq('S1 sub'+i, read[i], true);
+})();
+</script></body></html>

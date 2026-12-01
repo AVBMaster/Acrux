@@ -1,0 +1,13 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var e = new DOMException('x','DataCloneError');
+  row('A1 Object.getPrototypeOf(e)', function(){return Object.getPrototypeOf(e)});
+  row('A2 e.constructor.name', function(){return e.constructor.name});
+  row('A3 proto has code own?', function(){return Object.prototype.hasOwnProperty.call(Object.getPrototypeOf(e), 'code')});
+  row('A4 getOwnPropertyDescriptor(code)', function(){return JSON.stringify(Object.getOwnPropertyDescriptor(Object.getPrototypeOf(e), 'code'))});
+  row('A5 code via prototype', function(){return Object.getPrototypeOf(e).code});
+  row('A6 code via instance', function(){return e.code});
+  row('A7 e.name', function(){return e.name});
+})();
+</script></body></html>

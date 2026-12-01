@@ -52,6 +52,8 @@ public class BoxFragment
 
     public FragmentItems? FragmentItems { get; set; }
 
+    internal Dom.LayoutBox? ReusableBox { get; set; }
+
     public bool IsFloating { get; set; }
     public bool IsInlineBox { get; set; }
     public bool IsBlockInInline { get; set; }

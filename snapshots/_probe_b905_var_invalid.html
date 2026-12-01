@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=a></div>
+<div id=b></div>
+<div id=c></div>
+<pre id=out></pre><script>
+const a=document.getElementById('a');
+const b=document.getElementById('b');
+const c=document.getElementById('c');
+a.style.width='var(--missing)';
+b.style.width='var(--missing,50px)';
+c.style.width='calc(var(--missing) + 5px)';
+const g=el=>JSON.stringify(getComputedStyle(el).width);
+document.getElementById('out').textContent=[
+ 'a var(--missing)='+g(a),
+ 'b var(--missing,50px)='+g(b),
+ 'c calc(var(--missing)+5px)='+g(c),
+].join('\n');
+</script></body></html>

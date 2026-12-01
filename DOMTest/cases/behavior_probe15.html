@@ -1,0 +1,29 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  // Object methods
+  row('O1 Object.keys', function(){return Object.keys({a:1,b:2}).join(',')});
+  row('O2 Object.values', function(){return Object.values({a:1,b:2}).join(',')});
+  row('O3 Object.entries', function(){return Object.entries({a:1}).map(function(e){return e.join(':')}).join(',')});
+  row('O4 Object.assign', function(){return Object.assign({a:1},{b:2}).b});
+  row('O5 Object.freeze', function(){var o={a:1};Object.freeze(o);o.a=2;return o.a});
+  row('O6 Object.create', function(){return Object.create({x:1}).x});
+  row('O7 Object.getPrototypeOf', function(){return Object.getPrototypeOf(Object.create(null))===null});
+  // JSON
+  row('J1 JSON.stringify nested', function(){return JSON.stringify({a:{b:[1,2]}})});
+  row('J2 JSON.parse array', function(){return JSON.parse('[1,2,3]').length});
+  // Math
+  row('M1 Math.max', function(){return Math.max(1,5,3)});
+  row('M2 Math.min', function(){return Math.min(1,5,3)});
+  row('M3 Math.floor', function(){return Math.floor(4.7)});
+  row('M4 Math.ceil', function(){return Math.ceil(4.2)});
+  row('M5 Math.round', function(){return Math.round(4.5)});
+  row('M6 Math.abs', function(){return Math.abs(-5)});
+  row('M7 Math.pow', function(){return Math.pow(2,3)});
+  row('M8 Math.sqrt', function(){return Math.sqrt(16)});
+  // typeof
+  row('Ty1 typeof null', function(){return typeof null});
+  row('Ty2 typeof undefined', function(){return typeof undefined});
+  row('Ty3 typeof function', function(){return typeof function(){}});
+})();
+</script></body></html>

@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  row('S1 screen.onchange initial', function(){return String(window.screen.onchange)});
+  row('S2 set onchange to fn', function(){window.screen.onchange=function(){};return typeof window.screen.onchange});
+  row('S3 read back', function(){return String(window.screen.onchange)});
+  row('S4 visualViewport.onresize', function(){return String(window.visualViewport.onresize)});
+  var handler = function () { };
+  row('S5 stored check', function(){window.screen.onchange = handler; return window.screen.onchange === handler});
+  row('S6 set to 7 dropped', function(){window.screen.onchange = 7; return String(window.screen.onchange)});
+})();
+</script></body></html>

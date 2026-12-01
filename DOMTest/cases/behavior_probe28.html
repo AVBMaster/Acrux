@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><body><div id="h"><p id="p1">first <b>bold</b></p></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h=document.getElementById('h');
+  var p=document.getElementById('p1');
+  // textContent vs innerText
+  row('T1 textContent includes hidden', function(){return p.textContent});
+  row('T2 innerHTML roundtrip', function(){return p.innerHTML});
+  row('T3 outerHTML', function(){return p.outerHTML.indexOf('<p')===0});
+  // childElementCount
+  row('C1 childElementCount', function(){return p.childElementCount});
+  row('C2 children length', function(){return p.children.length});
+  row('C3 firstElementChild tag', function(){return p.firstElementChild.tagName});
+  row('C4 lastElementChild tag', function(){return p.lastElementChild.tagName});
+  // sibling navigation
+  row('S1 nextElementSibling', function(){return p.nextElementSibling===null?'null':p.nextElementSibling.tagName});
+  row('S2 previousElementSibling', function(){return p.previousElementSibling===null?'null':p.previousElementSibling.tagName});
+  // parent navigation
+  row('PN1 parentElement', function(){return p.parentElement.id});
+  row('PN2 parentNode', function(){return p.parentNode.id});
+  row('PN3 ownerDocument', function(){return p.ownerDocument===document});
+  // remove
+  row('RM1 remove()', function(){var b=p.querySelector('b');b.remove();return p.querySelector('b')===null});
+  h.innerHTML='';
+})();
+</script></body></html>

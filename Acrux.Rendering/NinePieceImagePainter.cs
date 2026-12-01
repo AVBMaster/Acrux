@@ -49,8 +49,7 @@ internal static class NinePieceImagePainter
             url = UrlResolver.Resolve(url, baseUrl);
             if (url == null) return false;
             var task = imageCache.GetImageAsync(url);
-            task.Wait();
-            image = task.Result;
+            image = task.IsCompleted ? task.Result : null;
         }
         if (image == null) return false;
 

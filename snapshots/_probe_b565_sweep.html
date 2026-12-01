@@ -1,0 +1,55 @@
+<!doctype html><html><head><meta charset=utf-8><style>
+body{font:12px monospace;margin:8px}
+#a{background:light-dark(yellow,blue)}
+#b{field-sizing:content;width:100px}
+#c{text-box:trim-both cap alphabetic}
+#d{text-wrap:pretty}
+#e{shape-outside:circle(40px);float:left;width:60px;height:60px;background:#cef}
+#f{clip-path:view-box}
+#g{filter:drop-shadow(2px 2px red)}
+#h{backdrop-filter:blur(2px);background:rgba(0,0,255,.2)}
+#i{position-anchor:--a}
+#j{anchor-name:--a}
+#k{text-underline-offset:3px;text-decoration-thickness:2px;text-decoration:underline}
+#l{line-height:1.5;font-size-adjust:from-font}
+#m{font-variation-settings:"wght" 700}
+#n{font-optical-sizing:auto}
+#o{hyphenate-limit-chars:6 3 3}
+#p{overflow-wrap:anywhere;word-break:break-word}
+#q{text-spacing-trim:space-first}
+#r{math-shift:normal}
+#s{math-style:normal}
+#t{image-set(url(x) 1x)}
+#out{white-space:pre-wrap;background:#fff;border:1px solid #000;margin-top:10px}
+</style></head><body>
+<div id=a>A light-dark</div>
+<div><span id=b>B fs</span></div>
+<div id=c>C text-box</div>
+<div id=d style="width:120px">D text-wrap pretty some longer wrapping text here to force wrap</div>
+<div><span id=e>E</span> shape-outside flow text around the circle shape here now</div>
+<div id=f>F clip-path view-box</div>
+<div id=g>G drop-shadow</div>
+<div id=h>H backdrop-filter</div>
+<div id=i>I pos-anchor</div>
+<div id=j>J anchor-name</div>
+<div id=k>K underline-offset</div>
+<div id=l>L font-size-adjust from-font</div>
+<div id=m>M variation wght</div>
+<div id=n>N optical-sizing</div>
+<div id=o style="width:60px">O hyphenate-limit somehyphenatedword</div>
+<div id=p style="width:60px">P overflow-wrap anywherewordbreak</div>
+<div id=q>Q text-spacing-trim</div>
+<div id=r>R math-shift</div>
+<div id=s>S math-style</div>
+<div id=t>T image-set</div>
+<div id=out></div>
+<script>
+const ids=["a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t"];
+const props=["background-color","width","text-box","text-wrap","shape-outside","clip-path","filter","backdrop-filter","position-anchor","anchor-name","text-underline-offset","text-decoration-thickness","font-size-adjust","font-variation-settings","font-optical-sizing","hyphenate-limit-chars","overflow-wrap","word-break","text-spacing-trim","math-shift","math-style","line-height"];
+const lines=[];
+for(const id of ids){const el=document.getElementById(id);const cs=getComputedStyle(el);
+ let line=id+":";
+ for(const p of props){const v=cs.getPropertyValue(p);if(v)line+=" "+p+"=["+v+"]";}
+ lines.push(line);}
+document.getElementById("out").textContent=lines.join("\n");
+</script></body></html>

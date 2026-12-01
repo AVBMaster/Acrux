@@ -1,0 +1,26 @@
+<!DOCTYPE html><html><body><div id="h"></div><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var h = document.getElementById('h');
+  // querySelector edge cases
+  row('Q1 querySelectorAll empty', function(){return document.querySelectorAll('nosuchtag').length});
+  row('Q2 querySelector returns null', function(){return String(document.querySelector('nosuchtag'))});
+  row('Q3 querySelectorAll scope', function(){h.innerHTML='<p></p><p></p>';return h.querySelectorAll('p').length});
+  row('Q4 matches selector', function(){h.innerHTML='<b class="x"></b>';return h.querySelector('b').matches('.x')});
+  // Element construction
+  row('N1 createElement tagName', function(){return document.createElement('div').tagName});
+  row('N2 createElementNS svg', function(){return document.createElementNS('http://www.w3.org/2000/svg','svg').namespaceURI.slice(-4)});
+  row('N3 createTextNode', function(){var t=document.createTextNode('x');return t.nodeType+':'+t.textContent});
+  row('N4 createDocumentFragment', function(){return document.createDocumentFragment().nodeType});
+  row('N5 createComment', function(){return document.createComment('c').nodeType});
+  // element properties
+  row('P1 id roundtrip', function(){var e=document.createElement('b');e.id='foo';return e.id});
+  row('P2 className roundtrip', function(){var e=document.createElement('b');e.className='a b';return e.className});
+  row('P3 title prop', function(){var e=document.createElement('b');e.title='t';return e.title});
+  row('P4 hidden prop', function(){var e=document.createElement('b');e.hidden=true;return e.hidden});
+  row('P5 tabIndex', function(){var e=document.createElement('b');e.tabIndex=5;return e.tabIndex});
+  // innerHTML roundtrip
+  row('I1 innerHTML attr quote', function(){var e=document.createElement('b');e.innerHTML='<span data-x="1"></span>';return e.innerHTML});
+  h.innerHTML='';
+})();
+</script></body></html>

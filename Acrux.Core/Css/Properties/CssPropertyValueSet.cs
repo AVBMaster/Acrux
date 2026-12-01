@@ -33,6 +33,7 @@ public class CssPropertyValueSet
     }
 
     public int PropertyCount => _properties.Count;
+    public int Version { get; private set; }
     public bool IsEmpty => _properties.Count == 0;
 
     public IReadOnlyList<CssPropertyValue> Properties => _properties;
@@ -121,10 +122,12 @@ public class CssPropertyValueSet
             // thickness left in its first place is one the shorthand then takes away with it).
             _properties.RemoveAt(index);
             _properties.Add(property);
+            Version++;
             return SetResult.ModifiedExisting;
         }
 
         _properties.Add(property);
+        Version++;
         return SetResult.ChangedPropertySet;
     }
 
@@ -133,6 +136,7 @@ public class CssPropertyValueSet
         int idx = FindPropertyIndex(id);
         if (idx < 0) return false;
         _properties.RemoveAt(idx);
+        Version++;
         return true;
     }
 
@@ -143,10 +147,16 @@ public class CssPropertyValueSet
         int idx = FindPropertyIndex(customName);
         if (idx < 0) return false;
         _properties.RemoveAt(idx);
+        Version++;
         return true;
     }
 
-    public void Clear() => _properties.Clear();
+    public void Clear()
+    {
+        if (_properties.Count == 0) return;
+        _properties.Clear();
+        Version++;
+    }
 
     public string AsText()
     {

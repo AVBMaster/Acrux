@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,30)}window.__T(l,true,'v=['+String(v)+']')}
+  row('B2a idx', function(){return new DOMException('x','IndexSizeError').code});
+  row('B2b notAllowed', function(){return new DOMException('x','NotAllowedError').code});
+  row('B2c dataClone', function(){return new DOMException('x','DataCloneError').code});
+  row('B2d bare', function(){return new DOMException('x').code});
+  row('B2e inProto', function(){return 'code' in DOMException.prototype});
+  row('B2f protoAccess', function(){return DOMException.prototype.code});
+})();
+</script></body></html>

@@ -5406,7 +5406,7 @@ public static class CssPropertyApplier
         }
     }
 
-    private static List<string> SplitTopLevelWords(string text)
+    internal static List<string> SplitTopLevelWords(string text)
     {
         var words = new List<string>();
         int depth = 0, start = 0;

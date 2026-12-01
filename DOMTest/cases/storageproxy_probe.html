@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  localStorage.clear(); localStorage.setItem('a','1'); localStorage.b='2';
+  row('P1 Object.keys', function(){return Object.keys(localStorage).join(',')});
+  row('P2 tag', function(){return Object.prototype.toString.call(localStorage)});
+  row('P3 proto===Storage.prototype', function(){return String(Object.getPrototypeOf(localStorage)===Storage.prototype)});
+  row('P4 isProxy-ish has named', function(){return String('a' in localStorage)});
+  localStorage.clear();
+})();
+</script></body></html>

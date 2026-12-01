@@ -3,6 +3,7 @@ using System.Reflection;
 using SkiaSharp;
 using Acrux.Core.Dom;
 using Acrux.Core.Performance;
+using Acrux.Platform;
 
 namespace Acrux.Rendering;
 
@@ -63,6 +64,22 @@ public class SkiaRenderer : IDisposable
     private IntPtr _eglContext = IntPtr.Zero;
     private IntPtr _eglSurface = IntPtr.Zero;
     private GRGlInterface? _glInterface;
+    private IGpuWindow? _gpuWindow;
+    private bool _nativeSurface;
+    private bool _nativeSurfaceFailed;
+    private int _nativeWidth, _nativeHeight;
+    private long _gpuReadbacks;
+    private long _gpuPresents;
+    private long _gpuPresentFailures;
+    private long _remoteUploads;
+
+    public long GpuReadbacks => Interlocked.Read(ref _gpuReadbacks);
+    public long Presents => Interlocked.Read(ref _gpuPresents);
+    public long PresentFailures => Interlocked.Read(ref _gpuPresentFailures);
+    public long RemoteUploads => Interlocked.Read(ref _remoteUploads);
+    public bool NativePresentAvailable => _useGpu && _nativeSurface && !_nativeSurfaceFailed;
+    public string GpuBackend { get; private set; } = "CPU";
+    public long GpuGeneration { get; private set; }
 
     // FPS counter
     private long _lastFrameTick = Environment.TickCount64;
@@ -197,6 +214,10 @@ public class SkiaRenderer : IDisposable
         _grContext = null;
         CleanupGlContext();
         _useGpu = false;
+        _nativeSurface = false;
+        _nativeSurfaceFailed = false;
+        _nativeWidth = _nativeHeight = 0;
+        GpuBackend = "CPU";
 
         _canvas?.Dispose();
         _canvas = null;
@@ -230,7 +251,11 @@ public class SkiaRenderer : IDisposable
 
             // The render surface belongs to the GL context, so build it now that one is
             // current — otherwise a re-enable would keep drawing into the CPU bitmap.
-            if (enabled) RecreateSurface();
+            if (enabled)
+            {
+                GpuGeneration++;
+                RecreateSurface();
+            }
             return enabled;
         }
         catch (Exception ex)
@@ -241,21 +266,98 @@ public class SkiaRenderer : IDisposable
         }
     }
 
+    /// <summary>Bind the shell drawable before GPU initialization. Unsupported platforms keep the offscreen path.</summary>
+    public void BindNativeWindow(IGpuWindow window)
+    {
+        _gpuWindow = window;
+        if (_useGpu) RecreateSurface();
+    }
+
+    /// <summary>Submit and swap the native drawable. Returns false without reading pixels when unavailable.</summary>
+    public bool PresentGpu()
+    {
+        if (!NativePresentAvailable || _gpuSurface == null || !MakeGlCurrent()) return false;
+        try
+        {
+            _grContext!.Flush(true, true);
+            bool swapped;
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+                swapped = eglSwapBuffers(_eglDisplay, _eglSurface);
+            else if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+                swapped = SwapBuffers(_glDC);
+            else
+                swapped = false;
+            if (!swapped)
+            {
+                Interlocked.Increment(ref _gpuPresentFailures);
+                Console.WriteLine($"[GPU] Native swap failed (err 0x{(long)(RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? eglGetError() : GetLastError()):X}); using offscreen fallback");
+                _nativeSurfaceFailed = true;
+                return false;
+            }
+            Interlocked.Increment(ref _gpuPresents);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Interlocked.Increment(ref _gpuPresentFailures);
+            Console.WriteLine($"[GPU] Native present failed: {ex.Message}; using offscreen fallback");
+            _nativeSurfaceFailed = true;
+            return false;
+        }
+    }
+
+    /// <summary>Upload a CPU page frame to a retained GPU image (CPU fallback draws the bitmap directly).</summary>
+    public SKImage? UploadFrame(SKBitmap bitmap)
+    {
+        if (!_useGpu || _grContext == null || !MakeGlCurrent()) return null;
+        using var source = SKImage.FromBitmap(bitmap);
+        var image = source.ToTextureImage(_grContext);
+        if (image != null) Interlocked.Increment(ref _remoteUploads);
+        return image;
+    }
+
     private bool TryEnableGpuWindows()
     {
-        const uint WS_POPUP = 0x80000000;
-        var hInstance = GetModuleHandleW(null);
-        _glDummyWindow = CreateWindowExW(0, "STATIC", "",
-            WS_POPUP, 0, 0, 1, 1,
-            IntPtr.Zero, IntPtr.Zero, hInstance, IntPtr.Zero);
-
-        if (_glDummyWindow == IntPtr.Zero)
+        // Prefer the real HWND; retain the hidden window as a GPU raster fallback.
+        IntPtr hwnd = _gpuWindow is { IsWindows: true } ? _gpuWindow.WindowHandle : IntPtr.Zero;
+        if (hwnd != IntPtr.Zero && TryCreateWglWindow(hwnd))
         {
-            Console.WriteLine("[GPU] Failed to create dummy window");
+            _nativeSurface = true;
+            _nativeSurfaceFailed = false;
+            GpuBackend = "WGL/HWND";
+        }
+        else
+        {
+            CleanupGlWindow();
+            const uint WS_POPUP = 0x80000000;
+            var hInstance = GetModuleHandleW(null);
+            _glDummyWindow = CreateWindowExW(0, "STATIC", "", WS_POPUP, 0, 0, 1, 1,
+                IntPtr.Zero, IntPtr.Zero, hInstance, IntPtr.Zero);
+            if (_glDummyWindow == IntPtr.Zero || !TryCreateWglWindow(_glDummyWindow))
+            {
+                Console.WriteLine("[GPU] Failed to create WGL fallback window");
+                CleanupGlContext();
+                return false;
+            }
+            GpuBackend = "WGL/dummy";
+        }
+
+        _grContext = GRContext.CreateGl();
+        if (_grContext == null)
+        {
+            Console.WriteLine("[GPU] GRContext.CreateGl returned null");
+            CleanupGlContext();
             return false;
         }
 
-        _glDC = GetDC(_glDummyWindow);
+        _useGpu = true;
+        Console.WriteLine($"[GPU] OpenGL GPU acceleration enabled (Windows, {GpuBackend})");
+        return true;
+    }
+
+    private bool TryCreateWglWindow(IntPtr hwnd)
+    {
+        _glDC = GetDC(hwnd);
         if (_glDC == IntPtr.Zero)
         {
             Console.WriteLine("[GPU] Failed to get DC");
@@ -299,38 +401,21 @@ public class SkiaRenderer : IDisposable
             return false;
         }
 
-        if (!wglMakeCurrent(_glDC, _glRC))
-        {
-            Console.WriteLine("[GPU] wglMakeCurrent failed");
-            CleanupGlWindow();
-            return false;
-        }
-
-        _grContext = GRContext.CreateGl();
-        if (_grContext == null)
-        {
-            Console.WriteLine("[GPU] GRContext.CreateGl returned null");
-            CleanupGlContext();
-            return false;
-        }
-
-        _useGpu = true;
-        Console.WriteLine("[GPU] OpenGL GPU acceleration enabled (Windows)");
-        return true;
+        return _glRC != IntPtr.Zero && wglMakeCurrent(_glDC, _glRC);
     }
 
     private bool TryEnableGpuLinux()
     {
-        // Offscreen GL context: the renderer always reads the GPU surface back into a
-        // BGRA buffer for the shell blit, so a 1x1 EGL pbuffer is enough — no X window
-        // is needed, so this works on X11 and Wayland alike and in headless hosts.
         if (_eglHandle == IntPtr.Zero)
         {
             Console.WriteLine("[GPU] libEGL not available on this system, using CPU");
             return false;
         }
 
-        _eglDisplay = eglGetDisplay(EGL_DEFAULT_DISPLAY);
+        // Use the same Xlib Display that owns the drawable. EGL_DEFAULT_DISPLAY can
+        // select a different backend and fails on XWayland-only configurations.
+        _eglDisplay = _gpuWindow is { IsLinux: true } && _gpuWindow.DisplayHandle != IntPtr.Zero
+            ? eglGetDisplay(_gpuWindow.DisplayHandle) : eglGetDisplay(EGL_DEFAULT_DISPLAY);
         if (_eglDisplay == IntPtr.Zero)
         {
             Console.WriteLine("[GPU] eglGetDisplay failed, using CPU");
@@ -369,7 +454,7 @@ public class SkiaRenderer : IDisposable
 
         int[] configAttribs =
         {
-            EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
+            EGL_SURFACE_TYPE, EGL_WINDOW_BIT | EGL_PBUFFER_BIT,
             EGL_RED_SIZE, 8,
             EGL_GREEN_SIZE, 8,
             EGL_BLUE_SIZE, 8,
@@ -381,8 +466,19 @@ public class SkiaRenderer : IDisposable
         if (!eglChooseConfig(_eglDisplay, configAttribs, out IntPtr config, 1, out int numConfig)
             || config == IntPtr.Zero || numConfig == 0)
         {
-            Console.WriteLine($"[GPU] eglChooseConfig found no pbuffer config for api 0x{api:X} (err 0x{(long)eglGetError():X})");
-            return false;
+            // Surfaceless/headless drivers may expose pbuffer configs only.
+            int[] fallbackAttribs =
+            {
+                EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
+                EGL_RED_SIZE, 8, EGL_GREEN_SIZE, 8, EGL_BLUE_SIZE, 8,
+                EGL_ALPHA_SIZE, 8, EGL_DEPTH_SIZE, 16, EGL_STENCIL_SIZE, 8, EGL_NONE
+            };
+            if (!eglChooseConfig(_eglDisplay, fallbackAttribs, out config, 1, out numConfig)
+                || config == IntPtr.Zero || numConfig == 0)
+            {
+                Console.WriteLine($"[GPU] eglChooseConfig found no usable config for api 0x{api:X} (err 0x{(long)eglGetError():X})");
+                return false;
+            }
         }
 
         IntPtr context = eglCreateContext(_eglDisplay, config, IntPtr.Zero, new[] { EGL_NONE });
@@ -392,8 +488,20 @@ public class SkiaRenderer : IDisposable
             return false;
         }
 
-        int[] pbufferAttribs = { EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE };
-        IntPtr surface = eglCreatePbufferSurface(_eglDisplay, config, pbufferAttribs);
+        IntPtr surface = IntPtr.Zero;
+        bool native = false;
+        if (_gpuWindow is { IsLinux: true } && _gpuWindow.WindowHandle != IntPtr.Zero)
+        {
+            surface = eglCreateWindowSurface(_eglDisplay, config, _gpuWindow.WindowHandle, new[] { EGL_NONE });
+            native = surface != IntPtr.Zero;
+            if (!native)
+                Console.WriteLine($"[GPU] eglCreateWindowSurface failed (err 0x{(long)eglGetError():X}), trying pbuffer");
+        }
+        if (surface == IntPtr.Zero)
+        {
+            int[] pbufferAttribs = { EGL_WIDTH, 1, EGL_HEIGHT, 1, EGL_NONE };
+            surface = eglCreatePbufferSurface(_eglDisplay, config, pbufferAttribs);
+        }
         if (surface == IntPtr.Zero)
         {
             Console.WriteLine($"[GPU] eglCreatePbufferSurface failed (err 0x{(long)eglGetError():X})");
@@ -412,6 +520,9 @@ public class SkiaRenderer : IDisposable
         _eglConfig = config;
         _eglContext = context;
         _eglSurface = surface;
+        _nativeSurface = native;
+        _nativeSurfaceFailed = false;
+        GpuBackend = native ? "EGL/X11" : "EGL/pbuffer";
 
         _glInterface = assembleInterface(GetGlProcAddress);
         if (_glInterface == null || !_glInterface.Validate())
@@ -512,20 +623,76 @@ public class SkiaRenderer : IDisposable
 
     private void CreateGpuSurface(int width, int height)
     {
-        int pw = (int)(width * _dpiScale);
-        int ph = (int)(height * _dpiScale);
+        int pw = Math.Max(1, (int)(width * _dpiScale));
+        int ph = Math.Max(1, (int)(height * _dpiScale));
         var info = new SKImageInfo(pw, ph, SKColorType.Bgra8888, SKAlphaType.Premul);
-        _gpuSurface = SKSurface.Create(_grContext!, false, info);
+        if (NativePresentAvailable && !EnsureNativeSurface(pw, ph))
+        {
+            Console.WriteLine("[GPU] Native surface resize failed, switching this session to offscreen readback");
+            _nativeSurfaceFailed = true;
+            DestroyCurrentEglSurface();
+            int[] fallbackAttribs = { EGL_WIDTH, pw, EGL_HEIGHT, ph, EGL_NONE };
+            _eglSurface = eglCreatePbufferSurface(_eglDisplay, _eglConfig, fallbackAttribs);
+            if (_eglSurface == IntPtr.Zero || !MakeGlCurrent())
+            {
+                Console.WriteLine("[GPU] Pbuffer fallback surface creation failed");
+                DisableGpu();
+                return;
+            }
+        }
+        if (NativePresentAvailable)
+        {
+            // Skia renders into EGL/WGL's default framebuffer; no CPU surface or
+            // readback is involved. BottomLeft matches the GL viewport origin.
+            var target = new GRBackendRenderTarget(pw, ph, 0, 8, new GRGlFramebufferInfo(0, 0x8058));
+            _gpuSurface = SKSurface.Create(_grContext!, target, GRSurfaceOrigin.BottomLeft, SKColorType.Bgra8888);
+        }
+        else
+        {
+            _gpuSurface = SKSurface.Create(_grContext!, false, info);
+        }
         if (_gpuSurface == null)
         {
-            // No current GL context on this thread (or a lost device): keep drawing on
-            // the CPU bitmap instead of taking the whole renderer down.
             Console.WriteLine("[GPU] GPU surface creation failed, falling back to CPU");
             CreateCpuBitmap(width, height);
             return;
         }
         _canvas = _gpuSurface.Canvas;
         _canvas.Scale(_dpiScale, _dpiScale);
+    }
+
+    private void DestroyCurrentEglSurface()
+    {
+        eglMakeCurrent(_eglDisplay, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero);
+        if (_eglSurface != IntPtr.Zero) eglDestroySurface(_eglDisplay, _eglSurface);
+        _eglSurface = IntPtr.Zero;
+        _nativeWidth = _nativeHeight = 0;
+    }
+
+    private bool EnsureNativeSurface(int pw, int ph)
+    {
+        if (_nativeWidth == pw && _nativeHeight == ph && _eglSurface != IntPtr.Zero) return true;
+        if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+        {
+            if (_eglSurface != IntPtr.Zero)
+            {
+                DestroyCurrentEglSurface();
+            }
+            var surface = eglCreateWindowSurface(_eglDisplay, _eglConfig,
+                _gpuWindow!.WindowHandle, new[] { EGL_NONE });
+            if (surface == IntPtr.Zero)
+                return false;
+            if (!eglMakeCurrent(_eglDisplay, surface, surface, _eglContext))
+            {
+                eglDestroySurface(_eglDisplay, surface);
+                return false;
+            }
+            _eglSurface = surface;
+        }
+        // WGL resizes with the HWND; only the Skia target dimensions change.
+        _nativeWidth = pw;
+        _nativeHeight = ph;
+        return true;
     }
 
     private void CreateCpuBitmap(int width, int height)
@@ -537,16 +704,22 @@ public class SkiaRenderer : IDisposable
         _canvas.Scale(_dpiScale, _dpiScale);
     }
 
-    private void MakeGlCurrent()
+    private bool MakeGlCurrent()
     {
         if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
         {
-            if (_eglDisplay != IntPtr.Zero && _eglContext != IntPtr.Zero && _eglSurface != IntPtr.Zero)
-                eglMakeCurrent(_eglDisplay, _eglSurface, _eglSurface, _eglContext);
-            return;
+            if (_eglDisplay == IntPtr.Zero || _eglContext == IntPtr.Zero || _eglSurface == IntPtr.Zero)
+                return false;
+            if (!eglMakeCurrent(_eglDisplay, _eglSurface, _eglSurface, _eglContext))
+            {
+                Console.WriteLine($"[GPU] eglMakeCurrent failed (err 0x{(long)eglGetError():X})");
+                return false;
+            }
+            return true;
         }
         if (_glRC != IntPtr.Zero && _glDC != IntPtr.Zero)
-            wglMakeCurrent(_glDC, _glRC);
+            return wglMakeCurrent(_glDC, _glRC);
+        return false;
     }
 
     public void SetDisplayList(DisplayList displayList)
@@ -677,7 +850,7 @@ public class SkiaRenderer : IDisposable
 
         if (_useGpu) MakeGlCurrent();
 
-        if (_useDirtyRegions && _dirtyManager != null)
+        if (NativePresentAvailable && _useDirtyRegions && _dirtyManager != null)
         {
             var dirtyRects = _dirtyManager.GetDirtyRegions();
             if (dirtyRects.Count > 0)
@@ -976,6 +1149,7 @@ public class SkiaRenderer : IDisposable
 
         if (_useGpu && _gpuSurface != null)
         {
+            Interlocked.Increment(ref _gpuReadbacks);
             MakeGlCurrent();
             using var image = _gpuSurface.Snapshot();
             var info = new SKImageInfo(pw, ph, SKColorType.Bgra8888, SKAlphaType.Premul);
@@ -1109,6 +1283,7 @@ public class SkiaRenderer : IDisposable
     private const int EGL_NONE = 0x3038;
     private const int EGL_SURFACE_TYPE = 0x3033;
     private const int EGL_PBUFFER_BIT = 0x0001;
+    private const int EGL_WINDOW_BIT = 0x0004;
     private const int EGL_OPENGL_API = 0x30A2;
     private const int EGL_OPENGL_ES_API = 0x30A0;
     private const int EGL_RED_SIZE = 0x3024;
@@ -1148,6 +1323,20 @@ public class SkiaRenderer : IDisposable
 
     [DllImport(EglLibraryName, CallingConvention = CallingConvention.Cdecl)]
     private static extern IntPtr eglCreatePbufferSurface(IntPtr dpy, IntPtr config, int[] attribList);
+
+    [DllImport(EglLibraryName, CallingConvention = CallingConvention.Cdecl)]
+    [return: MarshalAs(UnmanagedType.U1)]
+    private static extern bool eglSwapBuffers(IntPtr dpy, IntPtr surface);
+
+    [DllImport(EglLibraryName, CallingConvention = CallingConvention.Cdecl)]
+    private static extern IntPtr eglCreateWindowSurface(IntPtr dpy, IntPtr config, IntPtr window, int[] attribList);
+
+    [DllImport("gdi32.dll", CallingConvention = CallingConvention.StdCall)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool SwapBuffers(IntPtr hdc);
+
+    [DllImport("kernel32.dll")]
+    private static extern uint GetLastError();
 
     [DllImport(EglLibraryName, CallingConvention = CallingConvention.Cdecl)]
     [return: MarshalAs(UnmanagedType.U1)]
@@ -1206,9 +1395,11 @@ public class SkiaRenderer : IDisposable
 
     private void CleanupGlWindow()
     {
-        if (_glDC != IntPtr.Zero && _glDummyWindow != IntPtr.Zero)
+        IntPtr hwnd = _glDummyWindow != IntPtr.Zero ? _glDummyWindow
+            : _gpuWindow is { IsWindows: true } ? _gpuWindow.WindowHandle : IntPtr.Zero;
+        if (_glDC != IntPtr.Zero && hwnd != IntPtr.Zero)
         {
-            ReleaseDC(_glDummyWindow, _glDC);
+            ReleaseDC(hwnd, _glDC);
             _glDC = IntPtr.Zero;
         }
         if (_glDummyWindow != IntPtr.Zero)

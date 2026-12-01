@@ -37,13 +37,13 @@ public class StyleCascade
                 // of the same property regardless of origin/specificity.
                 var propPriority = prop.IsImportant ? priority.WithImportant() : priority;
                 if (prop.Name.IsCustom)
-                    _map.Add(prop.Name.CustomName!, propPriority);
+                    _map.Add(prop.Name.CustomName!, propPriority, prop);
                 else
                     // A '-webkit-' spelling that is a property of its own competes with its twin in
                     // one cascade slot rather than in a parallel one: measured, the reference engine
                     // gives both spellings one computed value, so the declaration that outranks the
                     // other is the one that applies whichever name it was written under.
-                    _map.Add(CssPropertyIdExtensions.BehaviourId(prop.Name.Id), propPriority);
+                    _map.Add(CssPropertyIdExtensions.BehaviourId(prop.Name.Id), propPriority, prop);
             }
         }
         _needsAnalyze = false;
@@ -131,15 +131,9 @@ public class StyleCascade
 
     private void ApplyIfPresent(CssPropertyId id)
     {
-        if (!_map.TryGetWinner(id, out var priority)) return;
-        if (!priority.IsRelevant) return;
-        var matchedEntry = FindMatchedEntry(priority);
-        if (matchedEntry == null) return;
-        // Within one declaration block the later declaration wins (a shorthand
-        // expansion's default must not shadow an explicit longhand that follows it).
-        var prop = matchedEntry.Properties.Properties
-            .LastOrDefault(p => CssPropertyIdExtensions.BehaviourId(p.Name.Id) == id && !p.Name.IsCustom);
-        if (prop.Value == null) return;
+        if (!_map.TryGetWinnerValue(id, out var prop)) return;
+        var priority = _map.At(id);
+        if (!priority.IsRelevant || prop.Value == null) return;
 
         // 'revert' is the one CSS-wide keyword that cannot be resolved while applying a
         // value: it names the declaration the cascade would have chosen without the ones
@@ -219,12 +213,7 @@ public class StyleCascade
 
     private void ApplyDeclaredOnlyIfPresent(string name)
     {
-        if (!_map.TryGetWinner(name, out var priority)) return;
-        if (!priority.IsRelevant) return;
-        var matchedEntry = FindMatchedEntry(priority);
-        if (matchedEntry == null) return;
-        var prop = matchedEntry.Properties.Properties
-            .LastOrDefault(p => p.Name.IsCustom && p.Name.CustomName == name);
+        if (!_map.TryGetWinnerValue(name, out var prop)) return;
         if (prop.Value != null)
             _state.ApplyDeclaredOnlyProperty(name, prop.Value);
     }
@@ -271,35 +260,12 @@ public class StyleCascade
     /// property has no winning declaration on this element.</summary>
     private CssValue? WinningCustomValue(string customName)
     {
-        if (!_map.TryGetWinner(customName, out var priority)) return null;
-        if (!priority.IsRelevant) return null;
-        var matchedEntry = FindMatchedEntry(priority);
-        if (matchedEntry == null) return null;
-        var prop = matchedEntry.Properties.Properties
-            .LastOrDefault(p => p.Name.IsCustom && p.Name.CustomName == customName);
-        return prop.Value;
+        return _map.TryGetWinnerValue(customName, out var prop) ? prop.Value : null;
     }
 
     private void ApplyProperty(CssPropertyId id, CssValue value)
     {
         _state.ApplyProperty(id, value);
-    }
-
-    private MatchedRuleEntry? FindMatchedEntry(CascadePriority priority)
-    {
-        // The map may carry a per-declaration !important variant of the rule's
-        // priority; match on the rule identity (origin/layer/tree/position/spec)
-        // and ignore the important bit.
-        foreach (var entry in _state.MatchedRules)
-        {
-            var ep = entry.Priority;
-            if (ep.Origin == priority.Origin && ep.LayerOrder == priority.LayerOrder &&
-                ep.TreeOrder == priority.TreeOrder && ep.Position == priority.Position &&
-                ep.SpecificityA == priority.SpecificityA && ep.SpecificityB == priority.SpecificityB &&
-                ep.SpecificityC == priority.SpecificityC)
-                return entry;
-        }
-        return null;
     }
 
     public void Reset()
@@ -429,6 +395,23 @@ public class CascadeResolverState
         }
         style.SetDeclaredOnlyValue(name, CssPropertyApplier.ComputeLegacyDeclaredValue(
             name, text, style, ViewportWidth, ViewportHeight));
+        ExpandTextStrokeShorthand(name, style);
+    }
+
+    /// <summary>The -webkit-text-stroke shorthand and its two longhands are one storage in the
+    /// reference engine: a shorthand the page wrote expands into both longhands (measured:
+    /// '-webkit-text-stroke: 1px black' reads '-webkit-text-stroke-width' as '1px' and
+    /// '-webkit-text-stroke-color' as 'rgb(0, 0, 0)'), so materialise each side from the pair the
+    /// shorthand computed. Writing a longhand leaves the other side at its own initial.</summary>
+    private static void ExpandTextStrokeShorthand(string name, ComputedStyle style)
+    {
+        if (!name.Equals("-webkit-text-stroke", StringComparison.OrdinalIgnoreCase)) return;
+        var pair = style.GetDeclaredOnlyValue(name);
+        if (pair == null) return;
+        var parts = CssPropertyApplier.SplitTopLevelWords(pair);
+        if (parts.Count != 2) return;
+        style.SetDeclaredOnlyValue("-webkit-text-stroke-width", parts[0]);
+        style.SetDeclaredOnlyValue("-webkit-text-stroke-color", parts[1]);
     }
 
     public void ApplyCustomProperty(string name, CssValue value)

@@ -1,0 +1,28 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  // Promise combinators
+  row('P1 Promise.all', function(){return typeof Promise.all});
+  row('P2 Promise.allSettled', function(){return typeof Promise.allSettled});
+  row('P3 Promise.any', function(){return typeof Promise.any});
+  row('P4 Promise.race', function(){return typeof Promise.race});
+  row('P5 allSettled result', function(){var out;Promise.allSettled([Promise.resolve(1),Promise.reject(2)]).then(function(r){out=r.map(function(x){return x.status}).join(',')});return typeof out});
+  // AbortController
+  row('AB1 AbortController.signal', function(){var c=new AbortController();return c.signal instanceof AbortSignal});
+  row('AB2 abort reason', function(){var c=new AbortController();c.abort('why');return c.signal.reason});
+  row('AB3 throwIfAborted', function(){var c=new AbortController();c.abort();try{c.signal.throwIfAborted();return 'no-throw';}catch(e){return e.name}});
+  // CustomEvent
+  row('CE1 CustomEvent detail', function(){return new CustomEvent('x',{detail:{a:1}}).detail.a});
+  // CSS.escape/supports
+  row('CS1 CSS.escape', function(){return CSS.escape('a b')});
+  row('CS2 CSS.supports color', function(){return CSS.supports('color','red')});
+  row('CS3 CSS.supports condition', function(){return CSS.supports('(display:grid)')});
+  // performance
+  row('PF1 performance.now typeof', function(){return typeof performance.now()});
+  row('PF2 performance.mark', function(){performance.mark('m1');return typeof performance.getEntriesByName('m1')});
+  // Error stack
+  row('ER1 Error has stack', function(){return typeof new Error('x').stack});
+  // globalThis
+  row('GT1 globalThis===window', function(){return globalThis===window});
+})();
+</script></body></html>

@@ -1,0 +1,9 @@
+<!DOCTYPE html><html><body><pre id=out></pre><script>
+const mk=(id,css)=>{const d=document.createElement('div');document.body.appendChild(d);d.style.cssText=css;return id+':'+JSON.stringify(getComputedStyle(d).width);};
+const out=[
+ mk('a','width:var(--missing)'),
+ mk('b','display:block;width:var(--missing)'),
+ mk('c','width:calc(var(--missing) + 5px)'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>

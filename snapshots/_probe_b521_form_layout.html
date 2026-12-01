@@ -1,0 +1,26 @@
+<!doctype html><html><body>
+<input id="txt" type="text" value="hello" style="width:100px">
+<input id="chk" type="checkbox" checked>
+<input id="radio" type="radio">
+<button id="btn" style="width:80px;height:30px">Go</button>
+<textarea id="ta" style="width:120px;height:40px">t</textarea>
+<select id="sel"><option>a</option></select>
+<fieldset id="fs" style="width:200px"><legend>L</legend><input id="fsin"></fieldset>
+<pre id="rec"></pre>
+<script>
+const out=[];
+function box(id){ const e=document.getElementById(id); const b=e.getBoundingClientRect();
+  return id+': w='+Math.round(b.width*100)/100+' h='+Math.round(b.height*100)/100+' value='+JSON.stringify(e.value)+' checked='+(e.checked!==undefined?e.checked:'n/a'); }
+out.push(box('txt'));
+out.push(box('chk'));
+out.push(box('radio'));
+out.push(box('btn'));
+out.push(box('ta'));
+out.push(box('sel'));
+out.push(box('fs'));
+out.push(box('fsin'));
+// form association
+const fsin=document.getElementById('fsin');
+out.push('fsin.form = '+(fsin.form ? 'fieldset-owner' : 'null'));
+document.getElementById('rec').textContent=out.join('\n');
+</script></body></html>

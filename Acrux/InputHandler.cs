@@ -22,6 +22,9 @@ public class InputHandler
     private float _pageThumbDragStartX;
     private float _pageThumbDragStartScrollX;
 
+    // The key whose DOM keydown OnKeyDownWithChar has already reported for this press.
+    private Key _domKeyDownSentFor = Key.Unknown;
+
     private bool _needsRedraw = true;
     public bool NeedsRedraw
     {
@@ -53,6 +56,11 @@ public class InputHandler
     public Func<float, float, bool, bool>? OnDevToolsClick { get; set; }
     public Func<double, float, float, bool>? OnDevToolsWheel { get; set; }
     public Func<float, float, bool>? OnDialogClick { get; set; }
+    /// <summary>
+    /// A modal dialog owns the keyboard: it is asked before the page, the omnibox or
+    /// DevTools, and answers only for the keys it actually handled.
+    /// </summary>
+    public Func<char, Key, bool, bool>? OnDialogKey { get; set; }
     /// <summary>Clicks on the "page unresponsive" bubble, consulted before page input.</summary>
     public Func<float, float, bool>? OnPageBubbleClick { get; set; }
     public Func<float, float, bool, bool>? OnSettingsPageClick { get; set; }
@@ -74,6 +82,8 @@ public class InputHandler
     public bool IsCtrlDown { get; private set; }
     public bool IsShiftDown { get; private set; }
     public bool IsAltDown { get; private set; }
+    /// <summary>Super/Cmd — the DOM calls it metaKey, and on Linux it is not Alt.</summary>
+    public bool IsMetaDown { get; private set; }
 
     public InputHandler(ChromeRenderer chrome, ScrollManager scroll, IWindow window, float dpiScale)
     {
@@ -287,6 +297,13 @@ public class InputHandler
     {
         UpdateModifierKeys(key, true);
 
+        // A modal is on screen: nothing behind it may take the keystroke.
+        if (OnDialogKey != null && OnDialogKey(charCode, key, IsShiftDown))
+        {
+            NeedsRedraw = true;
+            return true;
+        }
+
         if (OnDevToolsInput != null && !_chrome.IsUrlBarFocused())
         {
             if (OnDevToolsInput(charCode, key, IsShiftDown))
@@ -305,6 +322,7 @@ public class InputHandler
             if (charCode == 26) { return true; }
 
             // Dispatch keydown and keypress to DOM
+            _domKeyDownSentFor = key;
             OnDomKeyDown?.Invoke(charCode, key, false);
             OnDomChar?.Invoke(charCode);
 
@@ -334,6 +352,7 @@ public class InputHandler
         };
 
         // Dispatch keydown to DOM before Chrome handles it
+        _domKeyDownSentFor = key;
         OnDomKeyDown?.Invoke(charCode, key, false);
 
         // Form input handling (e.g. text input on page)
@@ -409,7 +428,10 @@ public class InputHandler
     private void OnKeyDown(Key key)
     {
         UpdateModifierKeys(key, true);
-        OnDomKeyDown?.Invoke('\0', key, false);
+        // A press that already reached OnKeyDownWithChar was reported to the DOM there.
+        // Sending it again makes one Backspace delete two characters in a page input.
+        if (_domKeyDownSentFor != key)
+            OnDomKeyDown?.Invoke('\0', key, false);
 
         if (key == Key.F12)
         {
@@ -505,5 +527,6 @@ public class InputHandler
         if (key is Key.Shift or Key.LShift or Key.RShift) IsShiftDown = isDown;
         else if (key is Key.Ctrl or Key.LCtrl or Key.RCtrl) IsCtrlDown = isDown;
         else if (key is Key.Alt or Key.LAlt or Key.RAlt) IsAltDown = isDown;
+        else if (key is Key.LCmd or Key.RCmd) IsMetaDown = isDown;
     }
 }

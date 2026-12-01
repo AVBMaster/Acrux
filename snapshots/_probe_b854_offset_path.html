@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><body><div id=d></div><pre id=out></pre><script>
+const cs = () => getComputedStyle(document.getElementById('d'));
+const g = p => cs().getPropertyValue(p);
+document.getElementById('out').textContent = [
+ 'initial path='+g('offset-path'),
+ 'initial dist='+g('offset-distance'),
+ 'initial rot='+g('offset-rotate'),
+ 'initial anchor='+g('offset-anchor'),
+ 'initial pos='+g('offset-position'),
+ 'initial offset='+g('offset'),
+].join('\n');
+document.getElementById('d').style.cssText = 'offset-path: path("M 10 10 L 100 100"); offset-rotate: 45deg; offset-distance: 50%';
+document.getElementById('out').textContent += '\n' + [
+ 'set path='+g('offset-path'),
+ 'set dist='+g('offset-distance'),
+ 'set rot='+g('offset-rotate'),
+ 'set offset='+g('offset'),
+].join('\n');
+</script></body></html>

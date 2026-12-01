@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><body><form id="f">
+<input id="i1" type="text" value="v1">
+<input id="i2" type="checkbox" checked>
+<input id="i3" type="radio" name="g" checked>
+<select id="s1"><option value="1">one</option><option value="2" selected>two</option></select>
+<textarea id="t1">ta</textarea>
+<button id="b1" type="submit">submit</button>
+</form><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var f=document.getElementById('f');
+  row('F1 form.elements.length', function(){return f.elements.length});
+  row('F2 form.method', function(){return f.method});
+  row('F3 form.action typeof', function(){return typeof f.action});
+  row('F4 input.focus()', function(){var i=document.getElementById('i1');i.focus();return document.activeElement===i});
+  row('F5 input.select()', function(){var i=document.getElementById('i1');return typeof i.select});
+  row('F6 input.value set/get', function(){var i=document.getElementById('i1');i.value='new';return i.value});
+  row('F7 checkbox.checked toggle', function(){var c=document.getElementById('i2');c.checked=!c.checked;return c.checked});
+  row('F8 radio.checked', function(){return document.getElementById('i3').checked});
+  row('F9 select.value', function(){return document.getElementById('s1').value});
+  row('F10 textarea.value', function(){return document.getElementById('t1').value});
+  row('F11 button.type', function(){return document.getElementById('b1').type});
+  row('F12 form.reset()', function(){var i=document.getElementById('i1');i.value='changed';f.reset();return i.value});
+})();
+</script></body></html>

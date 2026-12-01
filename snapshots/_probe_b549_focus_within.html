@@ -1,0 +1,18 @@
+<!doctype html><html><body>
+<div id="fw">
+  <input id="fw-input" value="x">
+</div>
+<div id="fw-empty"></div>
+<div id="fw-btn" tabindex="0">
+  <button id="fw-inner-btn">go</button>
+</div>
+<pre id="rec"></pre>
+<script>
+// ':focus-within' needs a real focus; in a static probe nothing is focused, so all answer false.
+const out=[];
+['fw','fw-empty','fw-btn'].forEach(id=>{
+  const e=document.getElementById(id);
+  out.push(id+' focus-within='+e.matches(':focus-within')+' focus-visible='+e.matches(':focus-visible'));
+});
+document.getElementById('rec').textContent=out.join('\n');
+</script></body></html>

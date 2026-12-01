@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><body><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  row('Y1 typeof CSS.px', function(){return typeof CSS.px});
+  row('Y2 typeof CSS.nonexistent', function(){return typeof CSS.someRandomName});
+  row('Y3 CSS.px value', function(){return String(CSS.px)});
+  row('Y4 CSS.px own?', function(){return Object.prototype.hasOwnProperty.call(CSS,'px')?'own':'not-own'});
+  row('Y5 descriptor', function(){
+    var d=Object.getOwnPropertyDescriptor(CSS,'px');
+    return d?('desc:'+typeof d.value+'/'+(d.get?'get':'noget')):'none';
+  });
+  row('Y6 does CSS.px() call', function(){ try{CSS.px(4);return 'called';}catch(e){return 'THREW:'+String(e.message).slice(0,30);} });
+})();
+</script></body></html>

@@ -72,7 +72,8 @@ internal static class VideoPainter
         if (!string.IsNullOrEmpty(poster))
         {
             var resolved = ReplacedPaintHelpers.ResolveUrl(poster, baseUrl);
-            var image = resolved != null ? imageCache.GetImageAsync(resolved).GetAwaiter().GetResult() : null;
+            var task = resolved != null ? imageCache.GetImageAsync(resolved) : null;
+            var image = task is { IsCompleted: true } ? task.Result : null;
             if (image != null)
             {
                 ReplacedPaintHelpers.AddImage(displayList, image, content, style);
@@ -156,7 +157,8 @@ internal static class EmbeddedObjectPainter
             return; // non-image payload: keep fallback content visible
 
         var resolved = ReplacedPaintHelpers.ResolveUrl(resource!, baseUrl);
-        var image = resolved != null ? imageCache.GetImageAsync(resolved).GetAwaiter().GetResult() : null;
+        var task = resolved != null ? imageCache.GetImageAsync(resolved) : null;
+        var image = task is { IsCompleted: true } ? task.Result : null;
         if (image == null)
             return;
 

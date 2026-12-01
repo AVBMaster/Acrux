@@ -1,0 +1,27 @@
+<!DOCTYPE html><html><body><canvas id="c" width="10" height="10"></canvas><script>
+(function(){
+  function row(l,f){var v;try{v=f()}catch(e){v='THREW:'+String(e&&e.name).slice(0,40)}window.__T(l,true,'v=['+String(v)+']')}
+  var c=document.getElementById('c');
+  var ctx=c.getContext('2d');
+  row('C1 getContext returns ctx', function(){return ctx!==null && typeof ctx==='object'});
+  row('C2 fillStyle default', function(){return ctx.fillStyle});
+  row('C3 set fillStyle', function(){ctx.fillStyle='#ff0000';return ctx.fillStyle});
+  row('C4 fillRect no-throw', function(){ctx.fillRect(0,0,5,5);return 'ok'});
+  row('C5 clearRect no-throw', function(){ctx.clearRect(0,0,5,5);return 'ok'});
+  row('C6 beginPath/closePath', function(){ctx.beginPath();ctx.closePath();return 'ok'});
+  row('C7 moveTo/lineTo/stroke', function(){ctx.moveTo(0,0);ctx.lineTo(5,5);ctx.stroke();return 'ok'});
+  row('C8 arc', function(){ctx.arc(5,5,3,0,Math.PI);ctx.stroke();return 'ok'});
+  row('C9 save/restore', function(){ctx.save();ctx.restore();return 'ok'});
+  row('C10 translate', function(){ctx.translate(1,1);ctx.setTransform(1,0,0,1,0,0);return 'ok'});
+  row('C11 font set/get', function(){ctx.font='12px Arial';return ctx.font});
+  row('C12 fillText no-throw', function(){ctx.fillText('x',0,0);return 'ok'});
+  row('C13 getImageData', function(){var d=ctx.getImageData(0,0,1,1);return d.data.length});
+  row('C14 canvas width/height', function(){return c.width+'/'+c.height});
+  row('C15 toDataURL prefix', function(){return c.toDataURL().slice(0,15)});
+  row('C16 strokeStyle', function(){ctx.strokeStyle='blue';return ctx.strokeStyle});
+  row('C17 lineWidth', function(){ctx.lineWidth=2;return ctx.lineWidth});
+  row('C18 globalAlpha', function(){ctx.globalAlpha=0.5;return ctx.globalAlpha});
+  row('C19 isPointInPath', function(){return typeof ctx.isPointInPath});
+  row('C20 measureText', function(){return typeof ctx.measureText('x').width});
+})();
+</script></body></html>

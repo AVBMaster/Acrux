@@ -6,8 +6,18 @@ namespace Acrux.Core.Dom.Animations;
 /// <summary>What one animation tick changed, so the host can pick the cheapest valid path.</summary>
 public readonly struct AnimationUpdateResult
 {
-    /// <summary>At least one animation or transition is currently in effect.</summary>
+    /// <summary>At least one effect needs autonomous sampling on a future tick.
+    /// Paused effects and completed forwards/both fills are retained for cascade
+    /// reconciliation, but do not by themselves keep the host awake.</summary>
     public bool HasActiveAnimations { get; init; }
+
+    /// <summary>At least one effect advanced to a new sampled value, or its
+    /// contribution/final value changed this tick. Static retained effects are false.</summary>
+    public bool TimeAdvanced { get; init; }
+
+    /// <summary>An effect stopped contributing and the host must re-resolve the
+    /// cascade to restore the underlying value (notably a no-fill ending).</summary>
+    public bool EffectsEnded { get; init; }
 
     /// <summary>
     /// A live effect animates a geometry property (transform or a layout-affecting
@@ -70,6 +80,10 @@ public sealed class CssAnimationEngine
     private bool _repaintBleeds;
     private bool _suppressEvents;
     private bool _tickAnimatesGeometry;
+    private bool _tickTimeAdvanced;
+    private bool _tickEffectsEnded;
+    private bool _elementEffectsChanged;
+    private bool _elementEffectsEnded;
 
     /// <summary>Receives events queued this tick, after the whole tree is sampled.</summary>
     public Action<Element, Event>? EventSink { get; set; }
@@ -85,14 +99,14 @@ public sealed class CssAnimationEngine
     /// <summary>Whether the host re-resolved the cascade for the tick in flight.</summary>
     private bool _styleRecomputed = true;
 
-    /// <summary>Number of elements with at least one live effect.</summary>
+    /// <summary>Number of elements with at least one effect awaiting a future sample.</summary>
     public int ActiveElementCount
     {
         get
         {
             int n = 0;
             foreach (var kv in _elements)
-                if (kv.Value.LiveEffectCount > 0) n++;
+                if (kv.Value.HasScheduledEffects(_timeline.CurrentTimeMs)) n++;
             return n;
         }
     }
@@ -179,6 +193,8 @@ public sealed class CssAnimationEngine
         _repaintTargets = null;
         _repaintBleeds = false;
         _tickAnimatesGeometry = false;
+        _tickTimeAdvanced = false;
+        _tickEffectsEnded = false;
 
         if (styleRecomputed)
         {
@@ -203,6 +219,8 @@ public sealed class CssAnimationEngine
         return new AnimationUpdateResult
         {
             HasActiveAnimations = anyActive,
+            TimeAdvanced = _tickTimeAdvanced,
+            EffectsEnded = _tickEffectsEnded,
             AnimatesGeometry = _tickAnimatesGeometry,
             NeedsLayout = needsLayout,
             NeedsRepaint = needsRepaint,
@@ -238,7 +256,7 @@ public sealed class CssAnimationEngine
 
         _liveScratch.Clear();
         foreach (var kv in _elements)
-            if (kv.Value.LiveEffectCount > 0) _liveScratch.Add(kv.Key);
+            if (kv.Value.NeedsTimeSample()) _liveScratch.Add(kv.Key);
 
         for (int i = 0; i < _liveScratch.Count; i++)
             SampleElement(_liveScratch[i], rules, time, createIfMissing: false,
@@ -265,11 +283,13 @@ public sealed class CssAnimationEngine
                 _elements[element] = state;
             }
             _visited.Add(element);
+            _elementEffectsChanged = false;
+            _elementEffectsEnded = false;
 
             // 1. Transitions react to a *change* in computed value, so the
             //    before/after comparison has to run on the cascaded style before
             //    any animated value is written back.
-            ProcessTransitions(element, style, state, time, ref needsLayout, ref needsRepaint);
+            ProcessTransitions(element, style, state, time);
 
             // 2. Reconcile the CSS animation list against what is running. That list is
             //    read from the cascade, so it can only have changed on a pass whose styles
@@ -281,18 +301,30 @@ public sealed class CssAnimationEngine
                 ProcessAnimations(element, style, state, rules, time);
 
             // 3. Apply, animations first so transitions win on shared properties.
-            if (state.LiveEffectCount > 0)
+            // Retained paused/fill effects are sampled only when their inputs may have
+            // changed; merely finding them in the list is not a repaint.
+            bool valuesAdvanced = state.LiveEffectCount > 0 &&
+                ApplyEffects(element, style, state, time, ref needsLayout);
+            bool elementAdvanced = valuesAdvanced || _elementEffectsChanged;
+            if (elementAdvanced)
             {
                 animatedElements++;
-                anyActive = true;
+                _tickTimeAdvanced = true;
                 needsRepaint = true;
                 if (!_tickAnimatesGeometry)
                     _tickAnimatesGeometry = LiveEffectsMoveGeometry(state);
                 // Which boxes this tick actually touched, so a host can decide whether
                 // the change can reach its visible area at all.
                 (_repaintTargets ??= new List<Element>()).Add(element);
-                ApplyEffects(element, style, state, time, ref needsLayout);
             }
+            if (_elementEffectsEnded)
+            {
+                // The underlying value can be layout-affecting too; the host's extra
+                // cascade round must be followed by layout before painting the restore.
+                needsLayout = true;
+                _tickEffectsEnded = true;
+            }
+            if (state.HasScheduledEffects(time)) anyActive = true;
         }
     }
 
@@ -373,6 +405,8 @@ public sealed class CssAnimationEngine
             {
                 state.Animations.RemoveAt(i);
                 running.IsCancelled = true;
+                _elementEffectsChanged = true;
+                _elementEffectsEnded = true;
                 QueueAnimationEvent(element, "animationcancel", running, time);
                 continue;
             }
@@ -385,6 +419,8 @@ public sealed class CssAnimationEngine
                 state.Animations.RemoveAt(i);
                 running.IsCancelled = true;
                 match.Matched = null;
+                _elementEffectsChanged = true;
+                _elementEffectsEnded = true;
                 QueueAnimationEvent(element, "animationcancel", running, time);
             }
             else if (match.Timing.PlayState != running.Timing.PlayState)
@@ -432,6 +468,7 @@ public sealed class CssAnimationEngine
             }
             state.Animations.Add(created);
             entry.Matched = created;
+            _elementEffectsChanged = true;
         }
     }
 
@@ -593,7 +630,7 @@ public sealed class CssAnimationEngine
     // ----------------------------------------------------------------- transitions
 
     private void ProcessTransitions(Element element, ComputedStyle style, ElementAnimations state,
-        double time, ref bool needsLayout, ref bool needsRepaint)
+        double time)
     {
         // 1. Track the properties this element could transition, and detect the
         //    value changes that start new transitions. Skipped when the host did
@@ -619,6 +656,8 @@ public sealed class CssAnimationEngine
                     {
                         state.Transitions.Remove(running);
                         running.IsCancelled = true;
+                        _elementEffectsChanged = true;
+                        _elementEffectsEnded = true;
                         QueueTransitionEvent(element, "transitioncancel", running, time);
                     }
 
@@ -636,6 +675,7 @@ public sealed class CssAnimationEngine
                         // (css-transitions-1 §"Starting of transition": run precedes
                         // start, and both precede any change to the animated value).
                         transition.RunEventSent = true;
+                        _elementEffectsChanged = true;
                         QueueTransitionEvent(element, "transitionrun", transition, time);
                     }
                     state.Snapshot[property] = current;
@@ -666,12 +706,12 @@ public sealed class CssAnimationEngine
                 QueueTransitionEvent(element, "transitionstart", transition, time);
             }
 
-            if (AnimatableProperties.IsLayoutAffecting(transition.Property)) needsLayout = true;
-
             if (time >= transition.StartTimeMs + transition.DurationMs)
             {
                 state.Transitions.RemoveAt(i);
                 transition.IsFinished = true;
+                _elementEffectsChanged = true;
+                _elementEffectsEnded = true;
                 QueueTransitionEvent(element, "transitionend", transition, time);
             }
         }
@@ -791,12 +831,13 @@ public sealed class CssAnimationEngine
 
     // --------------------------------------------------------------------- apply
 
-    private void ApplyEffects(Element element, ComputedStyle style, ElementAnimations state,
+    private bool ApplyEffects(Element element, ComputedStyle style, ElementAnimations state,
         double time, ref bool needsLayout)
     {
         var values = state.Scratch;
         var retire = state.RetireScratch;
         retire.Clear();
+        bool advanced = _elementEffectsChanged;
 
         // CSS animations first, in list order, so a later animation overrides an
         // earlier one for any property they share. A transition on the same
@@ -810,6 +851,7 @@ public sealed class CssAnimationEngine
 
             double localTime = animation.LocalTime(time);
             var phase = timing.PhaseAt(localTime);
+            bool canAdvance = animation.IsRunning;
 
             bool finished = double.IsFinite(timing.ActiveDuration) && localTime >= timing.EndTime;
             if (finished && !animation.IsFinished)
@@ -820,6 +862,9 @@ public sealed class CssAnimationEngine
 
             bool fillAfterwards = timing.FillMode is AnimationFillMode.Forwards or AnimationFillMode.Both;
             bool fillBeforewards = timing.FillMode is AnimationFillMode.Backwards or AnimationFillMode.Both;
+            bool timeProgressed = canAdvance && localTime != animation.LastLocalTimeMs &&
+                (phase == AnimationPhase.Active || (phase == AnimationPhase.After && fillAfterwards));
+            bool shouldSample = !animation.HasSampled || _styleRecomputed || timeProgressed;
 
             if (phase == AnimationPhase.Active)
             {
@@ -827,21 +872,52 @@ public sealed class CssAnimationEngine
                 // and the easing belongs to the keyframe interval. Applying the
                 // easing first and reversing afterwards would make `ease` run
                 // backwards for a `reverse` animation.
-                double iterationProgress = timing.DirectedIterationProgress(localTime);
-                SampleAndApply(element, style, animation, iterationProgress, timing.Easing, values, ref needsLayout);
+                if (shouldSample)
+                {
+                    double iterationProgress = timing.DirectedIterationProgress(localTime);
+                    advanced |= SampleAndApply(element, style, animation, iterationProgress, timing.Easing,
+                        values, timeProgressed, ref needsLayout);
+                    animation.HasSampled = true;
+                    animation.LastLocalTimeMs = localTime;
+                }
+                else if (animation.HasSampled)
+                {
+                    ApplyCachedAnimationValues(style, animation);
+                }
                 QueueIterationEvent(element, animation, localTime, timing, time);
             }
             else if (phase == AnimationPhase.After && fillAfterwards)
             {
-                // The last iteration's end value, already resolved: no easing.
-                double endProgress = EndProgress(timing, timing.EndTime) ? 1.0 : 0.0;
-                SampleAndApply(element, style, animation, endProgress, timing.Easing, values, ref needsLayout);
+                // Sample the final value once when it lands. Later ticks retain the
+                // occurrence for reconciliation but do not keep sampling a constant.
+                if (shouldSample)
+                {
+                    double endProgress = EndProgress(timing, timing.EndTime) ? 1.0 : 0.0;
+                    advanced |= SampleAndApply(element, style, animation, endProgress, timing.Easing,
+                        values, timeProgressed, ref needsLayout);
+                    animation.HasSampled = true;
+                    animation.LastLocalTimeMs = localTime;
+                }
+                else if (animation.HasSampled)
+                {
+                    ApplyCachedAnimationValues(style, animation);
+                }
             }
             else if (localTime < timing.Delay && fillBeforewards)
             {
                 // Backwards fill: present the value the first iteration starts at.
-                double startProgress = EndProgress(timing, timing.Delay) ? 0.0 : 1.0;
-                SampleAndApply(element, style, animation, startProgress, timing.Easing, values, ref needsLayout);
+                if (shouldSample)
+                {
+                    double startProgress = EndProgress(timing, timing.Delay) ? 0.0 : 1.0;
+                    advanced |= SampleAndApply(element, style, animation, startProgress, timing.Easing,
+                        values, timeProgressed, ref needsLayout);
+                    animation.HasSampled = true;
+                    animation.LastLocalTimeMs = localTime;
+                }
+                else if (animation.HasSampled)
+                {
+                    ApplyCachedAnimationValues(style, animation);
+                }
             }
             else if (finished && !fillAfterwards)
             {
@@ -851,6 +927,9 @@ public sealed class CssAnimationEngine
                 // pass so the sample order above stays in list order.
                 state.SeenAnimations.Add(animation.Name);
                 retire.Add(animation);
+                _elementEffectsChanged = true;
+                _elementEffectsEnded = true;
+                advanced = true;
             }
         }
 
@@ -870,31 +949,72 @@ public sealed class CssAnimationEngine
                 transition.Property, transition.FromValue, transition.ToValue, progress)
                 ?? (progress < 0.5 ? transition.FromValue : transition.ToValue);
 
-            if (ApplyAnimatedValue(style, transition.Property, value))
+            if (ApplyAnimatedValue(style, transition.Property, value) &&
+                time != transition.LastSampleTimeMs)
             {
+                advanced = true;
                 if (AnimatableProperties.IsLayoutAffecting(transition.Property)) needsLayout = true;
                 if (AnimatableProperties.BleedsOutsideBox(transition.Property)) _repaintBleeds = true;
             }
+            transition.LastSampleTimeMs = time;
+        }
+        return advanced;
+    }
+
+    /// <summary>Reapply a settled effect's cached sample in composite order when a
+    /// sibling effect advances on the same element. This preserves fill/pause
+    /// precedence without re-sampling keyframes or reporting a static change.</summary>
+    private static void ApplyCachedAnimationValues(ComputedStyle style, CssAnimation animation)
+    {
+        foreach (var (property, value) in animation.LastValues)
+        {
+            if (!string.IsNullOrEmpty(value))
+                ApplyAnimatedValue(style, property, value);
         }
     }
 
-    private void SampleAndApply(Element element, ComputedStyle style, CssAnimation animation,
+    private bool SampleAndApply(Element element, ComputedStyle style, CssAnimation animation,
         double iterationProgress, AnimationTimingFunction effectEasing,
-        Dictionary<string, string> values, ref bool needsLayout)
+        Dictionary<string, string> values, bool timeProgressed, ref bool needsLayout)
     {
         _valueCache.Clear();
         _underlyingElement = element;
         animation.Keyframes.Sample(iterationProgress, effectEasing, UnderlyingValue, values);
 
+        bool changed = timeProgressed || !animation.HasSampled;
+        if (!changed)
+        {
+            if (animation.LastValues.Count != values.Count)
+            {
+                changed = true;
+            }
+            else
+            {
+                foreach (var (property, value) in values)
+                {
+                    if (!animation.LastValues.TryGetValue(property, out var previous) || previous != value)
+                    {
+                        changed = true;
+                        break;
+                    }
+                }
+            }
+        }
+
         foreach (var (property, value) in values)
         {
             if (string.IsNullOrEmpty(value)) continue;
-            if (ApplyAnimatedValue(style, property, value))
+            if (ApplyAnimatedValue(style, property, value) && changed)
             {
                 if (AnimatableProperties.IsLayoutAffecting(property)) needsLayout = true;
                 if (AnimatableProperties.BleedsOutsideBox(property)) _repaintBleeds = true;
             }
         }
+
+        animation.LastValues.Clear();
+        foreach (var (property, value) in values)
+            animation.LastValues[property] = value;
+        return changed;
     }
 
     /// <summary>
@@ -1118,6 +1238,26 @@ public sealed class CssAnimationEngine
         public bool HasSnapshot { get; set; }
 
         public int LiveEffectCount => Animations.Count + Transitions.Count;
+
+        /// <summary>Effects whose timeline can still move without a cascade change.</summary>
+        public bool HasScheduledEffects(double time)
+        {
+            foreach (var transition in Transitions)
+                if (time < transition.StartTimeMs + transition.DurationMs) return true;
+            foreach (var animation in Animations)
+                if (animation.IsRunning) return true;
+            return false;
+        }
+
+        /// <summary>Effects that still need an endpoint/event pass at the current time.
+        /// Already-paused or filled animations are deliberately omitted.</summary>
+        public bool NeedsTimeSample()
+        {
+            if (Transitions.Count > 0) return true;
+            foreach (var animation in Animations)
+                if (animation.IsRunning) return true;
+            return false;
+        }
     }
 
     private sealed class AnimationEntry

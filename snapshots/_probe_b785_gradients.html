@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+body{margin:8px;font:12px monospace}
+</style></head><body>
+<div id="out"></div>
+<script>
+const out=[];
+function L(t,v){out.push("L~"+t+"~"+String(v).split(" ").join("_"));}
+function gc(tag,css,prop){
+  const d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  const v=getComputedStyle(d).getPropertyValue(prop).trim();
+  L(tag,prop+"="+(v===""?"(empty)":v.split(" ").join("_")));d.remove();
+}
+// linear-gradient
+gc("lg-2","background-image:linear-gradient(red,blue)","background-image");
+gc("lg-ang","background-image:linear-gradient(45deg,red,blue)","background-image");
+gc("lg-3","background-image:linear-gradient(to right,red 0%,green 50%,blue 100%)","background-image");
+gc("lg-rep","background-image:repeating-linear-gradient(45deg,red 0 10px,blue 10px 20px)","background-image");
+// radial-gradient
+gc("rg-c","background-image:radial-gradient(red,blue)","background-image");
+gc("rg-shape","background-image:radial-gradient(circle,red,blue)","background-image");
+gc("rg-size","background-image:radial-gradient(circle closest-side,red,blue)","background-image");
+gc("rg-at","background-image:radial-gradient(circle at 30% 40%,red,blue)","background-image");
+gc("rg-rep","background-image:repeating-radial-gradient(red 0 5px,blue 5px 10px)","background-image");
+// conic-gradient
+gc("cg-1","background-image:conic-gradient(red,blue)","background-image");
+gc("cg-at","background-image:conic-gradient(from 90deg at 50% 50%,red,blue)","background-image");
+gc("cg-rep","background-image:repeating-conic-gradient(red 0 30deg,blue 30deg 60deg)","background-image");
+// background size/position/repeat
+gc("bg-size","background-size:cover","background-size");
+gc("bg-size-2","background-size:50% auto","background-size");
+gc("bg-pos","background-position:center top","background-position");
+gc("bg-pos-px","background-position:10px 20px","background-position");
+gc("bg-rep","background-repeat:no-repeat","background-repeat");
+gc("bg-attach","background-attachment:fixed","background-attachment");
+gc("bg-clip","background-clip:content-box","background-clip");
+gc("bg-origin","background-origin:border-box","background-origin");
+// multi-layer
+gc("bgi-2","background-image:linear-gradient(red,blue),linear-gradient(green,yellow)","background-image");
+gc("bg-multi","background:red url('x.png') no-repeat center / cover","background-image");
+document.getElementById("out").textContent=out.join("\n");
+</script></body></html>

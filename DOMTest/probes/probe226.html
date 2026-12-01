@@ -1,0 +1,64 @@
+<!DOCTYPE html><html><body><div id="root"><span id="s">t</span></div>
+<script>
+(function () {
+    function eq(l,g,w){ window.__T(l, String(g)===String(w), 'got=['+g+'] want=['+w+']'); }
+    // ── A. childList mutation delivers a record ──────────────────────────────
+    var mo = new MutationObserver(function(){});
+    mo.observe(document.getElementById('root'), { childList: true });
+    var s = document.getElementById('s');
+    document.getElementById('root').removeChild(s);
+    var recs = mo.takeRecords();
+    eq('A1 one record', recs.length, '1');
+    eq('A2 type childList', recs[0].type, 'childList');
+    eq('A3 target is root', recs[0].target.id, 'root');
+    eq('A4 removedNodes has the span', recs[0].removedNodes.length, '1');
+    eq('A5 removedNodes[0].id', recs[0].removedNodes[0].id, 's');
+    mo.disconnect();
+
+    // ── B. attributes mutation with oldValue ─────────────────────────────────
+    var el = document.createElement('div');
+    el.setAttribute('data-k', 'old');
+    var mo2 = new MutationObserver(function(){});
+    mo2.observe(el, { attributes: true, attributeOldValue: true });
+    el.setAttribute('data-k', 'new');
+    var r2 = mo2.takeRecords();
+    eq('B1 one record', r2.length, '1');
+    eq('B2 type attributes', r2[0].type, 'attributes');
+    eq('B3 attributeName', r2[0].attributeName, 'data-k');
+    eq('B4 oldValue captured', r2[0].oldValue, 'old');
+
+    // ── C. characterData mutation ────────────────────────────────────────────
+    var tn = document.createTextNode('abc');
+    var mo3 = new MutationObserver(function(){});
+    mo3.observe(tn, { characterData: true, characterDataOldValue: true });
+    tn.data = 'xyz';
+    var r3 = mo3.takeRecords();
+    eq('C1 type characterData', r3[0].type, 'characterData');
+    eq('C2 oldValue', r3[0].oldValue, 'abc');
+    eq('C3 target is the text node', r3[0].target === tn, 'true');
+
+    // ── D. addedNodes on append ──────────────────────────────────────────────
+    var box = document.createElement('div');
+    var mo4 = new MutationObserver(function(){});
+    mo4.observe(box, { childList: true });
+    var kid = document.createElement('b');
+    box.appendChild(kid);
+    var r4 = mo4.takeRecords();
+    eq('D1 addedNodes has kid', r4[0].addedNodes.length, '1');
+    eq('D2 addedNodes[0] is kid', r4[0].addedNodes[0] === kid, 'true');
+    eq('D3 removedNodes empty', r4[0].removedNodes.length, '0');
+    mo4.disconnect();
+
+    // ── E. subtree option reaches descendants ────────────────────────────────
+    var outer = document.createElement('div');
+    var inner = document.createElement('div');
+    outer.appendChild(inner);
+    var mo5 = new MutationObserver(function(){});
+    mo5.observe(outer, { childList: true, subtree: true });
+    inner.appendChild(document.createElement('i'));
+    var r5 = mo5.takeRecords();
+    eq('E1 subtree sees descendant add', r5.length >= 1, 'true');
+    eq('E2 record target is inner', r5[0].target === inner, 'true');
+    mo5.disconnect();
+})();
+</script></body></html>

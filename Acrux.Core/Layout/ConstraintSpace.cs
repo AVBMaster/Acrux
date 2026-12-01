@@ -320,6 +320,66 @@ public struct ConstraintSpace
             .SetDpiScale(_dpiScale)
             .SetViewportSize(_viewportWidth, _viewportHeight);
 
+    /// <summary>
+    /// Exact structural comparison for fragment-cache reuse. Floats deliberately
+    /// disable reuse because their exclusion history cannot be summarized by the
+    /// scalar offsets below.
+    /// </summary>
+    public bool MatchesForCache(in ConstraintSpace other)
+    {
+        if ((_exclusionSpace?.HasExclusions ?? false) || (other._exclusionSpace?.HasExclusions ?? false))
+            return false;
+
+        return _availableInlineSize == other._availableInlineSize &&
+            _availableBlockSize == other._availableBlockSize &&
+            _inlineSizeValue.Equals(other._inlineSizeValue) &&
+            _blockSizeValue.Equals(other._blockSizeValue) &&
+            _percentageResolutionStorage == other._percentageResolutionStorage &&
+            _percentageResolutionInline.Equals(other._percentageResolutionInline) &&
+            _percentageResolutionBlock.Equals(other._percentageResolutionBlock) &&
+            _isFixedInlineSize == other._isFixedInlineSize &&
+            _isFixedBlockSize == other._isFixedBlockSize &&
+            _inlineAutoBehavior == other._inlineAutoBehavior &&
+            _blockAutoBehavior == other._blockAutoBehavior &&
+            _isShrinkToFit == other._isShrinkToFit &&
+            _writingMode == other._writingMode &&
+            _isNewFormattingContext == other._isNewFormattingContext &&
+            _isHiddenForPaint == other._isHiddenForPaint &&
+            _isTableCell == other._isTableCell &&
+            _fragmentationType == other._fragmentationType &&
+            _bfcBlockOffset.Equals(other._bfcBlockOffset) &&
+            _blockOffset.Equals(other._blockOffset) &&
+            _baselineAlgorithmType == other._baselineAlgorithmType &&
+            _bfcLineOffset.Equals(other._bfcLineOffset) &&
+            _direction == other._direction &&
+            _marginStrut.positive_margin.Equals(other._marginStrut.positive_margin) &&
+            _marginStrut.negative_margin.Equals(other._marginStrut.negative_margin) &&
+            _marginStrut.quirky_positive_margin.Equals(other._marginStrut.quirky_positive_margin) &&
+            _marginStrut.is_quirky_container_start == other._marginStrut.is_quirky_container_start &&
+            _marginStrut.discard_margins == other._marginStrut.discard_margins &&
+            _adjoiningObjectTypes == other._adjoiningObjectTypes &&
+            Nullable.Equals(_forcedBfcBlockOffset, other._forcedBfcBlockOffset) &&
+            Nullable.Equals(_optimisticBfcBlockOffset, other._optimisticBfcBlockOffset) &&
+            _expectedBfcBlockOffset.Equals(other._expectedBfcBlockOffset) &&
+            _clearanceOffset.Equals(other._clearanceOffset) &&
+            _isPushedByFloats == other._isPushedByFloats &&
+            _ancestorHasClearancePastAdjoiningFloats == other._ancestorHasClearancePastAdjoiningFloats &&
+            _rootFontSize.Equals(other._rootFontSize) &&
+            _viewportWidth.Equals(other._viewportWidth) &&
+            _viewportHeight.Equals(other._viewportHeight) &&
+            _scrollbarInline.Equals(other._scrollbarInline) &&
+            _scrollbarSpaceReserved == other._scrollbarSpaceReserved &&
+            StrutsMatch(_collapsedCellBorders, other._collapsedCellBorders) &&
+            _dpiScale.Equals(other._dpiScale);
+    }
+
+    private static bool StrutsMatch(BoxStrut? left, BoxStrut? right) =>
+        left.HasValue == right.HasValue &&
+        (!left.HasValue || (left.Value.Top.Equals(right.Value.Top) &&
+            left.Value.Right.Equals(right.Value.Right) &&
+            left.Value.Bottom.Equals(right.Value.Bottom) &&
+            left.Value.Left.Equals(right.Value.Left)));
+
     public override string ToString() =>
         $"ConstraintSpace(inline:{(HasDefiniteInlineSize ? _inlineSizeValue.ToString("F1") : "auto")}, block:{(HasDefiniteBlockSize ? _blockSizeValue.ToString("F1") : "auto")})";
 }

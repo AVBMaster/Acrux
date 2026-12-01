@@ -1,0 +1,25 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>scratch: percentage calc in layout</title>
+<style>
+#wrap { width: 400px; height: 200px; }
+#wrap > div { clear: both; }
+</style>
+</head>
+<body>
+<div id="wrap">
+<div id="a" style="width: calc(1%)"></div>
+<div id="b" style="width: calc(100% - 10px)"></div>
+<div id="c" style="width: calc(1px + 1%)"></div>
+<div id="d" style="width: calc(1em + 1%)"></div>
+<div id="e" style="width: calc(1vw + 1%)"></div>
+<div id="f" style="height: calc(10px + 10%)"></div>
+<div id="g" style="margin-left: calc(10px + 1%)"></div>
+<div id="h" style="padding-left: calc(10px + 1%)"></div>
+<div id="i" style="width: calc(50%)"></div>
+<div id="j" style="width: min(1%, 200px)"></div>
+<div id="k" style="padding-left: 10%"></div>
+<div id="l" style="margin-left: 10%"></div>
+<div id="m" style="width: calc(100% - 10px); padding: 0 1%"></div>
+</div>
+</body>
+</html>
