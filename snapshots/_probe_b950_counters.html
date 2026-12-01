@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => q='+JSON.stringify(v.quotes)+' ci='+JSON.stringify(v.counterIncrement)+' cr='+JSON.stringify(v.counterReset)+' cc='+JSON.stringify(v.counterSet)+' ct='+JSON.stringify(v.content)+' cs='+JSON.stringify(v.contentVisibility);};
+const out=[
+ mk('quotes:"«" "»"'),
+ mk('quotes:none'),
+ mk('counter-increment:section'),
+ mk('counter-increment:section 2'),
+ mk('counter-reset:section'),
+ mk('counter-reset:section 5'),
+ mk('counter-set:section 3'),
+ mk('content:"prefix"'),
+ mk('content:counter(section)'),
+ mk('content-visibility:auto'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
