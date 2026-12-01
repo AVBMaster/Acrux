@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => sm='+JSON.stringify(v.scrollMargin)+' smb='+JSON.stringify(v.scrollMarginBlock)+' sml='+JSON.stringify(v.scrollMarginLeft)+' sp='+JSON.stringify(v.scrollPadding)+' spb='+JSON.stringify(v.scrollPaddingBlock)+' spl='+JSON.stringify(v.scrollPaddingLeft)+' sg='+JSON.stringify(v.scrollbarGutter)+' sb='+JSON.stringify(v.scrollBehavior)+' sx='+JSON.stringify(v.scrollSnapType);};
+const out=[
+ mk('scroll-margin:10px'),
+ mk('scroll-margin:10px 20px 30px 40px'),
+ mk('scroll-margin-block:5px'),
+ mk('scroll-margin-left:8px'),
+ mk('scroll-padding:10px'),
+ mk('scroll-padding-block:5px'),
+ mk('scroll-padding-left:8px'),
+ mk('scrollbar-gutter:stable'),
+ mk('scrollbar-gutter:stable both-edges'),
+ mk('scroll-snap-type:x mandatory'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
