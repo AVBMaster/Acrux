@@ -35,9 +35,6 @@ public static class ComputedValueSerializer
     public static string? Get(ComputedStyle style, string property, bool includeShorthands)
     {
         if (style == null || string.IsNullOrEmpty(property)) return null;
-        // The echo-only properties answer from their one table: the canonical text the page wrote,
-        // or the value the engine says when nothing was written. A property that gains a real field
-        // and consumer is taken out of that table, so it is never answered twice.
         if (Acrux.Core.Css.Resolver.EchoedProperties.Find(property) is { } echo)
         {
             var written = style.GetEchoed(echo.Name);
@@ -974,7 +971,7 @@ public static class ComputedValueSerializer
                     "distribute-letter" or "distribute-all-letter" => "space-around",
                     _ => style.RubyAlign,
                 };
-            case "font-variant": return style.FontVariant;
+            case "font-variant": return FontVariantComputedText(style);
             // Both tag lists are said in tag order on this surface, with the last of a repeated tag
             // winning (CSS Fonts 4 §8.6/§10.1, measured) — the same helper the specified value reads.
             case "font-variation-settings":
@@ -1583,6 +1580,30 @@ public static class ComputedValueSerializer
             else if (p == "left") kept.Add(p);
         }
         return kept.Count == 0 ? "over" : string.Join(" ", kept);
+    }
+
+    /// <summary>The computed value of 'font-variant' is the aggregation of every non-initial value
+    /// across its longhands — font-variant-caps, -position, -ligatures, -numeric and
+    /// -east-asian — in that order, each contributing its own words (measured: setting only
+    /// font-variant-ligatures:common-ligatures reads 'font-variant' back as 'common-ligatures',
+    /// and font-variant-numeric:lining-nums tabular-nums reads 'lining-nums tabular-nums'). When
+    /// every longhand is at its initial the shorthand says 'normal'.</summary>
+    private static string FontVariantComputedText(ComputedStyle style)
+    {
+        var caps = style.FontVariantCaps;
+        var position = style.GetEchoed("font-variant-position");
+        var ligatures = style.GetEchoed("font-variant-ligatures");
+        var numeric = style.GetEchoed("font-variant-numeric");
+        var eastAsian = style.GetEchoed("font-variant-east-asian");
+
+        var words = new System.Collections.Generic.List<string>(4);
+        if (!string.IsNullOrEmpty(caps) && caps != "normal") words.Add(caps);
+        if (!string.IsNullOrEmpty(position) && position != "normal") words.Add(position);
+        if (!string.IsNullOrEmpty(ligatures) && ligatures != "normal") words.Add(ligatures);
+        if (!string.IsNullOrEmpty(numeric) && numeric != "normal") words.Add(numeric);
+        if (!string.IsNullOrEmpty(eastAsian) && eastAsian != "normal") words.Add(eastAsian);
+
+        return words.Count == 0 ? "normal" : string.Join(" ", words);
     }
 
     /// <summary>The computed value of 'will-change' is the list of identifiers the page named, each
