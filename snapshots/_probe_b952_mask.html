@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');d.style.width='40px';d.style.height='30px';document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => mi='+JSON.stringify(v.maskImage)+' ms='+JSON.stringify(v.maskSize)+' mp='+JSON.stringify(v.maskPosition)+' mr='+JSON.stringify(v.maskRepeat)+' mc='+JSON.stringify(v.maskComposite)+' mo='+JSON.stringify(v.maskOrigin)+' mm='+JSON.stringify(v.maskMode)+' mask='+JSON.stringify(v.mask);};
+const out=[
+ mk('mask-image:linear-gradient(black,transparent)'),
+ mk('mask-size:50% 50%'),
+ mk('mask-position:center'),
+ mk('mask-repeat:no-repeat'),
+ mk('mask-composite:add'),
+ mk('mask-mode:luminance'),
+ mk('mask-origin:border-box'),
+ mk('mask:none'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>

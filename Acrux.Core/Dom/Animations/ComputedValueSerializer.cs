@@ -2675,7 +2675,10 @@ public static class ComputedValueSerializer
                 parts.Add(Css.ImageValueCanonicalizer.Canonicalize(image));
             var p = At(List(position), i);
             var s = At(List(size), i);
-            if (p.Length > 0 && p != "0% 0%") parts.Add(p);
+            // A size needs the position it belongs to: '0% 0% / 50% 50%' reads the position even at
+            // its initial once a size is present, because '/ size' cannot stand alone (measured:
+            // 'mask-size: 50% 50%' alone computes '0% 0% / 50% 50%').
+            if (p.Length > 0 && (p != "0% 0%" || (s.Length > 0 && s != "auto"))) parts.Add(p);
             if (s.Length > 0 && s != "auto") { parts.Add("/"); parts.Add(s); }
             var r = At(List(repeat), i);
             // A mask layer that only repeats says nothing: the initial is 'repeat' for one axis and
