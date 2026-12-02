@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><head><style>body{margin:0}
+.t1{color:red}
+@media (min-width:100px){.t1{color:green}}
+@supports (display:grid){.t2{color:blue}}
+@supports not (display:grid){.t2{color:red}}
+.t3:has(.child){color:purple}
+.t4:is(.x,.y){color:orange}
+.t5:where(.x,.y){color:pink}
+</style></head><body>
+<div id=host>
+<div class="t1" id=t1>t1</div>
+<div class="t2" id=t2>t2</div>
+<div class="t3" id=t3>t3<span class="child"></span></div>
+<div class="t4 x" id=t4>t4</div>
+<div class="t5 x" id=t5>t5</div>
+</div>
+<pre id=out></pre><script>
+const ids=['t1','t2','t3','t4','t5'];
+const lines=ids.map(id=>id+'='+getComputedStyle(document.getElementById(id)).color);
+document.getElementById('out').textContent=lines.join('\n');
+document.title=lines.join(' | ');
+</script></body></html>
