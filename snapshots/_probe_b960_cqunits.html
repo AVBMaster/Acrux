@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><style>body{margin:0}
+#host{container-type:inline-size;width:100px}
+#host2{container-type:size;width:80px;height:200px}
+.w{background:lime}
+</style></head><body>
+<div id=host>
+<div class=w id=u1 style="width:50cqw;height:4px"></div>
+<div class=w id=u2 style="width:25cqi;height:4px"></div>
+<div class=w id=u3 style="width:50vw;height:4px"></div>
+</div>
+<div id=host2>
+<div class=w id=u4 style="width:25cqh;height:4px"></div>
+<div class=w id=u5 style="width:50cqb;height:4px"></div>
+<div class=w id=u6 style="width:25cqmin;height:4px"></div>
+</div>
+<pre id=out></pre><script>
+var o=[];
+['u1','u2','u3','u4','u5','u6'].forEach(function(id){
+  var el=document.getElementById(id);
+  o.push(id+'='+document.getElementById(id).getBoundingClientRect().width);
+});
+document.getElementById('out').textContent=o.join('\n');
+</script></body></html>

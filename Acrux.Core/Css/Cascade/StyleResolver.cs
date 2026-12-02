@@ -388,6 +388,11 @@ public class StyleResolver
         // element's clone plus the pseudo-element's own declarations. Re-resolving it here would
         // find no rule at all and quietly replace that style with plain inheritance, which
         // drops every declaration except the inherited ones (font-size, position, background).
+        // Container-query units (cqw/cqi/…) read the nearest container's size, not the viewport
+        // (CSS Containment 3 §8). This element's own declarations resolve against the container
+        // its ancestors establish, so the scope wraps its own style resolution; a container the
+        // element itself establishes applies to its descendants below.
+        using var _containerScope = ContainerUnitContext.Use(NearestContainerSize(element));
         var style = element.IsGeneratedPseudoElement && element.ComputedStyle != null
             ? element.ComputedStyle
             : ResolveStyle(element, parent);
@@ -396,6 +401,42 @@ public class StyleResolver
             if (child is Element childEl)
                 ResolveTree(childEl, style);
         }
+    }
+
+    /// <summary>The inline/block size of the nearest ancestor that establishes a size container,
+    /// which container-query units resolve against (CSS Containment 3 §8). Returns null when no
+    /// ancestor is a container, so the units fall back to the viewport. An 'inline-size' container
+    /// exposes its inline size and no block size; a 'size' container exposes both.</summary>
+    private static ContainerUnitContext.Size? NearestContainerSize(Element element)
+    {
+        for (var a = element.ParentElement; a != null; a = a.ParentElement)
+        {
+            var type = a.ComputedStyle?.GetEchoed("container-type");
+            if (type is null || type.Equals("normal", StringComparison.OrdinalIgnoreCase)) continue;
+
+            var box = a.LayoutBox;
+            float inline, block;
+            if (box != null)
+            {
+                inline = box.ContentBox.Width;
+                block = box.ContentBox.Height;
+            }
+            else if (DefiniteContainerSize(a.ComputedStyle!, type!, out var w, out var h))
+            {
+                inline = w;
+                block = h;
+            }
+            else
+            {
+                continue;
+            }
+            // An 'inline-size' container only guarantees its inline size: a cqh/cqb against it
+            // falls back to the block size of last resort by publishing no block size.
+            return type.Equals("size", StringComparison.OrdinalIgnoreCase)
+                ? new ContainerUnitContext.Size(inline, block)
+                : new ContainerUnitContext.Size(inline, 0);
+        }
+        return null;
     }
 
     private void MatchUAStyles(Element element, CascadeResolverState state)

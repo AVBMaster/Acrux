@@ -7,6 +7,16 @@ public abstract class Length
 {
     public abstract float ToPixels(float reference, float rootFontSize, float viewportWidth, float viewportHeight);
 
+    /// <summary>The container-query base (inline, block) the ambient container publishes, falling
+    /// back to the viewport when no ancestor establishes a container — which is what an uncontained
+    /// element's container is (CSS Containment 3 §8).</summary>
+    internal static (float Inline, float Block) ContainerSize(float viewportWidth, float viewportHeight)
+    {
+        var c = ContainerUnitContext.Current;
+        if (c is { } s) return (s.InlineSize, s.BlockSize);
+        return (viewportWidth, viewportHeight);
+    }
+
     /// <summary>
     /// Metrics of the element currently being resolved, when a font-relative
     /// unit (ch/ex/cap/ic/lh…) needs real glyph dimensions. Null outside a
@@ -511,12 +521,15 @@ public class IcLength : Length
     public override string ToString() => $"{Value}ic";
 }
 
-// Container query units (temporarily mapped to viewport until container support)
+// Container query units. Each reads the nearest container's inline/block size through the
+// ambient ContainerUnitContext (CSS Containment 3 §8); with no container in scope they fall
+// back to the viewport, which is what an uncontained element's container is.
 public class CqWLength : Length
 {
     public float Value { get; }
     public CqWLength(float value) => Value = value;
-    public override float ToPixels(float reference, float rootFontSize, float viewportWidth, float viewportHeight) => Value * viewportWidth / 100f;
+    public override float ToPixels(float reference, float rootFontSize, float viewportWidth, float viewportHeight)
+        => Value * ContainerSize(viewportWidth, viewportHeight).Inline / 100f;
     public override string ToString() => $"{Value}cqw";
 }
 
@@ -524,7 +537,8 @@ public class CqHLength : Length
 {
     public float Value { get; }
     public CqHLength(float value) => Value = value;
-    public override float ToPixels(float reference, float rootFontSize, float viewportWidth, float viewportHeight) => Value * viewportHeight / 100f;
+    public override float ToPixels(float reference, float rootFontSize, float viewportWidth, float viewportHeight)
+        => Value * ContainerSize(viewportWidth, viewportHeight).Block / 100f;
     public override string ToString() => $"{Value}cqh";
 }
 
@@ -532,7 +546,8 @@ public class CqILength : Length
 {
     public float Value { get; }
     public CqILength(float value) => Value = value;
-    public override float ToPixels(float reference, float rootFontSize, float viewportWidth, float viewportHeight) => Value * viewportWidth / 100f;
+    public override float ToPixels(float reference, float rootFontSize, float viewportWidth, float viewportHeight)
+        => Value * ContainerSize(viewportWidth, viewportHeight).Inline / 100f;
     public override string ToString() => $"{Value}cqi";
 }
 
@@ -540,7 +555,8 @@ public class CqBLength : Length
 {
     public float Value { get; }
     public CqBLength(float value) => Value = value;
-    public override float ToPixels(float reference, float rootFontSize, float viewportWidth, float viewportHeight) => Value * viewportHeight / 100f;
+    public override float ToPixels(float reference, float rootFontSize, float viewportWidth, float viewportHeight)
+        => Value * ContainerSize(viewportWidth, viewportHeight).Block / 100f;
     public override string ToString() => $"{Value}cqb";
 }
 
@@ -548,7 +564,11 @@ public class CqMinLength : Length
 {
     public float Value { get; }
     public CqMinLength(float value) => Value = value;
-    public override float ToPixels(float reference, float rootFontSize, float viewportWidth, float viewportHeight) => Value * Math.Min(viewportWidth, viewportHeight) / 100f;
+    public override float ToPixels(float reference, float rootFontSize, float viewportWidth, float viewportHeight)
+    {
+        var (a, b) = ContainerSize(viewportWidth, viewportHeight);
+        return Value * Math.Min(a, b) / 100f;
+    }
     public override string ToString() => $"{Value}cqmin";
 }
 
@@ -556,7 +576,11 @@ public class CqMaxLength : Length
 {
     public float Value { get; }
     public CqMaxLength(float value) => Value = value;
-    public override float ToPixels(float reference, float rootFontSize, float viewportWidth, float viewportHeight) => Value * Math.Max(viewportWidth, viewportHeight) / 100f;
+    public override float ToPixels(float reference, float rootFontSize, float viewportWidth, float viewportHeight)
+    {
+        var (a, b) = ContainerSize(viewportWidth, viewportHeight);
+        return Value * Math.Max(a, b) / 100f;
+    }
     public override string ToString() => $"{Value}cqmax";
 }
 
@@ -1865,8 +1889,18 @@ private System.Collections.Generic.List<AppliedTextDecoration>? _appliedTextDeco
             case PercentLength:
             case IntrinsicLength:
             case FarEdgeLength:
-            case CqWLength or CqHLength or CqILength or CqBLength or CqMinLength or CqMaxLength:
                 return length;
+            // A container-query unit resolves against the ambient container, which style resolution
+            // publishes; price it to a pixel here so it is definite like any other computed length
+            // (CSS Containment 3 §8). With no container in scope ContainerSize falls back to the
+            // viewport, and a 'size'-unknown container keeps its authored unit for the layout pass.
+            case CqWLength or CqHLength or CqILength or CqBLength or CqMinLength or CqMaxLength
+                when ContainerUnitContext.Current is not null:
+            {
+                float cqPx = length.ToPixels(FontSize > 0 ? FontSize : 16f, RootFontSizeOrInitial,
+                    ComputedViewportWidth, ComputedViewportHeight);
+                return float.IsNaN(cqPx) || float.IsInfinity(cqPx) ? length : new PixelLength(cqPx);
+            }
             // A percentage inside an expression is a share of a box no one has measured yet, and
             // the layout owns it; an expression without one is a number by now.
             case MathLength math when math.Expression.Contains('%'):
