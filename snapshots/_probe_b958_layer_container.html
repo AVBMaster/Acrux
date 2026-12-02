@@ -1,0 +1,23 @@
+<!DOCTYPE html><html><head><style>body{margin:0}
+@layer base, special;
+@layer base{.c1{color:red}}
+@layer special{.c1{color:green}}
+@container (min-width:50px){.c2{color:blue}}
+.c3:nth-child(2 of .c3){color:orange}
+.c4:is(#host .c4){color:purple}
+.c5{color:pink}
+@layer base{.c5{color:red}}
+</style></head><body>
+<div id=host style="container-type:inline-size;width:100px">
+<div class="c1" id=t1>c1</div>
+<div class="c2" id=t2>c2</div>
+<div class="c3" id=t3>c3</div>
+<div class="c3" id=t4>c3b</div>
+<div class="c4" id=t5>c4</div>
+<div class="c5" id=t6>c5</div>
+</div>
+<pre id=out></pre><script>
+const ids=['t1','t2','t3','t4','t5','t6'];
+const lines=ids.map(id=>id+'='+getComputedStyle(document.getElementById(id)).color);
+document.getElementById('out').textContent=lines.join('\n');
+</script></body></html>
