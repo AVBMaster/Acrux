@@ -1,0 +1,5 @@
+<!DOCTYPE html><html><head><style>
+.c5{color:pink}
+@layer base{.c5{color:red}}
+</style></head><body><div class="c5" id=t>c5</div>
+<pre id=out></pre><script>document.getElementById('out').textContent='t='+getComputedStyle(document.getElementById('t')).color+' win='+(getComputedStyle(document.getElementById('t')).color=='rgb(255, 192, 203)'?'pink':'red');</script></body></html>

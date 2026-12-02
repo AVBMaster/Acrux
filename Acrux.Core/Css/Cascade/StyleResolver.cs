@@ -36,6 +36,16 @@ public class StyleResolver
     /// 'window.matchMedia' cannot drift apart mid-document, and so that the device scale the page
     /// is being rasterised at reaches 'resolution' (CSS Media Queries 4 §7.9).</summary>
     private MediaQueryEnvironment _mediaEnv = MediaQueryEnvironment.Default(1024, 768, "light");
+    /// <summary>Each cascade layer name mapped to its ordering index, registered on first mention
+    /// across every author stylesheet of this resolve (CSS Cascade Layers 5 §6.1). The unlayered
+    /// rules sit in a layer after every named one, so they win over any layered rule of the same
+    /// origin and importance.</summary>
+    private readonly Dictionary<string, int> _layerOrder = new(StringComparer.Ordinal);
+    private int _layerCounter;
+
+    /// <summary>The layer index the unlayered author rules sit in: beyond every named layer, so an
+    /// unlayered rule beats a layered one regardless of source order (CSS Cascade Layers 5 §1).</summary>
+    private const int UnlayeredLayerOrder = int.MaxValue - 1;
 
     private sealed class CandidateRule
     {
@@ -185,6 +195,8 @@ public class StyleResolver
         _authorRules.Classes.Clear();
         _authorRules.Tags.Clear();
         _indexOrder = 0;
+        _layerOrder.Clear();
+        _layerCounter = 0;
 
         if (_uaSheet != null)
         {
@@ -197,7 +209,7 @@ public class StyleResolver
             if (!MediaQueryEvaluator.Evaluate(sheet.MediaText, _viewportWidth, _viewportHeight, _colorScheme, _mediaEnv))
                 continue;
             int position = 0;
-            IndexRules(sheet.ChildRules, _authorRules, CascadeOrigin.Author, 0, treeOrder, ref position, null);
+            IndexRules(sheet.ChildRules, _authorRules, CascadeOrigin.Author, UnlayeredLayerOrder, treeOrder, ref position, null);
         }
         _treeOrderCounter = 0;
         _indexReady = true;
@@ -245,11 +257,31 @@ public class StyleResolver
                 nested.Add(container);
                 IndexRules(container.ChildRules, index, origin, layerOrder, treeOrder, ref position, nested);
             }
+            else if (rule is StyleRuleLayerBlock layerBlock)
+            {
+                // A cascade layer block indexes its rules into the layer it names, which is
+                // registered on first mention so a layer named later sorts after one named
+                // earlier (CSS Cascade Layers 5 §1, §6.1).
+                int nestedLayerOrder = LayerOrderOf(layerBlock);
+                IndexRules(layerBlock.ChildRules, index, origin, nestedLayerOrder, treeOrder, ref position, containers);
+            }
             else if (rule is StyleRuleGroup group)
             {
                 IndexRules(group.ChildRules, index, origin, layerOrder, treeOrder, ref position, containers);
             }
         }
+    }
+
+    /// <summary>The ordering index of a cascade layer, registering it on first mention so a layer
+    /// named later sorts after one named earlier (CSS Cascade Layers 5 §1, §6.1). The name is the
+    /// layer's dotted path, so 'a' and 'a.b' are distinct layers.</summary>
+    private int LayerOrderOf(StyleRuleLayerBlock layerBlock)
+    {
+        var name = layerBlock.LayerName.Count > 0 ? string.Join(".", layerBlock.LayerName) : "";
+        if (_layerOrder.TryGetValue(name, out var order)) return order;
+        order = _layerCounter++;
+        _layerOrder[name] = order;
+        return order;
     }
 
     private static void AddCandidate(RuleIndex index, CandidateRule candidate)

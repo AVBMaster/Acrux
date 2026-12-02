@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><style>
+@layer base, special;
+@layer base{.c1{color:red}}
+@layer special{.c1{color:green}}
+.c5{color:pink}
+@layer base{.c5{color:red}}
+</style></head><body>
+<div id=host style="container-type:inline-size;width:100px">
+<div class="c5" id=t6>c5</div>
+</div>
+<pre id=out></pre><script>document.getElementById('out').textContent='t6='+getComputedStyle(document.getElementById('t6')).color;</script></body></html>

@@ -1,0 +1,6 @@
+<!DOCTYPE html><html><head><style>
+@layer base, special;
+@layer base{.x{color:red}}
+.x{color:green}
+</style></head><body><div class="x" id=t>x</div>
+<pre id=out></pre><script>document.getElementById('out').textContent='t='+getComputedStyle(document.getElementById('t')).color;</script></body></html>
