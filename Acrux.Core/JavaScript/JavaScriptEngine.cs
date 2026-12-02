@@ -5485,19 +5485,6 @@ public class JavaScriptEngine : IDisposable
                         journal.push({ generation: journalGeneration, seq: ++journalSequence, change: change });
                     }
                     pruneJournal();
-                    scheduleDelivery();
-                }
-
-                // DOM §4.5.6.1: the callback runs as a microtask once the current operation finishes,
-                // not synchronously inside the mutation. Schedule one delivery per turn.
-                var deliveryScheduled = false;
-                function scheduleDelivery() {
-                    if (deliveryScheduled) return;
-                    deliveryScheduled = true;
-                    window.queueMicrotask(function () {
-                        deliveryScheduled = false;
-                        deliver(null);
-                    });
                 }
 
                 // A registration only hears about mutations made after it was put in place, and an entry
