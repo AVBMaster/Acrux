@@ -1,0 +1,12 @@
+<!doctype html><html><body style="margin:0"><div id=out></div><script>
+var o=[];
+function g(tag,cc,ic,prop){
+  var c=document.createElement("div");c.style.cssText=cc;
+  var d=document.createElement("div");d.setAttribute("style",ic);c.appendChild(d);document.body.appendChild(c);
+  o.push(tag+"="+getComputedStyle(d).getPropertyValue(prop).trim().split(" ").join("_"));c.remove();
+}
+g("calc-cqw","container-type:inline-size;width:100px","width:calc(10cqw + 1px)","width");
+g("calc-cqi","container-type:inline-size;width:200px","width:calc(5cqi + 2px)","width");
+g("calc-cqh","container-type:size;width:100px;height:80px","height:calc(10cqh + 1px)","height");
+document.getElementById("out").textContent=o.join("\n");
+</script></body></html>

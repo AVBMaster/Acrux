@@ -565,6 +565,15 @@ public static class CssMathValue
             "svmax" => ("length", "svmax", 1),
             "lvmax" => ("length", "lvmax", 1),
             "dvmax" => ("length", "dvmax", 1),
+            // Container-query units are lengths too (CSS Containment 3 §8): they resolve against
+            // the nearest container at pricing time, so inside a math expression they type as a
+            // length and keep their own unit until then, like the viewport units above.
+            "cqw" => ("length", "cqw", 1),
+            "cqh" => ("length", "cqh", 1),
+            "cqi" => ("length", "cqi", 1),
+            "cqb" => ("length", "cqb", 1),
+            "cqmin" => ("length", "cqmin", 1),
+            "cqmax" => ("length", "cqmax", 1),
             "fr" => ("flex", "fr", 1),
             "deg" => ("angle", "deg", 1),
             "grad" => ("angle", "deg", 0.9),

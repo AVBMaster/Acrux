@@ -1026,6 +1026,15 @@ public static class CssFunctionEvaluator
     public static IDisposable UsePercentageBase(float value, bool priced = false)
         => new PercentageBaseScope(value, priced);
 
+    /// <summary>The container-query base (inline, block) the ambient container publishes, falling
+    /// back to the viewport when no ancestor establishes a container (CSS Containment 3 §8).</summary>
+    private static (float Inline, float Block) ContainerQueryBase(float viewportWidth, float viewportHeight)
+    {
+        var c = Acrux.Core.Dom.ContainerUnitContext.Current;
+        if (c is { } s) return (s.InlineSize, s.BlockSize);
+        return (viewportWidth, viewportHeight);
+    }
+
     private static float ConvertUnit(float value, string unit, float parentFontSize, float rootFontSize, float viewportWidth, float viewportHeight)
     {
         // Font-relative units inside math functions use the element's real
@@ -1060,6 +1069,7 @@ public static class CssFunctionEvaluator
         // 'q', which this switch never had and which therefore resolved as a pixel, resolves.
         if (Acrux.Core.Dom.Length.TryAbsoluteUnitPixels(unit, out var pixelsPerUnit))
             return (float)(value * pixelsPerUnit);
+        var (cqInline, cqBlock) = ContainerQueryBase(viewportWidth, viewportHeight);
         return unit switch
         {
             "em" => value * parentFontSize,            "rem" => value * rootFontSize,
@@ -1076,12 +1086,15 @@ public static class CssFunctionEvaluator
             "lvh" => value * viewportHeight / 100f,
             "dvw" => value * viewportWidth / 100f,
             "dvh" => value * viewportHeight / 100f,
-            "cqw" => value * viewportWidth / 100f,
-            "cqh" => value * viewportHeight / 100f,
-            "cqi" => value * viewportWidth / 100f,
-            "cqb" => value * viewportHeight / 100f,
-            "cqmin" => value * Math.Min(viewportWidth, viewportHeight) / 100f,
-            "cqmax" => value * Math.Max(viewportWidth, viewportHeight) / 100f,
+            // Container-query units resolve against the ambient container, not the viewport
+            // (CSS Containment 3 §8); ContainerQueryBase falls back to the viewport when no
+            // ancestor establishes a container, which is what an uncontained element's is.
+            "cqw" => value * cqInline / 100f,
+            "cqh" => value * cqBlock / 100f,
+            "cqi" => value * cqInline / 100f,
+            "cqb" => value * cqBlock / 100f,
+            "cqmin" => value * Math.Min(cqInline, cqBlock) / 100f,
+            "cqmax" => value * Math.Max(cqInline, cqBlock) / 100f,
             "ex" => value * parentFontSize * 0.5f,
             "ch" => value * parentFontSize * 0.5f,
             "ic" => value * parentFontSize,
