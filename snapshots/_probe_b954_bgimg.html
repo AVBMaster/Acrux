@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');d.style.width='60px';d.style.height='40px';document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => bi='+JSON.stringify(v.backgroundImage)+' br='+JSON.stringify(v.backgroundRepeat)+' ba='+JSON.stringify(v.backgroundAttachment)+' bg='+JSON.stringify(v.background);};
+const out=[
+ mk('background-image:linear-gradient(red,blue)'),
+ mk('background-image:url(a.png),url(b.png)'),
+ mk('background-repeat:repeat-x,no-repeat'),
+ mk('background-attachment:fixed,scroll'),
+ mk('background:red url(a.png) no-repeat center'),
+ mk('background:linear-gradient(red,blue) center/cover no-repeat'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
