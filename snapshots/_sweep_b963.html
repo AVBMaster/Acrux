@@ -1,0 +1,24 @@
+<!doctype html><html><head><style>body{margin:8px;font:14px monospace}</style></head>
+<body><div id=out></div><script>
+var o=[];
+function L(t,css,p){
+  var d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  var v=getComputedStyle(d).getPropertyValue(p).trim();o.push(t+"~"+(v||"(empty)"));d.remove();
+}
+L("tep-under","text-emphasis-position:under right","text-emphasis-position");
+L("tep-over","text-emphasis-position:over left","text-emphasis-position");
+L("tst-normal","text-spacing-trim:normal","text-spacing-trim");
+L("tst-space-all","text-spacing-trim:space-all","text-spacing-trim");
+L("wsc-discard","white-space-collapse:discard","white-space-collapse");
+L("tbt-both","text-box-trim:both","text-box-trim");
+L("ruby-over","ruby-position:over","ruby-position");
+L("ruby-interchar","ruby-position:inter-character","ruby-position");
+L("twm-wrap","text-wrap-mode:wrap","text-wrap-mode");
+L("twm-nowrap","text-wrap-mode:nowrap","text-wrap-mode");
+L("tw-pretty","text-wrap:pretty","text-wrap-style");
+L("tw-balance","text-wrap:balance","text-wrap-mode");
+L("line-fit-none","line-fit:none","line-fit");
+L("line-fit-scale","line-fit:scale-down","line-fit");
+L("interpuncts","text-spacing-normal:trim-start allow-end","text-spacing-normal");
+document.getElementById("out").textContent=o.join("\n");
+</script></body></html>
