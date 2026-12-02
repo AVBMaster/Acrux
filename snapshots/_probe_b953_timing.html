@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => tf='+JSON.stringify(v.transitionTimingFunction)+' ttfn='+JSON.stringify(v.animationTimingFunction)+' ac='+JSON.stringify(v.animationComposition)+' tb='+JSON.stringify(v.transitionBehavior);};
+const out=[
+ mk('transition-timing-function:cubic-bezier(0.25,0.1,0.25,1)'),
+ mk('transition-timing-function:steps(4,end)'),
+ mk('transition-timing-function:steps(5)'),
+ mk('transition-timing-function:linear(0,0.25 25%,1)'),
+ mk('transition-timing-function:ease-in-out'),
+ mk('animation-composition:accumulate'),
+ mk('animation-composition:add,replace'),
+ mk('transition-behavior:allow-discrete'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
