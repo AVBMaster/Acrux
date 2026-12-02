@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><style>body{margin:0}</style></head><body>
+<div id=host></div>
+<pre id=out></pre><script>
+const mk=(css)=>{const d=document.createElement('div');d.style.width='60px';d.style.height='40px';document.getElementById('host').appendChild(d);d.style.cssText=css;const v=getComputedStyle(d);
+return css+' => bi='+JSON.stringify(v.backgroundImage)+' fi='+JSON.stringify(v.filter);};
+const out=[
+ mk('background-image:conic-gradient(red,blue)'),
+ mk('background-image:conic-gradient(from 45deg,red,blue)'),
+ mk('background-image:conic-gradient(at 50% 50%,red,blue)'),
+ mk('background-image:radial-gradient(circle,red,blue)'),
+ mk('background-image:radial-gradient(ellipse at center,red,blue)'),
+ mk('filter:blur(3px) brightness(0.8)'),
+ mk('filter:sepia(50%) saturate(2)'),
+ mk('filter:drop-shadow(2px 2px 0 black)'),
+];
+document.getElementById('out').textContent=out.join('\n');
+</script></body></html>
