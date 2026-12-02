@@ -676,6 +676,13 @@ public static class CssPropertyApplier
             case "border-left-color": style.BorderLeftColor = ColorParser.Parse(value, style); MarkCurrentColor(style, CurrentColorSlot.BorderLeft, value); break;
             case "border-radius": ParseBorderRadius(value, style); break;
             case "border-top-left-radius": ApplyRadiusPair(style, value, 0); break;
+            // The corner-shape family (CSS Borders 4 §5): one to four shapes. The echo table has
+            // already validated the word, so these only map it to the paint-time enum.
+            case "corner-shape": ApplyCornerShapeShorthand(value, style); break;
+            case "corner-top-left-shape": style.CornerTopLeftShape = ParseCornerShape(value); break;
+            case "corner-top-right-shape": style.CornerTopRightShape = ParseCornerShape(value); break;
+            case "corner-bottom-right-shape": style.CornerBottomRightShape = ParseCornerShape(value); break;
+            case "corner-bottom-left-shape": style.CornerBottomLeftShape = ParseCornerShape(value); break;
             case "border-top-right-radius": ApplyRadiusPair(style, value, 1); break;
             case "border-bottom-right-radius": ApplyRadiusPair(style, value, 2); break;
             case "border-bottom-left-radius": ApplyRadiusPair(style, value, 3); break;
@@ -3366,6 +3373,37 @@ public static class CssPropertyApplier
         style.BorderTopRightRadiusY = ry[1];
         style.BorderBottomRightRadiusY = ry[2];
         style.BorderBottomLeftRadiusY = ry[3];
+    }
+
+    /// <summary>One corner's curve (CSS Borders 4 §5). The echo table has already validated the
+    /// word, so this only maps it to the paint-time enum.</summary>
+    private static CornerShape ParseCornerShape(string value) => value.Trim().ToLowerInvariant() switch
+    {
+        "bevel" => CornerShape.Bevel,
+        "scoop" => CornerShape.Scoop,
+        "notch" => CornerShape.Notch,
+        "square" => CornerShape.Square,
+        _ => CornerShape.Round,
+    };
+
+    /// <summary>The 'corner-shape' shorthand: one to four shapes expanded to top-left, top-right,
+    /// bottom-right, bottom-left following the CSS corner repetition rules.</summary>
+    private static void ApplyCornerShapeShorthand(string value, ComputedStyle style)
+    {
+        var words = Acrux.Core.Css.MaskLayerParser.SplitTopLevel(value, ' ');
+        var shapes = new CornerShape[words.Count];
+        for (int i = 0; i < words.Count; i++) shapes[i] = ParseCornerShape(words[i]);
+        var c = shapes.Length switch
+        {
+            1 => new[] { shapes[0], shapes[0], shapes[0], shapes[0] },
+            2 => new[] { shapes[0], shapes[1], shapes[0], shapes[1] },
+            3 => new[] { shapes[0], shapes[1], shapes[2], shapes[1] },
+            _ => shapes,
+        };
+        style.CornerTopLeftShape = c[0];
+        style.CornerTopRightShape = c[1];
+        style.CornerBottomRightShape = c[2];
+        style.CornerBottomLeftShape = c[3];
     }
 
     /// <summary>Expand a 1-to-4 radius list into top-left, top-right, bottom-right,

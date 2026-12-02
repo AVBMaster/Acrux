@@ -861,6 +861,11 @@ public class ComputedStyle
     public float BorderTopRightRadiusY { get; set; }
     public float BorderBottomLeftRadiusY { get; set; }
     public float BorderBottomRightRadiusY { get; set; }
+    // The curve each corner takes (CSS Borders 4 §5), top-left, top-right, bottom-left, bottom-right.
+    public CornerShape CornerTopLeftShape { get; set; } = CornerShape.Round;
+    public CornerShape CornerTopRightShape { get; set; } = CornerShape.Round;
+    public CornerShape CornerBottomLeftShape { get; set; } = CornerShape.Round;
+    public CornerShape CornerBottomRightShape { get; set; } = CornerShape.Round;
 
     public DisplayType Display { get; set; } = DisplayType.Block;
     public PositionType Position { get; set; } = PositionType.Static;
@@ -2286,6 +2291,11 @@ public static class CssFloatKeywords
 /// (it wins the collapsing-border comparison 'none' loses, and the computed value prints it), but no
 /// line is painted for it — so every consumer that asks whether a border is there asks this way.</summary>
 public enum BorderStyle { None, Solid, Dashed, Dotted, Double, Groove, Ridge, Inset, Outset, Hidden }
+
+/// <summary>The shape one rounded corner's curve takes (CSS Borders 4 §5): a circular arc
+/// ('round', the default), a straight bevel, a concave 'scoop', a square cut 'notch' or a sharp
+/// 'square'. Only meaningful when the corner has a non-zero border-radius.</summary>
+public enum CornerShape { Round, Bevel, Scoop, Notch, Square }
 public enum FontWeight
 {
     Thin = 100, ExtraLight = 200, Light = 300, Normal = 400, Medium = 500,

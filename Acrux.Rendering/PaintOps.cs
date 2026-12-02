@@ -96,6 +96,12 @@ public class DrawRectOp : PaintOp
     /// When set it overrides the scalar <see cref="BorderRadius"/> for the fill.
     /// </summary>
     public SKPoint[]? CornerRadii { get; set; }
+    /// <summary>
+    /// Optional per-corner curve shapes [TL, TR, BR, BL] (CSS Borders 4 §5) matching the
+    /// <see cref="CornerRadii"/> order. When any entry is non-round the fill path is built
+    /// corner by corner rather than as a plain rounded rectangle.
+    /// </summary>
+    public Acrux.Core.Dom.CornerShape[]? CornerShapes { get; set; }
 
     public override void Reset()
     {
@@ -107,6 +113,7 @@ public class DrawRectOp : PaintOp
         BorderTopStyle = BorderRightStyle = BorderBottomStyle = BorderLeftStyle = BorderStyle.None;
         BorderRadius = 0;
         CornerRadii = null;
+        CornerShapes = null;
     }
 
     public override void Execute(SKCanvas canvas)
@@ -115,6 +122,21 @@ public class DrawRectOp : PaintOp
                          BorderBottomWidth > 0 || BorderLeftWidth > 0;
         bool hasFill = FillColor.Alpha > 0;
 
+        // A non-round corner shape needs a custom path even when the box has a border-radius,
+        // so it is checked before the rounded-rectangle branch that would ignore the shape.
+        if (hasFill && HasShapedCorner)
+        {
+            using var shapedPath = BuildShapedFillPath(canvas);
+            using var fillPaint = new SKPaint
+            {
+                Color = FillColor,
+                Style = SKPaintStyle.Fill,
+                IsAntialias = true
+            };
+            canvas.DrawPath(shapedPath, fillPaint);
+            return;
+        }
+
         if ((BorderRadius > 0 || CornerRadii != null) && (hasFill || hasBorder))
         {
             ExecuteWithRoundRect(canvas, hasFill, hasBorder);
@@ -122,6 +144,65 @@ public class DrawRectOp : PaintOp
         else
         {
             ExecuteWithFlatRect(canvas, hasFill, hasBorder);
+        }
+    }
+
+    private bool HasShapedCorner =>
+        CornerShapes is { } s && (s[0] != Acrux.Core.Dom.CornerShape.Round ||
+            s[1] != Acrux.Core.Dom.CornerShape.Round || s[2] != Acrux.Core.Dom.CornerShape.Round ||
+            s[3] != Acrux.Core.Dom.CornerShape.Round);
+
+    /// <summary>Builds the fill outline corner by corner when any corner takes a non-round curve
+    /// (CSS Borders 4 §5). A round corner keeps its circular arc; bevel cuts the chord, scoop dips
+    /// concavely to the box corner, square and notch cut through it — so the shapes mix on one box.
+    /// A corner with a zero radius degenerates to the box corner and paints square.</summary>
+    private SKPath BuildShapedFillPath(SKCanvas canvas)
+    {
+        var aligned = AlignRectToDevice(Rect, canvas);
+        var l = aligned.Left; var r = aligned.Right; var t = aligned.Top; var b = aligned.Bottom;
+        var radii = CornerRadii;
+        float Rx(int i) => radii != null ? radii[i].X : BorderRadius;
+        float Ry(int i) => radii != null && radii[i].Y > 0 ? radii[i].Y : Rx(i);
+        var tl = new SKPoint(Rx(0), Ry(0)); var tr = new SKPoint(Rx(1), Ry(1));
+        var br = new SKPoint(Rx(2), Ry(2)); var bl = new SKPoint(Rx(3), Ry(3));
+        var shapes = CornerShapes!;
+
+        var path = new SKPath();
+        path.MoveTo(l + tl.X, t);
+        path.LineTo(r - tr.X, t);
+        AddShapedCorner(path, shapes[1], new SKPoint(r - tr.X, t), new SKPoint(r, t + tr.Y), new SKPoint(r, t));
+        AddShapedCorner(path, shapes[2], new SKPoint(r, b - br.Y), new SKPoint(r - br.X, b), new SKPoint(r, b));
+        AddShapedCorner(path, shapes[3], new SKPoint(l + bl.X, b), new SKPoint(l, b - bl.Y), new SKPoint(l, b));
+        AddShapedCorner(path, shapes[0], new SKPoint(l, t + tl.Y), new SKPoint(l + tl.X, t), new SKPoint(l, t));
+        path.Close();
+        return path;
+    }
+
+    private static void AddShapedCorner(SKPath path, Acrux.Core.Dom.CornerShape shape,
+        SKPoint start, SKPoint end, SKPoint corner)
+    {
+        switch (shape)
+        {
+            case Acrux.Core.Dom.CornerShape.Square:
+            case Acrux.Core.Dom.CornerShape.Notch:
+                path.LineTo(corner);
+                path.LineTo(end);
+                break;
+            case Acrux.Core.Dom.CornerShape.Scoop:
+                path.ConicTo(corner, end, 0.35f);
+                break;
+            case Acrux.Core.Dom.CornerShape.Bevel:
+                path.LineTo(end);
+                break;
+            case Acrux.Core.Dom.CornerShape.Round:
+            default:
+                // The quarter-arc as a conic; the control is where the two edges' tangents meet
+                // and 0.5523 is kappa for a 90° arc.
+                var control = new SKPoint(
+                    MathF.Abs(corner.X - start.X) > MathF.Abs(corner.X - end.X) ? end.X : start.X,
+                    MathF.Abs(corner.Y - start.Y) > MathF.Abs(corner.Y - end.Y) ? end.Y : start.Y);
+                path.ConicTo(control, end, 0.5523f);
+                break;
         }
     }
 

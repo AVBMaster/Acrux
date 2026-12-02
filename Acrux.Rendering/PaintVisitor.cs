@@ -1451,6 +1451,7 @@ _scrollableAreaPainter = new ScrollableAreaPainter(_displayList);
             op.FillColor = bgColor;
             op.BorderRadius = Math.Max(style.BorderTopLeftRadius, Math.Max(style.BorderTopRightRadius, Math.Max(style.BorderBottomLeftRadius, style.BorderBottomRightRadius)));
             op.CornerRadii = ResolveBackgroundCornerRadii(style, colorClipRect);
+            op.CornerShapes = ResolveBackgroundCornerShapes(style);
             op.Bounds = borderRect;
             // The BODY background belongs at the very bottom of the page z-order
             // (just above the canvas), so negative-z-index content such as outset
@@ -1625,6 +1626,7 @@ _scrollableAreaPainter = new ScrollableAreaPainter(_displayList);
             op.FillColor = bgColor;
             op.BorderRadius = Math.Max(style.BorderTopLeftRadius, Math.Max(style.BorderTopRightRadius, Math.Max(style.BorderBottomLeftRadius, style.BorderBottomRightRadius)));
             op.CornerRadii = ResolveBackgroundCornerRadii(style, colorClipRect);
+            op.CornerShapes = ResolveBackgroundCornerShapes(style);
             op.Bounds = borderRect;
             _displayList.Add(op);
         }
@@ -2209,6 +2211,20 @@ private static SKBlendMode MixBlendModeToSkBlendMode(MixBlendModeType mode) => m
         var (tl, tr, br, bl) = RoundedBorderGeometry.ResolveRadii(style, borderRect);
         if (tl.X <= 0 && tr.X <= 0 && br.X <= 0 && bl.X <= 0) return null;
         return new[] { tl, tr, br, bl };
+    }
+
+    /// <summary>The four corner shapes in [TL, TR, BR, BL] order, or null when every corner is
+    /// round (the common case, which paints as a plain rounded rectangle).</summary>
+    internal static Acrux.Core.Dom.CornerShape[]? ResolveBackgroundCornerShapes(ComputedStyle style)
+    {
+        var shapes = new[]
+        {
+            style.CornerTopLeftShape, style.CornerTopRightShape,
+            style.CornerBottomRightShape, style.CornerBottomLeftShape,
+        };
+        bool any = false;
+        foreach (var s in shapes) if (s != Acrux.Core.Dom.CornerShape.Round) { any = true; break; }
+        return any ? shapes : null;
     }
 
     /// <summary>Add <paramref name="rect"/> to <paramref name="path"/>, rounded by the resolved corner radii.</summary>
