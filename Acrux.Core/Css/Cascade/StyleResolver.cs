@@ -691,22 +691,65 @@ public class StyleResolver
             if (name.Length > 0 && declName != name) continue;
 
             var box = a.LayoutBox;
-            if (box == null) continue;
+            float w, h;
+            if (box != null)
+            {
+                w = box.ContentBox.Width;
+                h = box.ContentBox.Height;
+            }
+            else
+            {
+                // The first cascade pass runs before layout, so no box exists yet — but the
+                // page reads a container query's effect through getComputedStyle before the
+                // later style→layout→re-style pass fixes it, so the query answered nothing
+                // there (measured: '@container (min-width:50px)' under an 'inline-size' div
+                // of 'width:100px' left its child at the initial). Chromium resolves a
+                // container whose size is definite from its computed size without waiting
+                // for layout (CSS Containment 3 §3.2), so fall back to that: an absolute
+                // width (border-box sizing folds its padding and border in, content-box
+                // does not) stands in for the content-box width. With no definite size the
+                // query still matches nothing, as it must for a size-unknown container.
+                if (!DefiniteContainerSize(cs!, type!, out w, out h)) continue;
+            }
 
             // An 'inline-size' container only exposes its inline size: a query about the block
             // size matches nothing against it (CSS Containment 3 §3.2). 'orientation' compares
             // width against height, and 'aspect-ratio' is a width/height quotient — both read the
             // block size the inline-size container does not expose (measured: neither matches an
             // inline-size container, while both match a 'size' container).
-            var w = box.ContentBox.Width;
             var isInlineSize = type.Equals("inline-size", StringComparison.OrdinalIgnoreCase);
             if (isInlineSize && QueriesBlockSize(cond))
                 return false;
-            var h = box.ContentBox.Height;
             var env = MediaQueryEnvironment.Default(w, h, _colorScheme);
             return MediaQueryEvaluator.Evaluate(cond, w, h, _colorScheme, env);
         }
         return false;
+    }
+
+    /// <summary>Whether a container with no layout box yet has a definite content-box size its
+    /// queries can resolve against, read from its computed size. An absolute width/height is
+    /// definite; under 'border-box' sizing the padding and border live inside it, under
+    /// 'content-box' the content box is the size itself. A percentage is not resolved here —
+    /// it needs the parent's size, which the box supplies on the later pass.</summary>
+    private static bool DefiniteContainerSize(ComputedStyle cs, string type, out float w, out float h)
+    {
+        w = h = 0;
+        bool wantBlock = type.Equals("size", StringComparison.OrdinalIgnoreCase);
+        var viewportW = cs.ComputedViewportWidth > 0 ? cs.ComputedViewportWidth : 1024f;
+        var viewportH = cs.ComputedViewportHeight > 0 ? cs.ComputedViewportHeight : 768f;
+        var chromeW = cs.BorderLeftWidth + cs.BorderRightWidth + cs.PaddingLeft.ToPixels(0, cs.RootFontSize, viewportW, viewportH)
+            + cs.PaddingRight.ToPixels(0, cs.RootFontSize, viewportW, viewportH);
+        var chromeH = cs.BorderTopWidth + cs.BorderBottomWidth + cs.PaddingTop.ToPixels(0, cs.RootFontSize, viewportW, viewportH)
+            + cs.PaddingBottom.ToPixels(0, cs.RootFontSize, viewportW, viewportH);
+        bool borderBox = cs.BoxSizing == BoxSizingType.BorderBox;
+        bool gotW = false;
+        if (cs.Width is PixelLength pw) { gotW = true; w = borderBox ? pw.Value - chromeW : pw.Value; }
+        bool gotH = false;
+        if (wantBlock)
+        {
+            if (cs.Height is PixelLength ph) { gotH = true; h = borderBox ? ph.Value - chromeH : ph.Value; }
+        }
+        return gotW && (!wantBlock || gotH);
     }
 
     /// <summary>Whether a container condition reads the container's block size, which an
