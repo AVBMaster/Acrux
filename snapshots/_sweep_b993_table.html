@@ -1,0 +1,36 @@
+<!doctype html><html><head><style>body{margin:8px;font:14px monospace}
+.t{display:table;width:200px}
+.r{display:table-row}
+.c{display:table-cell;padding:2px}
+</style></head><body><pre id=out></pre><script>
+var o=[];
+function L(t,css,prop){
+  var d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  var s=getComputedStyle(d);
+  o.push(t+"~"+(prop.split(",").map(function(p){return s.getPropertyValue(p.trim()).trim();}).join("|")));
+  d.remove();
+}
+L("disp-table","display:table","display");
+L("disp-trow","display:table-row","display");
+L("disp-tcell","display:table-cell","display");
+L("disp-tcap","display:table-caption","display");
+L("disp-tcolgrp","display:table-column-group","display");
+L("disp-tcol","display:table-column","display");
+L("disp-trowgrp","display:table-row-group","display");
+L("disp-tfootgrp","display:table-footer-group","display");
+L("disp-theadgrp","display:table-header-group","display");
+L("disp-inline-tbl","display:inline-table","display");
+// border-collapse / spacing
+L("bcollapse","border-collapse:collapse","border-collapse");
+L("bseparate","border-collapse:separate","border-collapse");
+L("bsep-dist","border-spacing:4px 6px","border-spacing");
+// table-layout
+L("tlayout","table-layout:fixed","table-layout");
+// vertical-align in cell
+L("valign","display:table-cell;vertical-align:middle","vertical-align");
+// empty-cells
+L("emptycells","empty-cells:hide","empty-cells");
+// caption-side
+L("capside","display:table-caption;caption-side:bottom","caption-side");
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
