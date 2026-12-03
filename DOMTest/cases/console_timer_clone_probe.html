@@ -1,0 +1,99 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. console surface ───────────────────────────────────────────────────
+    eq('A1 console is object', typeof console, 'object');
+    ['log','info','warn','error','debug','trace','dir','dirxml','group','groupCollapsed',
+     'groupEnd','table','clear','assert','count','countReset','time','timeEnd','timeLog',
+     'timeStamp'].forEach(function (m, i) {
+        eq('A2 console.' + m, typeof console[m], 'function');
+    });
+    // KNOWN GAP (same void->null family as clearTimeout/scrollIntoView): Chrome's console methods
+    // return undefined, but the engine's void host methods answer null. Recorded, not fixed here.
+    eq('A3 console.log returns null (known gap: Chrome undefined)', ev('console.log("x")'), 'null');
+    eq('A4 console.count returns null (known gap)', ev('console.count("c")'), 'null');    eq('A5 console.time returns undefined', ev('(function(){console.time("t");console.timeEnd("t");})()'), 'undefined');
+    eq('A6 console.assert pass no throw',
+       ev('(function(){try{console.assert(true,"msg");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'no-throw');
+    eq('A7 console.group no throw',
+       ev('(function(){try{console.group("g");console.groupEnd();return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'no-throw');
+    eq('A8 console.timeEnd unknown label no throw',
+       ev('(function(){try{console.timeEnd("never-started");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'no-throw');
+    eq('A9 console.countReset no throw',
+       ev('(function(){try{console.countReset("x");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'no-throw');
+    eq('A10 console.clear returns null (known gap)', ev('console.clear()'), 'null');
+
+    // ── B. timers ────────────────────────────────────────────────────────────
+    eq('B1 setTimeout returns number', ev('(function(){var id=setTimeout(function(){},0);clearTimeout(id);return typeof id;})()'), 'number');
+    eq('B2 setInterval returns number', ev('(function(){var id=setInterval(function(){},0);clearInterval(id);return typeof id;})()'), 'number');
+    eq('B3 clearTimeout accepts undefined no throw',
+       ev('(function(){try{clearTimeout(undefined);return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'no-throw');
+    eq('B4 setTimeout returns incrementing ids',
+       ev('(function(){var a=setTimeout(function(){},0);var b=setTimeout(function(){},0);clearTimeout(a);clearTimeout(b);return b>a;})()'),
+       'true');
+    eq('B5 setTimeout returns falsy? no, positive',
+       ev('(function(){var id=setTimeout(function(){},0);clearTimeout(id);return id>0;})()'),
+       'true');
+    eq('B6 requestAnimationFrame returns number',
+       ev('(function(){var id=requestAnimationFrame(function(){});cancelAnimationFrame(id);return typeof id;})()'),
+       'number');
+    eq('B7 cancelAnimationFrame no throw',
+       ev('(function(){try{cancelAnimationFrame(999999);return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'no-throw');
+
+    // ── C. structuredClone edge ──────────────────────────────────────────────
+    eq('C1 clone undefined',
+       ev('(function(){var c=structuredClone(undefined);return c===undefined;})()'),
+       'true');
+    eq('C2 clone null',
+       ev('(function(){var c=structuredClone(null);return c===null;})()'),
+       'true');
+    eq('C3 clone primitive',
+       ev('(function(){return structuredClone(42);})()'),
+       '42');
+    eq('C4 clone RegExp',
+       ev('(function(){var c=structuredClone(/ab+c/gi);return (c instanceof RegExp)+"/"+c.source+"/"+c.flags;})()'),
+       'true/ab+c/gi');
+    eq('C5 clone Date value',
+       ev('(function(){var c=structuredClone(new Date(1234567890));return c.getTime();})()'),
+       '1234567890');
+    eq('C6 clone nested array',
+       ev('(function(){var c=structuredClone([1,[2,[3]]]);return c[1][1][0];})()'),
+       '3');
+    eq('C7 clone Map with nested',
+       ev('(function(){var m=new Map();m.set("k",[1,2]);var c=structuredClone(m);return c.get("k").join("");})()'),
+       '12');
+    eq('C8 clone Set preserved',
+       ev('(function(){var c=structuredClone(new Set([1,2,3]));return c.size;})()'),
+       '3');
+    eq('C9 clone function throws',
+       ev('(function(){try{structuredClone(function(){});return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:DataCloneError');
+    eq('C10 clone DOM node throws',
+       ev('(function(){try{structuredClone(document.body);return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:DataCloneError');
+    eq('C11 clone Error preserved',
+       ev('(function(){try{var c=structuredClone(new TypeError("m"));return (c instanceof TypeError)+"/"+c.message;}catch(e){return "THROW:"+e.name;}})()'),
+       'true/m');
+    eq('C12 no argument throws',
+       ev('(function(){try{structuredClone();return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+    eq('C13 clone self-referential array',
+       ev('(function(){var a=[1];a.push(a);var c=structuredClone(a);return c[1]===c;})()'),
+       'true');
+
+    // ── D. queueMicrotask ────────────────────────────────────────────────────
+    eq('D1 queueMicrotask returns undefined',
+       ev('(function(){return queueMicrotask(function(){});})()'),
+       'undefined');
+    eq('D2 queueMicrotask non-function throws',
+       ev('(function(){try{queueMicrotask("x");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+})();
+</script></body></html>

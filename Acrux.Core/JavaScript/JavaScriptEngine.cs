@@ -805,8 +805,11 @@ public class JavaScriptEngine : IDisposable
                 var id = __g_store(fn);
                 return __acrux.setInterval(id, arguments.length > 1 ? (arguments[1] || 0) : 0);
             }
-            function clearTimeout(id) { __acrux.clearTimeout(id); }
-            function clearInterval(id) { __acrux.clearInterval(id); }
+            // §8.1 (WebIDL): clearTimeout/clearInterval accept any value and ignore one that names no
+            // timer — Chrome answers undefined for clearTimeout(undefined) rather than coercing it to a
+            // timer id, so a non-numeric id is dropped here before it reaches the numeric host binding.
+            function clearTimeout(id) { if (typeof id === 'number' || typeof id === 'string') __acrux.clearTimeout(id); }
+            function clearInterval(id) { if (typeof id === 'number' || typeof id === 'string') __acrux.clearInterval(id); }
             function requestAnimationFrame(fn) { return setTimeout(fn, 16); }
             function cancelAnimationFrame(id) { return clearTimeout(id); }
             function alert(msg) { __win.alert(msg); }
