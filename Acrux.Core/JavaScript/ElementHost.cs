@@ -2721,14 +2721,19 @@ public partial class ElementHost : IDomPrototypeHost
 
     public void submit()
     {
-        var evt = new ScriptEvent("submit", this);
+        // §4.10.22.3: submit() skips constraint validation but still fires a SubmitEvent.
+        var evt = new ScriptEvent("submit", this) { Kind = "SubmitEvent" };
         DispatchEvent(evt);
     }
 
     public void formReset()
     {
-        var evt = new ScriptEvent("reset", this);
-        DispatchEvent(evt);
+        // Same §4.10.22.5 contract as reset(): the cancelable event fires first and a cancelled one
+        // leaves the controls alone.
+        var evt = new ScriptEvent("reset", this) { cancelable = true };
+        if (!DispatchEvent(evt)) return;
+        foreach (var el in DescendantsFormControls(_element))
+            RestoreFormControl(el);
     }
 
     /// <summary>HTMLFormElement.requestSubmit (HTML §4.10.22.6): the form asks to be submitted the way
@@ -2741,6 +2746,9 @@ public partial class ElementHost : IDomPrototypeHost
             throw new DOMException("Failed to execute 'requestSubmit' on 'HTMLFormElement': parameter 1"
                                    + " is not of type 'HTMLElement'.", "TypeError");
         if (!_element.TagName.Equals("FORM", StringComparison.OrdinalIgnoreCase)) return;
+        // §4.10.22.6: an invalid form (and not novalidate) fires 'invalid' on each failing control
+        // and never reaches 'submit' — requestSubmit honours constraint validation, submit() does not.
+        if (!FormValidity()) return;
         // The submitter is clicked first, and the form's own 'submit' runs after it — both through
         // the host's dispatch, so a listener the page wrote sees them and can cancel the second
         // (§4.10.22.6). The engine has no form navigation to run for a request that stands.
@@ -2749,7 +2757,8 @@ public partial class ElementHost : IDomPrototypeHost
             var click = new ScriptEvent("click", button);
             button.DispatchEvent(click);
         }
-        var evt = new ScriptEvent("submit", this) { cancelable = true, submitter = submitter };
+        // §4.10.22.1: a form's submit event is a SubmitEvent, which is what carries the submitter.
+        var evt = new ScriptEvent("submit", this) { cancelable = true, submitter = submitter, Kind = "SubmitEvent" };
         DispatchEvent(evt);
     }
 
@@ -2759,10 +2768,12 @@ public partial class ElementHost : IDomPrototypeHost
     /// host's older spelling of the same reset; this is the name the interface carries.</summary>
     public void reset()
     {
+        // §4.10.22.5: the reset event fires first and is cancelable — a listener that prevents default
+        // leaves the controls at their current values, so the restore runs only when it is not cancelled.
+        var evt = new ScriptEvent("reset", this) { cancelable = true };
+        if (!DispatchEvent(evt)) return;
         foreach (var el in DescendantsFormControls(_element))
             RestoreFormControl(el);
-        var evt = new ScriptEvent("reset", this);
-        DispatchEvent(evt);
     }
 
     private static IEnumerable<Element> DescendantsFormControls(Element root)

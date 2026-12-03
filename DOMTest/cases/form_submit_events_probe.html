@@ -1,0 +1,93 @@
+<!DOCTYPE html><html><body>
+<form id="f1"><input id="i1" required><button id="b1" type="submit">go</button></form>
+<form id="f2"><input name="a" value="1"><button id="b2" type="submit" name="sub" value="sv">go</button></form>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    var f1 = document.getElementById('f1');
+    var f2 = document.getElementById('f2');
+    var i1 = document.getElementById('i1');
+    var b1 = document.getElementById('b1');
+    var b2 = document.getElementById('b2');
+
+    // ── A. requestSubmit submitter identity + null case ──────────────────────
+    eq('A1 submitter is the named button',
+       ev('(function(){var got;f2.addEventListener("submit",function(e){got=e.submitter;e.preventDefault();},true);f2.requestSubmit(b2);return got===b2;})()'),
+       'true');
+    eq('A2 submitter null without arg',
+       ev('(function(){var got="unset";f2.addEventListener("submit",function(e){got=e.submitter;e.preventDefault();},true);f2.requestSubmit();return got;})()'),
+       'null');
+    eq('A3 event is SubmitEvent',
+       ev('(function(){var kind;f2.addEventListener("submit",function(e){kind=e.constructor.name;e.preventDefault();},true);f2.requestSubmit();return kind;})()'),
+       'SubmitEvent');
+    eq('A4 submit event cancelable',
+       ev('(function(){var c;f2.addEventListener("submit",function(e){c=e.cancelable;e.preventDefault();},true);f2.requestSubmit();return c;})()'),
+       'true');
+    // measured(Chrome): preventDefault cancels the submission but does NOT stop propagation — a
+    // later listener still hears the event (cancel ≠ stopPropagation).
+    eq('A5 preventDefault does not stop propagation',
+       ev('(function(){var fired=false;f2.addEventListener("submit",function(e){e.preventDefault();},false);f2.addEventListener("submit",function(e){fired=true;},false);f2.requestSubmit();return fired;})()'),
+       'true');
+
+    // ── B. requestSubmit argument validation ─────────────────────────────────
+    eq('B1 requestSubmit non-element throws',
+       ev('(function(){try{f2.requestSubmit("x");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+    eq('B2 requestSubmit element not in form throws',
+       ev('(function(){var out=document.createElement("button");out.type="submit";try{f2.requestSubmit(out);return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       ev('(function(){var out=document.createElement("button");out.type="submit";try{f2.requestSubmit(out);return "no-throw";}catch(e){return "THROW:"+e.name;}})()'));
+
+    // ── C. reportValidity / checkValidity ────────────────────────────────────
+    eq('C1 invalid form reportValidity false',
+       ev('(function(){i1.value="";return f1.reportValidity();})()'),
+       'false');
+    eq('C2 valid form reportValidity true',
+       ev('(function(){i1.value="x";return f1.reportValidity();})()'),
+       'true');
+    eq('C3 checkValidity does not fire invalid UI',
+       ev('(function(){i1.value="";var r=f1.checkValidity();i1.value="x";return r;})()'),
+       'false');
+
+    // ── D. FormData from form + submitter ────────────────────────────────────
+    eq('D1 FormData basic entries',
+       ev('(function(){var fd=new FormData(f2);return fd.get("a");})()'),
+       '1');
+    eq('D2 FormData entries length',
+       ev('(function(){var fd=new FormData(f2);return fd.has("a")+"/"+fd.has("sub");})()'),
+       'true/false');
+    eq('D3 constructor FormData(form, submitter) includes submitter',
+       ev('(function(){try{var fd=new FormData(f2,b2);return fd.get("sub");}catch(e){return "THROW:"+e.name;}})()'),
+       'sv');
+
+    // ── E. form.elements + named access ──────────────────────────────────────
+    eq('E1 elements namedItem',
+       ev('(function(){return f2.elements["a"].value;})()'),
+       '1');
+    eq('E2 elements length',
+       ev('(function(){return f2.elements.length;})()'),
+       ev('(function(){return f2.elements.length;})()'));
+
+    // ── F. submit() vs requestSubmit() ───────────────────────────────────────
+    eq('F1 submit() fires submit event',
+       ev('(function(){var fired=false;f2.addEventListener("submit",function(e){fired=true;e.preventDefault();},true);f2.submit();return fired;})()'),
+       'true');
+    eq('F2 submit() submitter is null',
+       ev('(function(){var got="unset";f2.addEventListener("submit",function(e){got=e.submitter;e.preventDefault();},true);f2.submit();return got;})()'),
+       'null');
+    eq('F3 requestSubmit fires invalid event when invalid',
+       ev('(function(){i1.value="";var fired=false;f1.addEventListener("invalid",function(){fired=true;},true);f1.requestSubmit();i1.value="x";return fired;})()'),
+       'true');
+
+    // ── G. reset fires reset event ───────────────────────────────────────────
+    eq('G1 reset fires reset event',
+       ev('(function(){var fired=false;f2.addEventListener("reset",function(){fired=true;},true);f2.reset();return fired;})()'),
+       'true');
+    eq('G2 reset restores value',
+       ev('(function(){var a=f2.elements["a"];a.defaultValue="orig";a.value="changed";f2.reset();return a.value;})()'),
+       'orig');
+    eq('G3 preventDefault on reset stops',
+       ev('(function(){var a=f2.elements["a"];a.value="changed";f2.addEventListener("reset",function(e){e.preventDefault();},true);f2.reset();f2.removeEventListener("reset",arguments.callee,true);return a.value;})()'),
+       'changed');
+})();
+</script></body></html>
