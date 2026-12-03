@@ -1,0 +1,21 @@
+<!doctype html><html><head><style>
+body{margin:8px;font:14px monospace}
+input{background:#fff;border:1px solid #999;color:#222;padding:3px}
+input::placeholder{color:#888;font-style:italic}
+</style></head><body>
+<input id=i value="hello" placeholder="type here">
+<textarea id=t rows=2></textarea>
+<button id=b>btn</button>
+<pre id=out></pre><script>
+var o=[];
+function g(id,prop){return getComputedStyle(document.getElementById(id)).getPropertyValue(prop).trim();}
+L=function(t,id,prop){o.push(t+"~"+g(id,prop));};
+L("input-color","i","color");
+L("input-bg","i","background-color");
+L("input-border","i","border-top-width");
+L("input-padding","i","padding-top");
+L("input-font","i","font-size");
+L("textarea","t","font-size");
+L("button","b","font-size");
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
