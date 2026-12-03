@@ -1,0 +1,110 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. String search/split edge ──────────────────────────────────────────
+    eq('A1 indexOf fromIndex',
+       ev('"a-b-a".indexOf("a",1)'), '2');
+    eq('A2 indexOf missing -1', ev('"abc".indexOf("z")'), '-1');
+    eq('A3 lastIndexOf', ev('"a-b-a".lastIndexOf("a")'), '2');
+    eq('A4 includes', ev('"hello".includes("ell")+","+("hello".includes("xyz"))'), 'true,false');
+    eq('A5 startsWith/endsWith',
+       ev('"hello".startsWith("he")+","+("hello".endsWith("lo"))'), 'true,true');
+    eq('A6 split limit',
+       ev('"a,b,c".split(",",2).join("|")'), 'a|b');
+    eq('A7 split empty string chars',
+       ev('"abc".split("").join("-")'), 'a-b-c');
+    eq('A8 split regex',
+       ev('"a1b2c".split(/\\d/).join("|")'), 'a|b|c');
+    eq('A9 charAt/charCodeAt/codePointAt',
+       ev('"A".charCodeAt(0)+","+String.fromCodePoint(0x1F600).codePointAt(0)'),
+       '65,128512');
+    eq('A10 slice negative',
+       ev('"abcdef".slice(-2)+","+("abcdef".slice(1,-1))'), 'ef,bcde');
+    eq('A11 substring swaps args',
+       ev('"abcdef".substring(4,2)'), 'cd');
+    eq('A12 padStart/padEnd',
+       ev('"5".padStart(3,"0")+","+("5".padEnd(3,"0"))'), '005,500');
+    eq('A13 repeat', ev('"ab".repeat(3)'), 'ababab');
+    eq('A14 trim variants',
+       ev('"  hi  ".trim()+","+("  hi  ".trimStart())+","+("\\thello\\n".trimEnd())'),
+       'hi,hi  ,\thello');
+    eq('A15 replace string only first',
+       ev('"a-a-a".replace("a","X")'), 'X-a-a');
+    eq('A16 replaceAll all',
+       ev('"a-a-a".replaceAll("a","X")'), 'X-X-X');
+    eq('A17 replace with function',
+       ev('"abc".replace(/[a-c]/g,function(m){return m.toUpperCase();})'), 'ABC');
+    eq('A18 replace $& $1',
+       ev('"abc".replace(/(b)/,"[$1]$&")'), 'a[b]bc');
+    eq('A19 localeCompare',
+       ev('("a".localeCompare("b")<0)+","+("b".localeCompare("a")>0)'), 'true,true');
+    eq('A20 String.fromCharCode',
+       ev('String.fromCharCode(72,101,108,108,111)'), 'Hello');
+    eq('A21 String.raw',
+       ev('String.raw`a\\nb`'), 'a\\nb');
+    eq('A22 at negative',
+       ev('"abc".at(-1)+","+("abc".at(-3))'), 'c,a');
+
+    // ── B. RegExp behavior ───────────────────────────────────────────────────
+    eq('B1 test/exec basic',
+       ev('var r=/a(b)c/;r.test("abc")+","+r.exec("abc")[1]'), 'true,b');
+    eq('B2 exec lastIndex with /g',
+       ev('(function(){var r=/a/g;var a=r.exec("aaa");var b=r.exec("aaa");var c=r.exec("aaa");return b.index+","+c;})()'),
+       '1,null');
+    eq('B3 match returns groups',
+       ev('(function(){var m="a1b2".match(/(\\w)(\\d)/);return m[0]+","+m[1]+","+m[2];})()'),
+       'a1,a,1');
+    eq('B4 matchAll groups',
+       ev('[..."a1b2".matchAll(/(\\w)(\\d)/g)].map(function(m){return m[1]+m[2];}).join("")'),
+       'a1b2');
+    eq('B5 named groups',
+       ev('(function(){var m="2024-01".match(/(?<y>\\d+)-(?<m>\\d+)/);return m.groups.y+"/"+m.groups.m;})()'),
+       '2024/01');
+    eq('B6 lookbehind',
+       ev('(function(){try{return "abc".replace(/(?<=a)b/,"X");}catch(e){return "THROW:"+e.name;}})()'),
+       'aXc');
+    eq('B7 lookahead',
+       ev('"abc".replace(/b(?=c)/,"X")'), 'aXc');
+    eq('B8 non-greedy',
+       ev('"aXbXc".match(/a.*?X/)[0]'), 'aX');
+    eq('B9 dotAll flag',
+       ev('(function(){try{return !!("a\\nb".match(/a.b/s));}catch(e){return "THROW:"+e.name;}})()'),
+       'true');
+    eq('B10 sticky flag lastIndex',
+       ev('(function(){var r=/a/y;r.lastIndex=1;return r.test("aaa")+","+r.lastIndex;})()'),
+       'false,0');
+    eq('B11 unicode flag',
+       ev('(function(){try{return "\uD83D\uDE00".match(/./u)[0].length;}catch(e){return "THROW:"+e.name;}})()'),
+       '2');
+    eq('B12 case-insensitive',
+       ev('"Hello".match(/hello/i)[0]'), 'Hello');
+    eq('B13 multiline anchor',
+       ev('"a\\nb".match(/^b$/m) !== null'), 'true');
+    eq('B14 replace special chars escaped',
+       ev('(function(){try{return "a.b".replace(new RegExp("a.b"),"X");}catch(e){return "THROW:"+e.name;}})()'),
+       'X');
+    eq('B15 RegExp source/flags',
+       ev('var r=/ab+c/gi;r.source+","+r.flags'), 'ab+c,gi');
+    eq('B16 empty match advance',
+       ev('"abc".replace(/x*/g,"-")'), '-a-b-c-');
+
+    // ── C. String coercion edge ──────────────────────────────────────────────
+    eq('C1 String(null/undefined)',
+       ev('String(null)+","+String(undefined)'), 'null,undefined');
+    eq('C2 String(array)',
+       ev('String([1,2,3])'), '1,2,3');
+    eq('C3 String(object)',
+       ev('String({toString:function(){return "custom";}})'), 'custom');
+    eq('C4 template literal coercion',
+       ev('`${1}${"a"}${null}${undefined}`'), '1anullundefined');
+    eq('C5 + string concat',
+       ev('1+"a"+null+undefined'), '1anullundefined');
+    eq('C6 Symbol cannot concat',
+       ev('(function(){try{return ""+Symbol("s");}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+    eq('C7 String(symbol) works',
+       ev('String(Symbol("s"))'), 'Symbol(s)');
+})();
+</script></body></html>
