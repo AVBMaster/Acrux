@@ -1,0 +1,26 @@
+<!doctype html><html><head><style>
+.tr{transition:all .3s ease}
+.trm{transition-property:opacity;transition-duration:.2s;transition-timing-function:linear}
+.an{animation:spin 1s linear infinite}
+@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.filt{filter:drop-shadow(2px 2px 2px red)}
+.mask{mask-image:linear-gradient(black,transparent)}
+</style></head><body>
+<div id=tr class=tr>b</div>
+<div id=trm class=trm>b</div>
+<div id=an class=an>b</div>
+<div id=filt class=filt>b</div>
+<div id=mask class=mask>b</div>
+<pre id=out></pre><script>
+var o=[];
+function g(id,props){
+  var s=getComputedStyle(document.getElementById(id));
+  return props.split(",").map(function(p){return s.getPropertyValue(p.trim()).trim();}).join("|");
+}
+o.push("tr-all~"+g("tr","transition-property,transition-duration,transition-timing-function"));
+o.push("tr-multi~"+g("trm","transition-property,transition-duration,transition-timing-function"));
+o.push("anim~"+g("an","animation-name,animation-duration,animation-timing-function,animation-iteration-count"));
+o.push("filter~"+g("filt","filter"));
+o.push("mask~"+g("mask","mask-image"));
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
