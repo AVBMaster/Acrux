@@ -1,0 +1,14 @@
+<!doctype html><html><head><style>body{margin:8px;font:14px monospace}
+.in{color:red;caret-color:auto}
+</style></head><body><pre id=out></pre><script>
+var o=[];
+function L(t,css,prop){
+  var d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  o.push(t+"~"+getComputedStyle(d).getPropertyValue(prop).trim());d.remove();
+}
+L("caret-auto-div","caret-color:auto","caret-color");
+L("caret-auto-in","color:red;caret-color:auto","caret-color");
+L("caret-initial","caret-color:initial","caret-color");
+L("willchange","will-change:transform,opacity","will-change");
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>

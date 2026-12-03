@@ -1,0 +1,19 @@
+<!doctype html><html><head><style>body{margin:8px;font:14px monospace}</style></head>
+<body><pre id=out></pre><script>
+var o=[];
+function L(t,css,prop){
+  var d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  o.push(t+"~"+prop+"="+getComputedStyle(d).getPropertyValue(prop).trim());d.remove();
+}
+L("gap-flex","display:flex;gap:10px 20px","gap");
+L("gap-grid","display:grid;gap:8px","gap");
+L("caret","caret-color:auto","caret-color");
+L("outline-w","outline-width:3px;outline-style:solid","outline-width");
+L("outline-offset","outline-offset:4px","outline-offset");
+L("accent","accent-color:red","accent-color");
+L("willchange","will-change:transform,opacity","will-change");
+L("contain","contain:layout paint","contain");
+L("aspect","aspect-ratio:16 / 9","aspect-ratio");
+L("objfit","object-fit:contain","object-fit");
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
