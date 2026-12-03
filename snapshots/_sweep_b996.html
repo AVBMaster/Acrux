@@ -1,0 +1,52 @@
+<!doctype html><html><head><style>
+body{margin:8px;font:14px monospace}
+.scr{width:200px;height:100px;overflow:auto;scroll-snap-type:y mandatory}
+.sn{scroll-snap-align:start}
+.sn2{scroll-snap-align:center}
+.sn3{scroll-snap-align:end}
+.snstop{scroll-snap-stop:always}
+.ci{contain-intrinsic-size:100px 50px}
+.ciw{contain-intrinsic-width:100px}
+.cih{contain-intrinsic-height:50px}
+.pa{position:absolute;position-area:center}
+.pa2{position:absolute;position-area:top span-right}
+.pa3{position:absolute;position-area:bottom center}
+.anch{position:absolute;position-anchor:--a}
+.anchw{position:absolute;width:anchor-size(width)}
+.pto{position-try-order:most-height}
+.ia{position:absolute;inset-area:top center}
+</style></head><body>
+<div class=scr><div class=sn>a</div><div class=sn2>b</div><div class=sn3>c</div><div class=snstop>d</div></div>
+<div class=ci id=ci></div>
+<div class=ciw id=ciw></div>
+<div class=cih id=cih></div>
+<div class=pa id=pa></div>
+<div class=pa2 id=pa2></div>
+<div class=pa3 id=pa3></div>
+<div class=anch id=anch></div>
+<div class=anchw id=anchw></div>
+<div class=pto id=pto></div>
+<div class=ia id=ia></div>
+<pre id=out></pre><script>
+var o=[];
+function g(cls,props){
+  var e=document.querySelector("."+cls);if(!e)return "(no el)";
+  var s=getComputedStyle(e);
+  return props.split(",").map(function(p){return s.getPropertyValue(p.trim()).trim();}).join("|");
+}
+o.push("snap-type~"+g("scr","scroll-snap-type"));
+o.push("snap-align-start~"+g("sn","scroll-snap-align"));
+o.push("snap-align-center~"+g("sn2","scroll-snap-align"));
+o.push("snap-align-end~"+g("sn3","scroll-snap-align"));
+o.push("snap-stop~"+g("snstop","scroll-snap-stop"));
+o.push("cis~"+g("ci","contain-intrinsic-size"));
+o.push("ciw~"+g("ciw","contain-intrinsic-width"));
+o.push("cih~"+g("cih","contain-intrinsic-height"));
+o.push("pa-center~"+g("pa","position-area"));
+o.push("pa-span~"+g("pa2","position-area"));
+o.push("pa-bottom~"+g("pa3","position-area"));
+o.push("anchor~"+g("anch","position-anchor"));
+o.push("pos-try~"+g("pto","position-try-order"));
+o.push("inset-area~"+g("ia","inset-area"));
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
