@@ -13206,15 +13206,24 @@ public class JavaScriptEngine : IDisposable
                     var RuntimeError = WebAssemblyError('RuntimeError');
                     var CompileError = WebAssemblyError('CompileError');
                     var LinkError = WebAssemblyError('LinkError');
+                    // §3.2.1 new WebAssembly.Module(bytes): bytes that are not a module reject at
+                    // compile time, so the constructor throws CompileError (not a TypeError). The
+                    // engine has no wasm compiler, so every byte sequence is a compile failure.
+                    function Module(bytes) {
+                        if (!(this instanceof Module)) {
+                            throw new TypeError('WebAssembly.Module is not a constructor');
+                        }
+                        throw new CompileError('WebAssembly.Module is not supported');
+                    }
+                    function Instance(module, imports) {
+                        if (!(this instanceof Instance)) {
+                            throw new TypeError('WebAssembly.Instance is not a constructor');
+                        }
+                        throw new LinkError('WebAssembly.Instance is not supported');
+                    }
                     window.WebAssembly = {
-                        Module: function (buffer) {
-                            if (!(this instanceof Module)) return;
-                            throw new TypeError('WebAssembly.Module is not supported');
-                        },
-                        Instance: function (module, imports) {
-                            if (!(this instanceof Instance)) return;
-                            throw new TypeError('WebAssembly.Instance is not supported');
-                        },
+                        Module: Module,
+                        Instance: Instance,
                         Memory: function (descriptor) {
                             if (!(this instanceof Memory)) return;
                             var initial = descriptor && descriptor.initial || 0;
@@ -13252,10 +13261,10 @@ public class JavaScriptEngine : IDisposable
                         CompileError: CompileError,
                         LinkError: LinkError,
                         validate: function (bytes) { return false; },
-                        instantiate: function (buffer, imports) { return Promise.reject(new TypeError('WebAssembly.instantiate is not supported')); },
-                        instantiateStreaming: function (source, imports) { return Promise.reject(new TypeError('WebAssembly.instantiateStreaming is not supported')); },
-                        compile: function (bytes) { return Promise.reject(new TypeError('WebAssembly.compile is not supported')); },
-                        compileStreaming: function (source) { return Promise.reject(new TypeError('WebAssembly.compileStreaming is not supported')); }
+                        instantiate: function (buffer, imports) { return Promise.reject(new CompileError('WebAssembly compilation is not supported')); },
+                        instantiateStreaming: function (source, imports) { return Promise.reject(new CompileError('WebAssembly compilation is not supported')); },
+                        compile: function (bytes) { return Promise.reject(new CompileError('WebAssembly compilation is not supported')); },
+                        compileStreaming: function (source) { return Promise.reject(new CompileError('WebAssembly compilation is not supported')); }
                     };
                     window.WebAssembly.Memory.prototype.constructor = window.WebAssembly.Memory;
                     window.WebAssembly.Table.prototype.constructor = window.WebAssembly.Table;
