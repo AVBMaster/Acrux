@@ -1,0 +1,103 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    // eq(name, got, want): pass when String(got)===String(want); info always carries got.
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name); } }
+    function evj(src) { try { return JSON.stringify(eval(src)); } catch (e) { return 'THROW:' + (e && e.name); } }
+
+    // ── A. Iterator helpers (ES2025) ─────────────────────────────────────────
+    eq('A1 Iterator namespace', typeof Iterator, 'function');
+    eq('A2 Iterator.prototype.map', typeof (typeof Iterator !== 'undefined' ? Iterator.prototype.map : undefined), 'function');
+    eq('A3 Iterator.prototype.filter', typeof (typeof Iterator !== 'undefined' ? Iterator.prototype.filter : undefined), 'function');
+    eq('A4 Iterator.prototype.take', typeof (typeof Iterator !== 'undefined' ? Iterator.prototype.take : undefined), 'function');
+    eq('A5 Iterator.prototype.drop', typeof (typeof Iterator !== 'undefined' ? Iterator.prototype.drop : undefined), 'function');
+    eq('A6 Iterator.prototype.flatMap', typeof (typeof Iterator !== 'undefined' ? Iterator.prototype.flatMap : undefined), 'function');
+    eq('A7 Iterator.prototype.reduce', typeof (typeof Iterator !== 'undefined' ? Iterator.prototype.reduce : undefined), 'function');
+    eq('A8 Iterator.prototype.toArray', typeof (typeof Iterator !== 'undefined' ? Iterator.prototype.toArray : undefined), 'function');
+    // measured(Chrome): map runs eagerly so filter sees the doubled values, then take caps at 2
+    eq('A9 map+filter+take pipeline',
+       ev('[1,2,3,4,5].values().map(function(x){return x*2;}).filter(function(x){return x>4;}).take(2).toArray().join(",")'),
+       '6,8');
+
+    // ── B. Promise.withResolvers (ES2024) ────────────────────────────────────
+    eq('B1 Promise.withResolvers is fn', typeof Promise.withResolvers, 'function');
+    eq('B2 withResolvers shape',
+       ev('(function(){var r=Promise.withResolvers();return typeof r.promise+"/"+typeof r.resolve+"/"+typeof r.reject;})()'),
+       'object/function/function');
+
+    // ── C. String isWellFormed / toWellFormed (ES2024) ───────────────────────
+    eq('C1 String.prototype.isWellFormed', typeof String.prototype.isWellFormed, 'function');
+    eq('C2 String.prototype.toWellFormed', typeof String.prototype.toWellFormed, 'function');
+    eq('C3 isWellFormed lone surrogate', ev('"\\uD800".isWellFormed()'), 'false');
+    eq('C4 isWellFormed well-formed', ev('"abc".isWellFormed()'), 'true');
+    eq('C5 toWellFormed replaces lone surrogate', ev('"\\uD800".toWellFormed().length'), '1');
+    eq('C6 toWellFormed keeps well-formed', ev('"ab".toWellFormed()'), 'ab');
+
+    // ── D. Object.groupBy / Map.groupBy (ES2024) ─────────────────────────────
+    eq('D1 Object.groupBy is fn', typeof Object.groupBy, 'function');
+    eq('D2 Map.groupBy is fn', typeof Map.groupBy, 'function');
+    eq('D3 Object.groupBy keys',
+       ev('Object.keys(Object.groupBy([1,2,3,4],function(x){return x%2===0?"even":"odd";})).join(",")'),
+       'odd,even');
+    eq('D4 Object.groupBy members',
+       ev('(function(){var g=Object.groupBy([1,2,3,4],function(x){return x%2===0?"even":"odd";});return g.odd.join("")+","+g.even.join("");})()'),
+       '13,24');
+    eq('D5 Map.groupBy returns Map',
+       ev('(function(){var m=Map.groupBy([1,2,3],function(x){return x>1;});return (m instanceof Map)+","+m.get(true).join("")+","+m.get(false).join("");})()'),
+       'true,23,1');
+
+    // ── E. Array.fromAsync (ES2024) ──────────────────────────────────────────
+    eq('E1 Array.fromAsync is fn', typeof Array.fromAsync, 'function');
+
+    // ── F. Resizable ArrayBuffer (ES2024) ────────────────────────────────────
+    eq('F1 ArrayBuffer resizable option', ev('(function(){var ab=new ArrayBuffer(8,{maxByteLength:16});return ab.resizable+"/"+ab.maxByteLength;})()'), 'true/16');
+    eq('F2 ArrayBuffer.prototype.resize', ev('(function(){var ab=new ArrayBuffer(8,{maxByteLength:16});ab.resize(12);return ab.byteLength;})()'), '12');
+    eq('F3 non-resizable still has resize', ev('typeof new ArrayBuffer(8).resize'), 'function');
+    eq('F3b non-resizable resize throws',
+       ev('(function(){try{new ArrayBuffer(8).resize(4);return "no-throw";}catch(e){return e.name;}})()'),
+       'TypeError');
+    eq('F4 detach on resize updates view',
+       ev('(function(){var ab=new ArrayBuffer(8,{maxByteLength:16});var v=new Uint8Array(ab);ab.resize(4);return v.byteLength;})()'),
+       '4');
+
+    // ── G. Atomics.pause (ES2024) ────────────────────────────────────────────
+    eq('G1 Atomics.pause is fn', typeof (typeof Atomics !== 'undefined' ? Atomics.pause : undefined), 'function');
+
+    // ── H. RegExp v flag (ES2024) ────────────────────────────────────────────
+    eq('H1 RegExp v flag basic', ev('new RegExp("[\\\\p{Script=Greek}]","v").test("α")'), 'true');
+    eq('H2 RegExp v flag set ops', ev('(function(){try{return new RegExp("[[a-z]&&[^aeiou]]","v").test("b")+","+new RegExp("[[a-z]&&[^aeiou]]","v").test("e");}catch(e){return "THROW:"+e.name;}})()'), 'true,false');
+
+    // ── I. Symbol.dispose / Symbol.asyncDispose (ES2024) ─────────────────────
+    eq('I1 Symbol.dispose', typeof Symbol.dispose, 'symbol');
+    eq('I2 Symbol.asyncDispose', typeof Symbol.asyncDispose, 'symbol');
+    eq('I3 using honors Symbol.dispose', ev('(function(){var closed=false;var o={};o[Symbol.dispose]=function(){closed=true;};{using _=o;}return closed;})()'), 'true');
+
+    // ── J. Uint8Array base64 (ES2024) ────────────────────────────────────────
+    eq('J1 Uint8Array.fromBase64', typeof Uint8Array.fromBase64, 'function');
+    eq('J2 Uint8Array.prototype.toBase64', typeof Uint8Array.prototype.toBase64, 'function');
+    eq('J3 toBase64', ev('new Uint8Array([104,105]).toBase64()'), 'aGk=');
+    eq('J4 fromBase64 roundtrip', ev('Uint8Array.fromBase64("aGk=").join(",")'), '104,105');
+    eq('J5 fromBase64 ignores whitespace', ev('Uint8Array.fromBase64("aG k=").join(",")'), '104,105');
+    eq('J6 Uint8Array.prototype.setFromBase64', typeof Uint8Array.prototype.setFromBase64, 'function');
+    eq('J7 Uint8Array.prototype.toHex', typeof Uint8Array.prototype.toHex, 'function');
+    eq('J8 toHex value', ev('new Uint8Array([0,255,16]).toHex()'), '00ff10');
+    eq('J9 Uint8Array.fromHex', typeof Uint8Array.fromHex, 'function');
+    eq('J10 fromHex roundtrip', ev('Uint8Array.fromHex("00ff10").join(",")'), '0,255,16');
+
+    // ── K. Promise.try (ES2025) ──────────────────────────────────────────────
+    eq('K1 Promise.try is fn', typeof Promise.try, 'function');
+    eq('K2 Promise.try returns promise',
+       ev('(function(){var p=Promise.try(function(){return 5;});return p instanceof Promise;})()'),
+       'true');
+
+    // ── L. RegExp.escape (ES2025) ────────────────────────────────────────────
+    eq('L1 RegExp.escape is fn', typeof RegExp.escape, 'function');
+    // measured(Chrome): RegExp.escape escapes the leading word char too (\x61 for 'a')
+    eq('L2 RegExp.escape result',
+       ev('(function(){try{return RegExp.escape("a.b*c");}catch(e){return "THROW:"+e.name;}})()'),
+       '\\x61\\.b\\*c');
+    eq('L3 RegExp.escape output is literal',
+       ev('(function(){try{return new RegExp(RegExp.escape("a.b*c")).test("a.b*c");}catch(e){return "THROW:"+e.name;}})()'),
+       'true');
+})();
+</script></body></html>

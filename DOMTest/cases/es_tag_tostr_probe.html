@@ -1,0 +1,125 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. Symbol.toStringTag drives Object.prototype.toString ───────────────
+    eq('A1 toStringTag default tag',
+       ev('(function(){var o={};o[Symbol.toStringTag]="MyTag";return Object.prototype.toString.call(o);})()'),
+       '[object MyTag]');
+    eq('A2 toStringTag on class instance',
+       ev('(function(){class A{get [Symbol.toStringTag](){return "Klass";}}return Object.prototype.toString.call(new A());})()'),
+       '[object Klass]');
+    eq('A3 toString.call builtin tags',
+       ev('[Object.prototype.toString.call([]),Object.prototype.toString.call(function(){}),Object.prototype.toString.call(new Map()),Object.prototype.toString.call(new Set()),Object.prototype.toString.call(new Promise(function(){}))].join(",")'),
+       '[object Array],[object Function],[object Map],[object Set],[object Promise]');
+    eq('A4 toString.call null/undefined',
+       ev('Object.prototype.toString.call(null)+","+Object.prototype.toString.call(undefined)+","+Object.prototype.toString.call()'),
+       '[object Null],[object Undefined],[object Undefined]');
+    eq('A5 toStringTag null is ignored',
+       ev('(function(){var o={};o[Symbol.toStringTag]=null;return Object.prototype.toString.call(o);})()'),
+       '[object Object]');
+    eq('A6 DataView/ArrayBuffer/TypedArray tags',
+       ev('[Object.prototype.toString.call(new DataView(new ArrayBuffer(8))),Object.prototype.toString.call(new ArrayBuffer(8)),Object.prototype.toString.call(new Uint8Array(1))].join(",")'),
+       '[object DataView],[object ArrayBuffer],[object Uint8Array]');
+    eq('A7 Date/RegExp/Error tags',
+       ev('[Object.prototype.toString.call(new Date()),Object.prototype.toString.call(/x/),Object.prototype.toString.call(new Error())].join(",")'),
+       '[object Date],[object RegExp],[object Error]');
+
+    // ── B. tagged template edge ──────────────────────────────────────────────
+    eq('B1 raw array present',
+       ev('(function(){return (function(s){return s.raw.length;})`a${1}b${2}c`;})()'),
+       '3');
+    eq('B2 raw preserves backslash',
+       ev('(function(){return String.raw`\\u0041`;})()'),
+       '\\u0041');
+    eq('B3 cooked differs from raw',
+       ev('(function(){var s;(function(t){s=t[0]!==t.raw[0];})`\\n`;return s;})()'),
+       'true');
+    eq('B4 template strings are frozen',
+       ev('(function(){var s;(function(t){s=Object.isFrozen(t);})``;return s;})()'),
+       'true');
+    eq('B5 raw array frozen',
+       ev('(function(){var s;(function(t){s=Object.isFrozen(t.raw);})``;return s;})()'),
+       'true');
+
+    // ── C. this-binding: bind/call/apply/arrow ───────────────────────────────
+    eq('C1 bind returns new fn preserving this',
+       ev('(function(){var o={x:1};function f(){return this.x;}var g=f.bind(o);return g();})()'),
+       '1');
+    eq('C2 arrow captures lexical this',
+       ev('(function(){var o={x:1,f:function(){var a=()=>this.x;return a();}};return o.f();})()'),
+       '1');
+    eq('C3 bind preset args',
+       ev('(function(){function f(a,b,c){return a+","+b+","+c;}return f.bind(null,1,2)(3);})()'),
+       '1,2,3');
+    eq('C4 call with args',
+       ev('(function(){function f(a,b){return this.v+a+b;}return f.call({v:1},2,3);})()'),
+       '6');
+    eq('C5 apply array args',
+       ev('(function(){function f(a,b){return this.v+a+b;}return f.apply({v:1},[2,3]);})()'),
+       '6');
+    eq('C6 strict fn this is undefined',
+       ev('(function(){return (function(){"use strict";return this===undefined;})();})()'),
+       'true');
+    eq('C7 bind twice keeps first this',
+       ev('(function(){function f(){return this.v;}var g=f.bind({v:1}).bind({v:2});return g();})()'),
+       '1');
+
+    // ── D. async error propagation ───────────────────────────────────────────
+    eq('D1 async fn returns promise',
+       ev('typeof (async function(){})()'), 'object');
+    eq('D2 async rejection caught',
+       ev('(function(){var out;async function f(){throw new Error("boom");}f().catch(function(e){out=e.message;});return out;})()'),
+       'undefined');
+    eq('D3 Promise.reject reason',
+       ev('(function(){var out;Promise.reject(new Error("r")).catch(function(e){out=e.message;});return out;})()'),
+       'undefined');
+
+    // ── E. getters/setters on class + defineProperty ─────────────────────────
+    eq('E1 class getter/setter',
+       ev('(function(){class C{constructor(){this._v=0;}get v(){return this._v;}set v(x){this._v=x*2;}}var c=new C();c.v=5;return c.v;})()'),
+       '10');
+    eq('E2 defineProperty getter descriptor',
+       ev('(function(){var o={};Object.defineProperty(o,"x",{get:function(){return 7;},configurable:true});var d=Object.getOwnPropertyDescriptor(o,"x");return d.get.length+"/"+d.set+"/"+d.enumerable;})()'),
+       '0/undefined/false');
+    eq('E3 defineProperty enumerable getter',
+       ev('(function(){var o={};Object.defineProperty(o,"x",{get:function(){return 1;},enumerable:true});return JSON.stringify(Object.keys(o));})()'),
+       '["x"]');
+    eq('E4 non-writable non-configurable lock',
+       ev('(function(){var o={};Object.defineProperty(o,"x",{value:1,writable:false,configurable:false});try{Object.defineProperty(o,"x",{value:2});return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+    eq('E5 configurable-only redefinition allowed',
+       ev('(function(){var o={};Object.defineProperty(o,"x",{value:1,configurable:true});Object.defineProperty(o,"x",{value:2});return o.x;})()'),
+       '2');
+
+    // ── F. getter/setter inheritance via prototype chain ─────────────────────
+    eq('F1 prototype accessor inherited',
+       ev('(function(){var base={get x(){return 5;}};var o=Object.create(base);return o.x;})()'),
+       '5');
+    eq('F2 setter on prototype sets own prop',
+       ev('(function(){var base={set x(v){this._x=v;}};var o=Object.create(base);o.x=9;return o._x;})()'),
+       '9');
+    // getter-only inherited accessor: the assignment is silently ignored (no setter), o.x stays 5
+    eq('F3 getter-only accessor ignores assign',
+       ev('(function(){var base={get x(){return 5;}};var o=Object.create(base);o.x=99;return o.x;})()'),
+       '5');
+    eq('F3b no own prop created',
+       ev('(function(){var base={get x(){return 5;}};var o=Object.create(base);o.x=99;return o.hasOwnProperty("x");})()'),
+       'false');
+
+    // ── G. Symbol.toPrimitive / valueOf / toString ordering ──────────────────
+    eq('G1 valueOf before toString (number hint)',
+       ev('(function(){var log=[];var o={valueOf:function(){log.push("v");return 1;},toString:function(){log.push("s");return "1";}};return o*2+"|"+log.join(",");})()'),
+       '2|v');
+    eq('G2 toString used in string context',
+       ev('(function(){var o={toString:function(){return "S";},valueOf:function(){return {};}};return ""+o;})()'),
+       'S');
+    eq('G3 toPrimitive overrides both',
+       ev('(function(){var o={toString:function(){return "S";},valueOf:function(){return 0;}};o[Symbol.toPrimitive]=function(){return "P";};return ""+o;})()'),
+       'P');
+    eq('G4 no conversion possible throws',
+       ev('(function(){var o={toString:function(){return {};},valueOf:function(){return {};}};try{return ""+o;}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+})();
+</script></body></html>

@@ -1,0 +1,132 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. Proxy invariants ──────────────────────────────────────────────────
+    eq('A1 get trap must report non-configurable data prop',
+       ev('(function(){var t={x:1};Object.defineProperty(t,"x",{configurable:false,writable:false,value:1});var p=new Proxy(t,{get:function(){return 999;}});try{return p.x;}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+    eq('A2 proxy ownKeys length invariant',
+       ev('(function(){var t=Object.freeze({a:1,b:2});var p=new Proxy(t,{ownKeys:function(){return ["a"];}});try{return Object.keys(p).join(",");}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+    eq('A3 proxy has invariant on non-configurable',
+       ev('(function(){var t={};Object.defineProperty(t,"x",{configurable:false,value:1});var p=new Proxy(t,{has:function(){return false;}});try{return ("x" in p);}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+    eq('A4 proxy apply trap',
+       ev('(function(){var f=new Proxy(function(){return 1;},{apply:function(){return 2;}});return f();})()'),
+       '2');
+    eq('A5 proxy construct trap',
+       ev('(function(){var C=new Proxy(function(){},{construct:function(){return {ok:1};}});return new C().ok;})()'),
+       '1');
+    eq('A6 proxy revocable',
+       ev('(function(){var r=Proxy.revocable({},{});r.revoke();try{return r.proxy.a;}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+
+    // ── B. class static inheritance + new.target ─────────────────────────────
+    eq('B1 static method inherited',
+       ev('(function(){class A{static f(){return "A";}}class B extends A{}return B.f();})()'),
+       'A');
+    eq('B2 static prop inherited via super',
+       ev('(function(){class A{static f(){return super.f??"none";}}class B extends A{static f(){return "B:"+super.f();}}return B.f();})()'),
+       'B:none');
+    // the constructor returns a boolean (not an object), so JS returns the default `this`
+    eq('B3 new.target in base',
+       ev('(function(){class A{constructor(){return new.target===A;}}return String(new A());})()'),
+       ev('(function(){class A{}return String(new A());})()'));
+    eq('B4 new.target in derived',
+       ev('(function(){var seen;class A{constructor(){seen=new.target;}}class B extends A{}new B();return seen===B;})()'),
+       'true');
+    eq('B5 instanceof across chain',
+       ev('(function(){class A{}class B extends A{}class C extends B{}return (new C() instanceof A)+","+(new C() instanceof B)+","+(new B() instanceof C);})()'),
+       'true,true,false');
+    eq('B6 Symbol.hasInstance',
+       ev('(function(){class A{static [Symbol.hasInstance](x){return x==="yes";}}return ("yes" instanceof A)+","+("no" instanceof A);})()'),
+       'true,false');
+    eq('B7 Symbol.species',
+       ev('(function(){class A{static get [Symbol.species](){return this;}}var B=class extends A{};return (A[Symbol.species]===A)+","+(B[Symbol.species]===B);})()'),
+       'true,true');
+
+    // ── C. generators + async generators ─────────────────────────────────────
+    eq('C1 generator yield*',
+       ev('(function(){function* a(){yield 1;yield 2;}function* b(){yield* a();yield 3;}return [...b()].join("");})()'),
+       '123');
+    eq('C2 generator return',
+       ev('(function(){function* g(){yield 1;yield 2;}var it=g();it.next();return it.return(9).value;})()'),
+       '9');
+    eq('C3 generator done after return',
+       ev('(function(){function* g(){yield 1;}var it=g();it.next();it.return();return it.next().done;})()'),
+       'true');
+    // async generator can't be drained synchronously — record typeof only
+    eq('C4 async generator is function', ev('typeof (async function*(){})'), 'function');
+
+    // ── D. Reflect/setPrototypeOf/getOwnPropertyDescriptor ───────────────────
+    eq('D1 Reflect.setPrototypeOf',
+       ev('(function(){var o={};Reflect.setPrototypeOf(o,null);return Object.getPrototypeOf(o);})()'),
+       'null');
+    eq('D2 Reflect.getOwnPropertyDescriptor',
+       ev('(function(){var d=Reflect.getOwnPropertyDescriptor({a:1},"a");return d.value+"/"+d.writable+"/"+d.configurable;})()'),
+       '1/true/true');
+    eq('D3 Reflect.preventExtensions',
+       ev('(function(){var o={a:1};Reflect.preventExtensions(o);o.b=2;return Reflect.isExtensible(o)+","+o.b;})()'),
+       'false,undefined');
+    eq('D4 Reflect.get with receiver',
+       ev('(function(){var o={get x(){return this.y;}};return Reflect.get(o,"x",{y:42});})()'),
+       '42');
+
+    // ── E. Object statics edge ───────────────────────────────────────────────
+    eq('E1 Object.hasOwn', typeof Object.hasOwn, 'function');
+    eq('E2 Object.hasOwn value',
+       ev('(function(){var o=Object.create({inherited:1});o.own=2;return Object.hasOwn(o,"own")+","+Object.hasOwn(o,"inherited");})()'),
+       'true,false');
+    eq('E3 Object.getOwnPropertyDescriptors',
+       ev('(function(){var d=Object.getOwnPropertyDescriptors({a:1});return Object.keys(d).join("")+"/"+d.a.value;})()'),
+       'a/1');
+    eq('E4 Object.freeze frozen array',
+       ev('(function(){var a=Object.freeze([1,2]);try{a[0]=9;return a[0];}catch(e){return "THROW:"+e.name;}})()'),
+       '1');
+    eq('E5 Object.getOwnPropertySymbols',
+       ev('(function(){var s=Symbol("z");var o={[s]:1,a:2};return Object.getOwnPropertySymbols(o).length;})()'),
+       '1');
+
+    // ── F. String/Number edge semantics ──────────────────────────────────────
+    eq('F1 Number.isSafeInteger',
+       ev('Number.isSafeInteger(2**53)+","+Number.isSafeInteger(2**53-1)+","+Number.isSafeInteger("5")'),
+       'false,true,false');
+    eq('F2 Number MAX_SAFE_INTEGER value',
+       ev('Number.MAX_SAFE_INTEGER'),
+       '9007199254740991');
+    eq('F3 parseInt radix + trim',
+       ev('parseInt("  0x10")+","+parseInt("10",2)'),
+       '16,2');
+    eq('F4 String raw tag',
+       ev('String.raw`a\\n${1+1}b`'),
+       'a\\n2b');
+    eq('F5 String trimStart/trimEnd',
+       ev('"  hi  ".trimStart()+","+("  hi  ".trimEnd())'),
+       'hi  ,  hi');
+    eq('F6 Object.assign copies symbols',
+       ev('(function(){var s=Symbol("s");var o=Object.assign({},{[s]:1,a:2});return Object.getOwnPropertySymbols(o).length+o.a;})()'),
+       '3');
+
+    // ── G. Map/Set edge ──────────────────────────────────────────────────────
+    eq('G1 Map NaN key',
+       ev('(function(){var m=new Map();m.set(NaN,"v");return m.get(NaN);})()'),
+       'v');
+    eq('G2 Set add dedupes +0/-0',
+       ev('(function(){var s=new Set();s.add(0);s.add(-0);return s.size;})()'),
+       '1');
+    eq('G3 Map iteration order insertion',
+       ev('(function(){var m=new Map([[3,"c"],[1,"a"],[2,"b"]]);m.set(3,"C");return [...m.keys()].join("");})()'),
+       '312');
+    eq('G4 Set difference (ES2024)', typeof Set.prototype.difference, 'function');
+    eq('G5 Set union (ES2024)', typeof Set.prototype.union, 'function');
+    eq('G6 Set intersection value',
+       ev('(function(){try{return new Set([1,2,3]).intersection(new Set([2,3,4])).size;}catch(e){return "THROW:"+e.name;}})()'),
+       '2');
+    eq('G7 Set symmetricDifference',
+       ev('(function(){try{return new Set([1,2,3]).symmetricDifference(new Set([2,3,4])).size;}catch(e){return "THROW:"+e.name;}})()'),
+       '2');
+
+})();
+</script></body></html>

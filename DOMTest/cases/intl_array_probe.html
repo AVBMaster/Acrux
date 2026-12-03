@@ -1,0 +1,101 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. ES2023 change-array-by-copy ───────────────────────────────────────
+    eq('A1 Array.prototype.toSorted', typeof Array.prototype.toSorted, 'function');
+    eq('A2 toSorted does not mutate',
+       ev('(function(){var a=[3,1,2];var b=a.toSorted();return a.join("")+"|"+b.join("");})()'),
+       '312|123');
+    eq('A3 Array.prototype.toReversed', typeof Array.prototype.toReversed, 'function');
+    eq('A4 toReversed no mutate',
+       ev('(function(){var a=[1,2,3];var b=a.toReversed();return a.join("")+"|"+b.join("");})()'),
+       '123|321');
+    eq('A5 Array.prototype.with', typeof Array.prototype.with, 'function');
+    eq('A6 with no mutate',
+       ev('(function(){var a=[1,2,3];var b=a.with(1,9);return a.join("")+"|"+b.join("");})()'),
+       '123|193');
+    eq('A7 Array.prototype.toSpliced', typeof Array.prototype.toSpliced, 'function');
+    eq('A8 toSpliced no mutate',
+       ev('(function(){var a=[1,2,3,4];var b=a.toSpliced(1,1,9,9);return a.join("")+"|"+b.join("");})()'),
+       '1234|19934');
+    eq('A9 TypedArray.toSorted', typeof Int32Array.prototype.toSorted, 'function');
+
+    // ── B. findLast / findLastIndex (ES2023) ─────────────────────────────────
+    eq('B1 Array.prototype.findLast', typeof Array.prototype.findLast, 'function');
+    eq('B2 findLast value',
+       ev('[1,2,3,4].findLast(function(x){return x%2===0;})'),
+       '4');
+    eq('B3 Array.prototype.findLastIndex', typeof Array.prototype.findLastIndex, 'function');
+    eq('B4 findLastIndex index',
+       ev('[1,2,3,4].findLastIndex(function(x){return x%2===0;})'),
+       '3');
+
+    // ── C. JSON.rawJSON / isRawJSON (ES2024) ─────────────────────────────────
+    eq('C1 JSON.rawJSON is fn', typeof JSON.rawJSON, 'function');
+    eq('C2 JSON.isRawJSON is fn', typeof JSON.isRawJSON, 'function');
+    eq('C3 rawJSON preserves number',
+       ev('(function(){try{return JSON.stringify({a:JSON.rawJSON("12345678901234567890")});}catch(e){return "THROW:"+e.name;}})()'),
+       '{"a":12345678901234567890}');
+    eq('C4 isRawJSON on raw',
+       ev('(function(){try{return String(JSON.isRawJSON(JSON.rawJSON("1")));}catch(e){return "THROW:"+e.name;}})()'),
+       'true');
+
+    // ── D. Error cause chaining + AggregateError ─────────────────────────────
+    eq('D1 Error cause',
+       ev('(function(){try{var e=new Error("top",{cause:new Error("bottom")});return e.cause.message;}catch(x){return "THROW:"+x.name;}})()'),
+       'bottom');
+    eq('D2 AggregateError is fn', typeof AggregateError, 'function');
+    eq('D3 AggregateError errors',
+       ev('(function(){try{var e=new AggregateError([new Error("a"),new Error("b")],"msg");return e.message+"/"+e.errors.length+"/"+e.errors[1].message;}catch(x){return "THROW:"+x.name;}})()'),
+       'msg/2/b');
+
+    // ── E. Symbol.toPrimitive ────────────────────────────────────────────────
+    eq('E1 Symbol.toPrimitive well-known', typeof Symbol.toPrimitive, 'symbol');
+    // measured(Chrome): ""+o → default hint → 'N'; `${o}` → string hint → 'S'
+    eq('E2 Symbol.toPrimitive honored',
+       ev('(function(){var o={};o[Symbol.toPrimitive]=function(h){return h==="string"?"S":"N";};return ""+o+"/"+`${o}`;})()'),
+       'N/S');
+    eq('E3 Symbol.toPrimitive string hint',
+       ev('(function(){var o={};o[Symbol.toPrimitive]=function(h){return "hint:"+h;};return String(o);})()'),
+       'hint:string');
+
+    // ── F. Intl extended ─────────────────────────────────────────────────────
+    eq('F1 Intl.Segmenter is fn', typeof Intl.Segmenter, 'function');
+    eq('F2 Intl.DisplayNames is fn', typeof Intl.DisplayNames, 'function');
+    eq('F3 Intl.ListFormat is fn', typeof Intl.ListFormat, 'function');
+    eq('F4 Intl.PluralRules is fn', typeof Intl.PluralRules, 'function');
+    eq('F5 Intl.RelativeTimeFormat is fn', typeof Intl.RelativeTimeFormat, 'function');
+    eq('F6 Intl.Collator is fn', typeof Intl.Collator, 'function');
+    eq('F7 NumberFormat.formatRange', typeof Intl.NumberFormat.prototype.formatRange, 'function');
+    eq('F8 ListFormat english',
+       ev('(function(){try{return new Intl.ListFormat("en").format(["a","b","c"]);}catch(e){return "THROW:"+e.name;}})()'),
+       'a, b, and c');
+    eq('F9 DisplayNames region',
+       ev('(function(){try{return new Intl.DisplayNames(["en"],{type:"region"}).of("US");}catch(e){return "THROW:"+e.name;}})()'),
+       'United States');
+    eq('F10 formatRange output',
+       ev('(function(){try{return new Intl.NumberFormat("en").formatRange(1,5);}catch(e){return "THROW:"+e.name;}})()'),
+       '1–5');
+
+    // ── G. Intl.Segmenter segmentation ───────────────────────────────────────
+    eq('G1 Segmenter grapheme',
+       ev('(function(){try{return [...new Intl.Segmenter("en",{granularity:"grapheme"}).segment("hi")].length;}catch(e){return "THROW:"+e.name;}})()'),
+       '2');
+
+    // ── H. WeakRef/FinalizationRegistry surface ──────────────────────────────
+    eq('H1 WeakRef is fn', typeof WeakRef, 'function');
+    eq('H2 FinalizationRegistry is fn', typeof FinalizationRegistry, 'function');
+    eq('H3 WeakRef deref',
+       ev('(function(){var o={a:1};var r=new WeakRef(o);return r.deref().a;})()'),
+       '1');
+    eq('H4 FinalizationRegistry register returns undefined',
+       ev('(function(){var r=new FinalizationRegistry(function(){});var o={};return r.register(o,42);})()'),
+       'undefined');
+
+    // ── I. Temporal presence (proposal — may be absent) ───────────────────────
+    // Temporal is now Stage-3/shipped in Chrome — record whether we serve it
+    eq('I1 Temporal typeof', ev('typeof Temporal'), 'object');
+})();
+</script></body></html>
