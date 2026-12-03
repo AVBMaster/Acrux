@@ -115,14 +115,9 @@ public class URLHost : IDomPrototypeHost
     /// <summary>The write the params view makes back into the address it belongs to (§7.8).</summary>
     internal void WriteQuery(string serialized) => _url.SetQueryFromSearchParams(serialized);
 
-    /// <summary>URL §4.6: the serialisation the interface gives — every component of the address the
-    /// page holds, under the names the interface reads them by.</summary>
-    public Dictionary<string, object?> toJSON() => new()
-    {
-        ["href"] = href, ["origin"] = origin, ["protocol"] = protocol, ["username"] = username,
-        ["password"] = password, ["host"] = host, ["hostname"] = hostname, ["port"] = port,
-        ["pathname"] = pathname, ["search"] = search, ["hash"] = hash
-    };
+    /// <summary>URL §4.6: toJSON answers the serialised address — the same string href gives — not a
+    /// component bag. JSON.stringify(url) and url.toJSON() both read as the address (measured).</summary>
+    public string toJSON() => href;
 
     public string __domType => "URL";
     public string[] __domTypeChain => new[] { "URL" };
@@ -217,9 +212,16 @@ public class URLSearchParamsHost : IDomPrototypeHost
         Flush();
     }
 
-    public bool has(string name)
+    /// <summary>§5.4: with a value given, the name must carry that exact value — 'has("a","2")' on
+    /// 'a=1' answers false even though the name is present (measured). A call that omits the second
+    /// argument passes null and only asks about the name.</summary>
+    public bool has(string name, string? value = null)
     {
-        foreach (var pair in _pairs) if (pair.Key == name) return true;
+        foreach (var pair in _pairs)
+        {
+            if (pair.Key != name) continue;
+            if (value == null || pair.Value == value) return true;
+        }
         return false;
     }
 

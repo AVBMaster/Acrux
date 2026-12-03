@@ -40,7 +40,7 @@
     eq('A2 a default port is not spelled out again', safe(function () {
         var loc = at('https://example.com:443/x');
         return [loc.port, loc.host, loc.origin].join('|');
-    }), 'ok:|example.com|https://example.com:443');
+    }), 'ok:|example.com|https://example.com');
 
     eq('A3 a relative address is read against the one already there', safe(function () {
         at('https://example.com/dir/page.html?q=1');
@@ -178,7 +178,7 @@
         var origins = location.ancestorOrigins;
         return [String(typeof origins), String(origins && origins.length),
             name(function () { location.origin = 'https://other.test'; }), location.origin].join('|');
-    }), 'ok:object|0|no-throw|https://example.com:443');
+    }), 'ok:object|0|no-throw|https://example.com');
 
     // ── D. the rule underneath: which address can carry a port ────────────────
     eq('D1 an address with a host of its own carries a port, whatever its scheme is', safe(function () {

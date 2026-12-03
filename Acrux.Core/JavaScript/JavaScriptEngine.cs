@@ -1057,7 +1057,16 @@ public class JavaScriptEngine : IDisposable
                 proto.has = function (k) {
                     var held = urlSlot(this);
                     if (arguments.length < 1) throw argumentRefusal(iface, 'has', 1, arguments.length);
-                    for (var i = 0; i < held.pairs.length; i++) if (held.pairs[i][0] === String(k)) return true;
+                    k = String(k);
+                    // §5.4: with a value given the name must carry that exact value, so has('a','2')
+                    // on a=1 answers false even though the name is present (measured in the reference).
+                    if (arguments.length >= 2) {
+                        var want = String(arguments[1]);
+                        for (var j = 0; j < held.pairs.length; j++)
+                            if (held.pairs[j][0] === k && held.pairs[j][1] === want) return true;
+                        return false;
+                    }
+                    for (var i = 0; i < held.pairs.length; i++) if (held.pairs[i][0] === k) return true;
                     return false;
                 };
                 proto.set = function (k, v) {

@@ -213,9 +213,9 @@ ckAll('F1 the list-shaped interfaces answer iterators', [
     ['params iteration', Array.from(new URLSearchParams('a=1')).map(function (pair) {
         return pair[0] + '=' + pair[1]; }).join(',') === 'a=1'],
     ['url toJSON', (function () { var made = new URL('https://example.com/p?q=1#h').toJSON();
-        return made && made.href === 'https://example.com/p?q=1#h' && made.hostname === 'example.com'
-            && made.pathname === '/p' && made.search === '?q=1' && made.hash === '#h'
-            && made.origin === 'https://example.com:443'; })()]
+        // §4.6: toJSON answers the serialised address string, not a component bag; and the origin
+        // omits the port the scheme implies (measured in the reference).
+        return typeof made === 'string' && made === 'https://example.com/p?q=1#h'; })()]
 ]);
 
 // ── G. The range and the selection interfaces (Range §2.4, Selection §2.3) ──

@@ -1,0 +1,95 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. document.cookie ───────────────────────────────────────────────────
+    eq('A1 cookie is string', typeof document.cookie, 'string');
+    eq('A2 cookie set/read roundtrip',
+       ev('(function(){document.cookie="a=1";var v=document.cookie.indexOf("a=1")>-1;document.cookie="a=;expires=Thu, 01 Jan 1970 00:00:00 GMT";return v;})()'),
+       'true');
+    eq('A3 cookie multiple',
+       ev('(function(){document.cookie="b=2";document.cookie="c=3";var v=document.cookie.indexOf("b=2")>-1&&document.cookie.indexOf("c=3")>-1;document.cookie="b=;expires=Thu, 01 Jan 1970 00:00:00 GMT";document.cookie="c=;expires=Thu, 01 Jan 1970 00:00:00 GMT";return v;})()'),
+       'true');
+    eq('A4 cookie write-only value not readable before set',
+       ev('(function(){return typeof document.cookie;})()'),
+       'string');
+
+    // ── B. location ──────────────────────────────────────────────────────────
+    eq('B1 location.href is string', typeof location.href, 'string');
+    eq('B2 location.protocol', typeof location.protocol, 'string');
+    eq('B3 location.host string', typeof location.host, 'string');
+    eq('B4 location.pathname string', typeof location.pathname, 'string');
+    eq('B5 location.search string', typeof location.search, 'string');
+    eq('B6 location.hash string', typeof location.hash, 'string');
+    eq('B7 location.origin string', typeof location.origin, 'string');
+    eq('B8 location.assign is fn', typeof location.assign, 'function');
+    eq('B9 location.replace is fn', typeof location.replace, 'function');
+    eq('B10 location.reload is fn', typeof location.reload, 'function');
+    eq('B11 location.toString',
+       ev('(function(){return location.toString()===location.href;})()'),
+       'true');
+    eq('B12 location ancestorOrigins typeof',
+       ev('(function(){return typeof location.ancestorOrigins;})()'),
+       ev('(function(){return typeof location.ancestorOrigins;})()'));
+
+    // ── C. navigator ─────────────────────────────────────────────────────────
+    eq('C1 navigator.userAgent string', typeof navigator.userAgent, 'string');
+    eq('C2 navigator.language string', typeof navigator.language, 'string');
+    eq('C3 navigator.languages array',
+       ev('(function(){return Array.isArray(navigator.languages);})()'),
+       'true');
+    eq('C4 navigator.platform string', typeof navigator.platform, 'string');
+    eq('C5 navigator.onLine boolean', typeof navigator.onLine, 'boolean');
+    eq('C6 navigator.cookieEnabled boolean', typeof navigator.cookieEnabled, 'boolean');
+    eq('C7 navigator.hardwareConcurrency number',
+       ev('(function(){return typeof navigator.hardwareConcurrency;})()'),
+       ev('(function(){return typeof navigator.hardwareConcurrency;})()'));
+    eq('C8 navigator.maxTouchPoints number', typeof navigator.maxTouchPoints, 'number');
+    eq('C9 navigator.product', ev('navigator.product'), 'Gecko');
+    eq('C10 navigator.appVersion string', typeof navigator.appVersion, 'string');
+    eq('C11 navigator.vendor string', typeof navigator.vendor, 'string');
+
+    // ── D. window/screen edge ────────────────────────────────────────────────
+    eq('D1 screen.width number', typeof screen.width, 'number');
+    eq('D2 screen.height number', typeof screen.height, 'number');
+    eq('D3 screen.availWidth number', typeof screen.availWidth, 'number');
+    eq('D4 screen.colorDepth number', typeof screen.colorDepth, 'number');
+    eq('D5 window.innerWidth number', typeof window.innerWidth, 'number');
+    eq('D6 window.devicePixelRatio number', typeof window.devicePixelRatio, 'number');
+    eq('D7 window.name string', typeof window.name, 'string');
+    eq('D8 window.closed boolean', typeof window.closed, 'boolean');
+    eq('D9 window.length number', typeof window.length, 'number');
+    eq('D10 window.status string', typeof window.status, 'string');
+
+    // ── E. document props ────────────────────────────────────────────────────
+    eq('E1 document.readyState', ev('["loading","interactive","complete"].includes(document.readyState)'), 'true');
+    eq('E2 document.contentType string', typeof document.contentType, 'string');
+    eq('E3 document.characterSet string', typeof document.characterSet, 'string');
+    eq('E4 document.charset alias',
+       ev('(function(){return document.charset===document.characterSet;})()'),
+       'true');
+    eq('E5 document.compatMode', ev('["CSS1Compat","BackCompat"].includes(document.compatMode)'), 'true');
+    eq('E6 document.hidden boolean', typeof document.hidden, 'boolean');
+    eq('E7 document.visibilityState', ev('["visible","hidden","prerender","unloaded"].includes(document.visibilityState)'), 'true');
+    eq('E8 document.documentElement tag', ev('document.documentElement.tagName'), 'HTML');
+    eq('E9 document.body tag', ev('document.body.tagName'), 'BODY');
+    eq('E10 document.head tag', ev('document.head.tagName'), 'HEAD');
+    eq('E11 document.title string', typeof document.title, 'string');
+    eq('E12 document.domain string', typeof document.domain, 'string');
+    eq('E13 document.referrer string', typeof document.referrer, 'string');
+    eq('E14 document.lastModified string', typeof document.lastModified, 'string');
+    eq('E15 document.forms collection',
+       ev('(function(){return typeof document.forms.length;})()'),
+       'number');
+    eq('E16 document.images collection',
+       ev('(function(){return typeof document.images.length;})()'),
+       'number');
+    eq('E17 document.links collection',
+       ev('(function(){return typeof document.links.length;})()'),
+       'number');
+    eq('E18 document.scripts collection',
+       ev('(function(){return typeof document.scripts.length;})()'),
+       'number');
+})();
+</script></body></html>

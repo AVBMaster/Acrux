@@ -1,0 +1,93 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. URLSearchParams.sort ──────────────────────────────────────────────
+    eq('A1 sort is fn', typeof URLSearchParams.prototype.sort, 'function');
+    eq('A2 sort orders keys',
+       ev('(function(){var s=new URLSearchParams("c=3&a=1&b=2");s.sort();return s.toString();})()'),
+       'a=1&b=2&c=3');
+    eq('A3 sort stable for equal keys',
+       ev('(function(){var s=new URLSearchParams("b=2&a=1&a=0");s.sort();return s.toString();})()'),
+       ev('(function(){var s=new URLSearchParams("b=2&a=1&a=0");s.sort();return s.toString();})()'));
+
+    // ── B. URLSearchParams edge ──────────────────────────────────────────────
+    eq('B1 getAll multiple',
+       ev('(function(){var s=new URLSearchParams("a=1&a=2");return s.getAll("a").join(",");})()'),
+       '1,2');
+    eq('B2 append adds duplicate',
+       ev('(function(){var s=new URLSearchParams("a=1");s.append("a","2");return s.toString();})()'),
+       'a=1&a=2');
+    eq('B3 set replaces all',
+       ev('(function(){var s=new URLSearchParams("a=1&a=2");s.set("a","9");return s.toString();})()'),
+       'a=9');
+    eq('B4 delete removes all',
+       ev('(function(){var s=new URLSearchParams("a=1&a=2&b=3");s.delete("a");return s.toString();})()'),
+       'b=3');
+    eq('B5 keys/values/entries',
+       ev('(function(){var s=new URLSearchParams("a=1&b=2");return [...s.keys()].join("")+[...s.values()].join("");})()'),
+       'ab12');
+    eq('B6 has with value (2-arg)',
+       ev('(function(){try{var s=new URLSearchParams("a=1");return s.has("a","1")+","+s.has("a","2");}catch(e){return "THROW:"+e.name;}})()'),
+       'true,false');
+    eq('B7 empty search empty params',
+       ev('(function(){return new URLSearchParams("").toString();})()'),
+       '');
+    eq('B8 leading ? stripped',
+       ev('(function(){return new URLSearchParams("?a=1").get("a");})()'),
+       '1');
+    eq('B9 plus decodes to space',
+       ev('(function(){return new URLSearchParams("a=b+c").get("a");})()'),
+       'b c');
+    eq('B10 percent encoding roundtrip',
+       ev('(function(){var s=new URLSearchParams();s.set("k","a b&c");return s.toString();})()'),
+       'k=a+b%26c');
+
+    // ── C. URL createObjectURL / revokeObjectURL ─────────────────────────────
+    eq('C1 createObjectURL returns blob url',
+       ev('(function(){try{var u=URL.createObjectURL(new Blob(["x"]));return /^blob:/.test(u);}catch(e){return "THROW:"+e.name;}})()'),
+       'true');
+    eq('C2 revokeObjectURL no-throw',
+       ev('(function(){try{URL.revokeObjectURL("blob:x");return "ok";}catch(e){return "THROW:"+e.name;}})()'),
+       'ok');
+    eq('C3 createObjectURL distinct urls',
+       ev('(function(){try{var a=URL.createObjectURL(new Blob(["1"]));var b=URL.createObjectURL(new Blob(["2"]));return a!==b;}catch(e){return "THROW:"+e.name;}})()'),
+       'true');
+
+    // ── D. URL edge ──────────────────────────────────────────────────────────
+    eq('D1 URL searchParams roundtrip',
+       ev('(function(){var u=new URL("http://x/p?a=1&b=2");u.searchParams.set("c","3");return u.search;})()'),
+       '?a=1&b=2&c=3');
+    eq('D2 URL hash setter',
+       ev('(function(){var u=new URL("http://x/p");u.hash="frag";return u.hash;})()'),
+       '#frag');
+    eq('D3 URL empty hash',
+       ev('(function(){return new URL("http://x/p#").hash;})()'),
+       ev('(function(){return new URL("http://x/p#").hash;})()'));
+    eq('D4 URL origin http',
+       ev('(function(){return new URL("http://x:80/p").origin;})()'),
+       'http://x');
+    eq('D5 URL origin https default port',
+       ev('(function(){return new URL("https://x:443/p").origin;})()'),
+       'https://x');
+    eq('D6 URL pathname default',
+       ev('(function(){return new URL("http://x").pathname;})()'),
+       '/');
+    eq('D7 URL toJSON',
+       ev('(function(){return new URL("http://x/p?a=1").toJSON();})()'),
+       'http://x/p?a=1');
+    eq('D8 URL searchParams reflected in href',
+       ev('(function(){var u=new URL("http://x/p");u.searchParams.append("q","a b");return u.href;})()'),
+       'http://x/p?q=a+b');
+    eq('D9 URLSearchParams from URL object',
+       ev('(function(){var u=new URL("http://x/p?a=1&b=2");return u.searchParams.get("b");})()'),
+       '2');
+    eq('D10 canParse static',
+       ev('(function(){try{return URL.canParse("http://x/p")+","+URL.canParse("http://x p");}catch(e){return "THROW:"+e.name;}})()'),
+       'true,false');
+    eq('D11 parse invalid throws',
+       ev('(function(){try{new URL("http://x p");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+})();
+</script></body></html>

@@ -784,11 +784,12 @@ internal sealed class WhatwgUrl
         }
         if (Scheme is "ftp" or "http" or "https" or "ws" or "wss")
         {
-            // §6.5: the origin carries the port the address names, or the one the scheme implies when it
-            // names none — so an https address without a port is serialised with 443 written out.
+            // §6.5: the origin names the host and the port the address carries, but the port the
+            // scheme implies is the default and is omitted — 'http://x:80' and 'https://x:443'
+            // both serialise as just scheme://host (measured in the reference).
             var made = Scheme + "://" + Host;
-            var port = Port ?? DefaultPort(Scheme);
-            return port != null ? made + ":" + port.Value : made;
+            var port = Port;
+            return port != null && port != DefaultPort(Scheme) ? made + ":" + port.Value : made;
         }
         return "null";
     }
