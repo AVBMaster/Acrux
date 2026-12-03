@@ -1,0 +1,9 @@
+<!doctype html><html><head><style>body{margin:0;font:14px monospace}
+.q::before{content:"BEF";display:block;width:40px;height:20px}
+.q::after{content:"AFT";display:block;width:60px;height:15px}
+</style></head><body>
+<div class=q id=q1></div>
+<pre id=out></pre><script>
+var d=document.getElementById('q1');var r=d.getBoundingClientRect();
+document.getElementById('out').textContent="q1 h="+Math.round(r.height)+" (want 35 = 20 before + 15 after)";
+</script></body></html>
