@@ -1,0 +1,17 @@
+<!doctype html><html><head><style>body{margin:8px;font:14px monospace}
+.box{width:60px;height:30px;background:#eee;display:inline-block;vertical-align:top}
+.box:has(p){background:#cfc}
+.box:has(> span){border:2px solid blue}
+.box:not(:has(p)){background:#fcc}
+</style></head><body>
+<div class=box id=h1><span>x</span></div>
+<div class=box id=h2><p>x</p></div>
+<div class=box id=h3>text</div>
+<pre id=out></pre><script>
+var o=[];
+['h1','h2','h3'].forEach(function(id){
+  var s=getComputedStyle(document.getElementById(id));
+  o.push(id+"~bg="+s.backgroundColor+" border="+s.borderTopColor+" "+s.borderTopWidth);
+});
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
