@@ -1,0 +1,38 @@
+<!doctype html><html><head><style>body{margin:8px;font:14px monospace}</style></head>
+<body><pre id=out></pre><script>
+var o=[];
+function L(t,css,prop){
+  var d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  o.push(t+"~"+getComputedStyle(d).getPropertyValue(prop).trim());d.remove();
+}
+// font longhands
+L("fontfamily","font-family:serif","font-family");
+L("fontsize","font-size:1.5em","font-size");
+L("fontweight","font-weight:bold","font-weight");
+L("fontstyle","font-style:italic","font-style");
+L("lineheight","line-height:1.5","line-height");
+L("fontvariant","font-variant:small-caps","font-variant");
+L("fontstretch","font-stretch:expanded","font-stretch");
+L("fontsizeadj","font-size-adjust:0.5","font-size-adjust");
+// text
+L("textalign","text-align:center","text-align");
+L("textalignlast","text-align-last:right","text-align-last");
+L("textindent","text-indent:2em","text-indent");
+L("textdec","text-decoration:underline wavy red","text-decoration");
+L("textdec-line","text-decoration-line:underline overline","text-decoration-line");
+L("textdec-style","text-decoration-style:wavy","text-decoration-style");
+L("textdec-color","text-decoration-color:currentColor","text-decoration-color");
+L("texttrans","text-transform:uppercase","text-transform");
+L("letterspacing","letter-spacing:2px","letter-spacing");
+L("wordspacing","word-spacing:3px","word-spacing");
+L("white-space","white-space:pre-wrap","white-space");
+L("wordbreak","word-break:break-all","word-break");
+L("overflowwrap","overflow-wrap:anywhere","overflow-wrap");
+L("textshadow","text-shadow:1px 2px 3px red","text-shadow");
+L("direction","direction:rtl","direction");
+L("unicoded bidi","unicode-bidi:bidi-override","unicode-bidi");
+// color
+L("color","color:rgb(10,20,30)","color");
+L("color-hsl","color:hsl(120,50%,50%)","color");
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
