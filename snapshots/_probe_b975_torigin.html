@@ -1,0 +1,15 @@
+<!doctype html><html><head><style>body{margin:8px;font:14px monospace}
+.b{width:200px;height:100px;background:#cdf}
+</style></head><body><pre id=out></pre><script>
+var o=[];
+function L(t,css){
+  var d=document.createElement("div");d.className="b";d.setAttribute("style",css);document.body.appendChild(d);
+  o.push(t+"~"+getComputedStyle(d).getPropertyValue("transform-origin").trim());d.remove();
+}
+L("center","transform-origin:50% 50%");
+L("left-top","transform-origin:0 0");
+L("px","transform-origin:30px 20px");
+L("right-bottom","transform-origin:100% 100%");
+L("two-keyword","transform-origin:left center");
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>

@@ -1,0 +1,35 @@
+<!doctype html><html><head><style>body{margin:8px;font:14px monospace}</style></head>
+<body><pre id=out></pre><script>
+var o=[];
+function L(t,css,prop){
+  var d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  o.push(t+"~"+prop+"="+getComputedStyle(d).getPropertyValue(prop).trim());d.remove();
+}
+// animation / transition computed
+L("anim","animation:foo 2s linear 1s infinite","animation");
+L("anim-name","animation-name:foo","animation-name");
+L("anim-dur","animation-duration:2.5s","animation-duration");
+L("anim-iter","animation-iteration-count:infinite","animation-iteration-count");
+L("anim-delay","animation-delay:-1s","animation-delay");
+L("trans","transition:width 2s ease-in 0.5s","transition");
+L("trans-prop","transition-property:width,height","transition-property");
+L("trans-dur","transition-duration:0.3s","transition-duration");
+// filter
+L("filter","filter:blur(2px) brightness(1.5)","filter");
+L("filter-none","filter:none","filter");
+// backdrop-filter
+L("bdf","backdrop-filter:blur(4px)","backdrop-filter");
+// transform family
+L("transform","transform:rotate(45deg) scale(2)","transform");
+L("transform-origin","transform-origin:50% 50%","transform-origin");
+L("translate","transform:translate(10px,20px)","transform");
+// transition-timing
+L("ttf","transition-timing-function:cubic-bezier(0.1,0.2,0.3,0.4)","transition-timing-function");
+L("ttf-steps","transition-timing-function:steps(4,end)","transition-timing-function");
+// animation-timing-function
+L("atf","animation-timing-function:ease-out","animation-timing-function");
+// animation-fill-mode / direction
+L("afm","animation-fill-mode:both","animation-fill-mode");
+L("adir","animation-direction:reverse","animation-direction");
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
