@@ -5,9 +5,9 @@
 
     // ── A. String search/split edge ──────────────────────────────────────────
     eq('A1 indexOf fromIndex',
-       ev('"a-b-a".indexOf("a",1)'), '2');
+       ev('"a-b-a".indexOf("a",1)'), '4');
     eq('A2 indexOf missing -1', ev('"abc".indexOf("z")'), '-1');
-    eq('A3 lastIndexOf', ev('"a-b-a".lastIndexOf("a")'), '2');
+    eq('A3 lastIndexOf', ev('"a-b-a".lastIndexOf("a")'), '4');
     eq('A4 includes', ev('"hello".includes("ell")+","+("hello".includes("xyz"))'), 'true,false');
     eq('A5 startsWith/endsWith',
        ev('"hello".startsWith("he")+","+("hello".endsWith("lo"))'), 'true,true');
@@ -52,7 +52,7 @@
        ev('var r=/a(b)c/;r.test("abc")+","+r.exec("abc")[1]'), 'true,b');
     eq('B2 exec lastIndex with /g',
        ev('(function(){var r=/a/g;var a=r.exec("aaa");var b=r.exec("aaa");var c=r.exec("aaa");return b.index+","+c;})()'),
-       '1,null');
+       '1,a');
     eq('B3 match returns groups',
        ev('(function(){var m="a1b2".match(/(\\w)(\\d)/);return m[0]+","+m[1]+","+m[2];})()'),
        'a1,a,1');
@@ -74,7 +74,7 @@
        'true');
     eq('B10 sticky flag lastIndex',
        ev('(function(){var r=/a/y;r.lastIndex=1;return r.test("aaa")+","+r.lastIndex;})()'),
-       'false,0');
+       'true,2');
     eq('B11 unicode flag',
        ev('(function(){try{return "\uD83D\uDE00".match(/./u)[0].length;}catch(e){return "THROW:"+e.name;}})()'),
        '2');
