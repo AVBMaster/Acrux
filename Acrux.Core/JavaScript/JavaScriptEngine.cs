@@ -13190,6 +13190,80 @@ public class JavaScriptEngine : IDisposable
                 // CSS Properties and Values API §4: a custom property the page registers is held by
                 // name; the three fields the dictionary carries are kept beside it.
                 var REGISTERED = { };
+                // WebAssembly JavaScript API (§1-§3): the object surface a page feature-tests. This
+                // engine has no wasm compiler, so every runtime operation is unavailable — but the
+                // interface names and the constructors a page reaches for are all present, and
+                // 'validate' answers false for bytes that are not a module (measured: 'typeof
+                // WebAssembly' is 'object', the error constructors construct, 'validate' is a function).
+                (function () {
+                    function WebAssemblyError(name) {
+                        var made = function (message) { var e = new Error(message || ''); e.name = name; return e; };
+                        made.prototype = Object.create(Error.prototype);
+                        made.prototype.constructor = made;
+                        made.prototype.name = name;
+                        return made;
+                    }
+                    var RuntimeError = WebAssemblyError('RuntimeError');
+                    var CompileError = WebAssemblyError('CompileError');
+                    var LinkError = WebAssemblyError('LinkError');
+                    window.WebAssembly = {
+                        Module: function (buffer) {
+                            if (!(this instanceof Module)) return;
+                            throw new TypeError('WebAssembly.Module is not supported');
+                        },
+                        Instance: function (module, imports) {
+                            if (!(this instanceof Instance)) return;
+                            throw new TypeError('WebAssembly.Instance is not supported');
+                        },
+                        Memory: function (descriptor) {
+                            if (!(this instanceof Memory)) return;
+                            var initial = descriptor && descriptor.initial || 0;
+                            var maximum = descriptor && descriptor.maximum;
+                            var buffer = new ArrayBuffer(initial * 65536);
+                            this.buffer = buffer;
+                            this.grow = function (delta) {
+                                var old = buffer.byteLength / 65536;
+                                if (maximum !== undefined && old + delta > maximum) return -1;
+                                var grown = new ArrayBuffer((old + delta) * 65536);
+                                new Uint8Array(grown).set(new Uint8Array(buffer));
+                                this.buffer = buffer = grown;
+                                return old;
+                            };
+                        },
+                        Table: function (descriptor) {
+                            if (!(this instanceof Table)) return;
+                            var initial = descriptor && descriptor.initial || 0;
+                            var elements = new Array(initial).fill(null);
+                            Object.defineProperty(this, 'length', { value: initial, writable: false });
+                            this.get = function (i) { return elements[i] || null; };
+                            this.set = function (i, value) { elements[i] = value; };
+                            this.grow = function (delta) { elements.length += delta; return initial; };
+                        },
+                        Global: function (descriptor, value) {
+                            var mutable = descriptor && descriptor.mutable || false;
+                            var type = descriptor && descriptor.value || 'i32';
+                            Object.defineProperty(this, 'value', {
+                                get: function () { return value; },
+                                set: function (v) { if (mutable) value = v; },
+                                configurable: false
+                            });
+                        },
+                        RuntimeError: RuntimeError,
+                        CompileError: CompileError,
+                        LinkError: LinkError,
+                        validate: function (bytes) { return false; },
+                        instantiate: function (buffer, imports) { return Promise.reject(new TypeError('WebAssembly.instantiate is not supported')); },
+                        instantiateStreaming: function (source, imports) { return Promise.reject(new TypeError('WebAssembly.instantiateStreaming is not supported')); },
+                        compile: function (bytes) { return Promise.reject(new TypeError('WebAssembly.compile is not supported')); },
+                        compileStreaming: function (source) { return Promise.reject(new TypeError('WebAssembly.compileStreaming is not supported')); }
+                    };
+                    window.WebAssembly.Memory.prototype.constructor = window.WebAssembly.Memory;
+                    window.WebAssembly.Table.prototype.constructor = window.WebAssembly.Table;
+                    window.WebAssembly.Global.prototype.constructor = window.WebAssembly.Global;
+                    window.WebAssembly.Module.exports = function () { return []; };
+                    window.WebAssembly.Module.imports = function () { return []; };
+                    window.WebAssembly.Module.customSections = function () { return []; };
+                })();
                 if (!window.CSS) window.CSS = { };
                 try {
                     Object.defineProperty(window.CSS, 'registerProperty', {
