@@ -1,0 +1,12 @@
+<!doctype html><html><head><style id=a>@container (min-width:50px) { .a{color:red} }</style>
+<style id=b>@container (min-width:  50px)  and  (max-width:100px) { .b{color:red} }</style>
+<style id=c>@container sidebar (inline-size>=50px) { .c{color:red} }</style>
+<style id=d>@container style(--x:1) { .d{color:red} }</style>
+</head><body><pre id=out></pre><script>
+var o=[];
+['a','b','c','d'].forEach(function(id){
+  var r=document.getElementById(id).sheet.cssRules[0];
+  o.push(id+"="+JSON.stringify(r.conditionText));
+});
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>

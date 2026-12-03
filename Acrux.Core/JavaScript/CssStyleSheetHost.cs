@@ -560,6 +560,10 @@ public class CssRuleHost : IDomPrototypeHost
     public string? conditionText => _rule switch
     {
         StyleRuleMedia media => Acrux.Core.Css.MediaFeatureValue.Canonicalize(media.ConditionText),
+        // A container condition goes through the same spacing pass but keeps the container name's
+        // case, unlike a media query which is lower-cased (measured: 'sidebar (min-width:50px)'
+        // reads back with 'sidebar' and the colon spacing canonical).
+        StyleRuleContainer container => Acrux.Core.Css.MediaFeatureValue.CanonicalizeContainerCondition(container.ConditionText),
         StyleRuleCondition condition => condition.ConditionText,
         _ => null,
     };
@@ -716,7 +720,7 @@ public class CssRuleHost : IDomPrototypeHost
     {
         StyleRule style => Block(style.SelectorText, style.Properties, indent),
         StyleRuleMedia media => Group(ConditionHeader("media", Acrux.Core.Css.MediaFeatureValue.Canonicalize(media.ConditionText)), media.ChildRules, indent),
-        StyleRuleCondition condition => Group(ConditionHeader(ConditionKeyword(condition), condition.ConditionText), condition.ChildRules, indent),
+        StyleRuleContainer containerRule => Group(ConditionHeader("container", Acrux.Core.Css.MediaFeatureValue.CanonicalizeContainerCondition(containerRule.ConditionText)), containerRule.ChildRules, indent),
         StyleRuleLayerBlock layer => Group($"@layer {string.Join(".", layer.LayerName)}", layer.ChildRules, indent),
         StyleRuleLayerStatement statement => $"{indent}@layer {string.Join(", ", statement.LayerNames)};",
         StyleRuleScope scope => Group(scope.ScopePrelude.Length > 0

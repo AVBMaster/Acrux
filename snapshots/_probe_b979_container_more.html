@@ -1,0 +1,13 @@
+<!doctype html><html><head><style id=a>@container (min-width:50px) and (orientation:landscape) { .a{} }</style>
+<style id=b>@container (width < 100px) { .b{} }</style>
+<style id=c>@container (min-width:50px) and (max-width: 100px) { .c{} }</style>
+<style id=d>@container card (min-width:50px) { .d{} }</style>
+<style id=e>@container not (min-width:50px) { .e{} }</style>
+</head><body><pre id=out></pre><script>
+var o=[];
+['a','b','c','d','e'].forEach(function(id){
+  var r=document.getElementById(id).sheet.cssRules[0];
+  o.push(id+"="+JSON.stringify(r.conditionText));
+});
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>

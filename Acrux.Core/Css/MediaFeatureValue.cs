@@ -553,6 +553,19 @@ public static class MediaFeatureValue
         return string.Join(", ", items.Select(item => CanonicalQuery(item, environment)));
     }
 
+    /// <summary>Canonicalise a container condition's spacing the way the reference engine does
+    /// (CSS Containment 3 §4): a space after the colon in a feature, around comparison operators,
+    /// and collapsed runs, while a container name in front of the condition is preserved as the
+    /// page wrote it (measured: <c>'(min-width:50px)'</c> reads back <c>'(min-width: 50px)'</c>,
+    /// <c>'sidebar (inline-size>=50px)'</c> as <c>'sidebar (inline-size >= 50px)'</c>, and
+    /// <c>'card (min-width:50px)'</c> keeps its name). It is the same spacing pass a media query
+    /// goes through, applied to the container-condition text alone.</summary>
+    public static string CanonicalizeContainerCondition(string? condition)
+    {
+        if (string.IsNullOrEmpty(condition)) return "";
+        return NormalizeContainerSpacing(StripComments(condition!));
+    }
+
     /// <summary>The text with its CSS comments taken out. CSS Syntax 3 §4 throws comments away
     /// before anything is parsed, and a media list shows that in two ways at once: the grammar is
     /// read from the commentless sequence, and a medium that is ONLY a comment is an absent medium
@@ -745,15 +758,26 @@ public static class MediaFeatureValue
     /// the double space the final collapse removes.</summary>
     private static string NormalizeSpacing(string query)
     {
-        var s = CollapseSpaces(query).Trim();
+        var s = NormalizeContainerSpacing(query);
+        if (s.StartsWith("all and ", StringComparison.OrdinalIgnoreCase)) s = s["all and ".Length..];
+        return s.ToLowerInvariant();
+    }
+
+    /// <summary>The spacing normalisation both media queries and container conditions go through:
+    /// collapse space runs, drop the space a parenthesis swallows, and put single spaces around
+    /// operators, list separators, colons and ratios. Unlike <see cref="NormalizeSpacing"/> it does
+    /// NOT lower-case, because a container name the page wrote in mixed case is echoed as authored
+    /// (measured: 'sidebar (min-width:50px)' reads back with 'sidebar' and 'card (min-width:50px)'
+    /// with 'card').</summary>
+    private static string NormalizeContainerSpacing(string condition)
+    {
+        var s = CollapseSpaces(condition).Trim();
         s = DropSpaceAtParens(s);
         s = SpaceOperators(s);
         s = SpaceListSeparators(s);
         s = SpaceColons(s);
         s = SpaceRatios(s);
-        s = CollapseSpaces(s).Trim();
-        if (s.StartsWith("all and ", StringComparison.OrdinalIgnoreCase)) s = s["all and ".Length..];
-        return s.ToLowerInvariant();
+        return CollapseSpaces(s).Trim();
     }
 
     private static string CollapseSpaces(string s)
