@@ -1,0 +1,41 @@
+<!doctype html><html><head><style>body{margin:8px;font:14px monospace}</style></head>
+<body><pre id=out></pre><script>
+var o=[];
+function L(t,css,prop){
+  var d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  o.push(t+"~"+getComputedStyle(d).getPropertyValue(prop).trim());d.remove();
+}
+L("width-min","width:min-content","width");
+L("width-max","width:max-content","width");
+L("width-fit","width:fit-content","width");
+L("width-stretch","width:stretch","width");
+L("minwidth-fit","min-width:fit-content","min-width");
+L("maxw-max","max-width:max-content","max-width");
+L("boxsizing","box-sizing:border-box","box-sizing");
+L("disp-contents","display:contents","display");
+L("disp-flowroot","display:flow-root","display");
+L("disp-grid","display:grid","display");
+L("disp-inlinegrid","display:inline-grid","display");
+L("pos-sticky","position:sticky","position");
+L("inset-inline","inset-inline-start:10px","inset-inline-start");
+L("inset-block","inset-block-end:5px","inset-block-end");
+L("ov-auto","overflow:auto","overflow");
+L("ov-inline","overflow-inline:hidden","overflow-inline");
+L("ovs-y","overscroll-behavior-y:none","overscroll-behavior-y");
+L("sg-both","scrollbar-gutter:stable both-edges","scrollbar-gutter");
+L("touch","touch-action:pan-y pinch-zoom","touch-action");
+L("flexdir","display:flex;flex-direction:column","flex-direction");
+L("flexwrap","display:flex;flex-wrap:wrap-reverse","flex-wrap");
+L("flexflow","display:flex;flex-flow:column wrap","flex-flow");
+L("justify","display:flex;justify-content:space-between","justify-content");
+L("alignitems","display:flex;align-items:baseline","align-items");
+L("aligncontent","display:flex;align-content:space-around","align-content");
+L("placecontent","display:grid;place-content:center","place-content");
+L("placeitems","display:grid;place-items:end start","place-items");
+L("placeitems-one","display:grid;place-items:center","place-items");
+L("flexgrow","flex:2 1 100px","flex");
+L("flexshrink","flex-shrink:3","flex-shrink");
+L("flexbasis","flex-basis:max-content","flex-basis");
+L("order","order:-1","order");
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
