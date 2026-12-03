@@ -1,0 +1,112 @@
+<!DOCTYPE html><html><body>
+<img id="img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==">
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. document.title setter/getter ──────────────────────────────────────
+    eq('A1 title getter returns string', typeof document.title, 'string');
+    eq('A2 title setter roundtrips',
+       ev('(function(){var old=document.title;document.title="T1";var r=document.title;document.title=old;return r;})()'),
+       'T1');
+    eq('A3 head.title element text',
+       ev('(function(){var d=document.createElement("div");var e=document.createElement("title");e.textContent="X";d.appendChild(e);return typeof e.text+"/"+e.text;})()'),
+       'string/X');
+
+    // ── B. window.name ───────────────────────────────────────────────────────
+    eq('B1 window.name default empty', ev('(function(){var o=window.name;window.name="w";var r=window.name;window.name=o;return r;})()'), 'w');
+    eq('B2 window.name setter persists',
+       ev('(function(){var o=window.name;window.name="xyz";var r=window.name;window.name=o;return r;})()'),
+       'xyz');
+
+    // ── C. document.domain ───────────────────────────────────────────────────
+    eq('C1 document.domain is string', typeof document.domain, 'string');
+    eq('C2 document.domain readable', ev('document.domain.length>=0'), 'true');
+
+    // ── D. history.scrollRestoration ─────────────────────────────────────────
+    eq('D1 scrollRestoration value', ev('(function(){try{return ["auto","manual"].includes(history.scrollRestoration);}catch(e){return "THROW:"+e.name;}})()'), 'true');
+    eq('D2 scrollRestoration settable',
+       ev('(function(){try{var o=history.scrollRestoration;history.scrollRestoration="manual";var r=history.scrollRestoration;history.scrollRestoration=o;return r;}catch(e){return "THROW:"+e.name;}})()'),
+       'manual');
+
+    // ── E. selection.toString ────────────────────────────────────────────────
+    eq('E1 getSelection returns object', ev('typeof getSelection()'), 'object');
+    eq('E2 getSelection.toString empty when collapsed',
+       ev('(function(){var s=getSelection();s.removeAllRanges();return s.toString();})()'),
+       '');
+    // measured(Chrome): a fresh selection has no ranges, so type is "None"
+    eq('E3 getSelection().type after clear',
+       ev('(function(){try{var s=getSelection();s.removeAllRanges();return s.type;}catch(e){return "THROW:"+e.name;}})()'),
+       'None');
+
+    // ── F. Node.prototype.contains on text ───────────────────────────────────
+    eq('F1 contains text node',
+       ev('(function(){var d=document.createElement("div");var t=document.createTextNode("x");d.appendChild(t);return d.contains(t);})()'),
+       'true');
+    eq('F2 contains self',
+       ev('(function(){var d=document.createElement("div");return d.contains(d);})()'),
+       'true');
+    eq('F3 contains detached parent',
+       ev('(function(){var p=document.createElement("div");var c=document.createElement("span");p.appendChild(c);return p.contains(c);})()'),
+       'true');
+
+    // ── G. element.tagName casing ────────────────────────────────────────────
+    eq('G1 tagName uppercase html',
+       ev('(function(){var d=document.createElement("span");return d.tagName;})()'),
+       'SPAN');
+    eq('G2 localName lowercase',
+       ev('(function(){var d=document.createElement("SPAN");return d.localName;})()'),
+       'span');
+    eq('G3 nodeName matches tagName',
+       ev('(function(){var d=document.createElement("b");return d.nodeName===d.tagName;})()'),
+       'true');
+
+    // ── H. classList edge ────────────────────────────────────────────────────
+    eq('H1 classList.toggle returns bool',
+       ev('(function(){var d=document.createElement("div");return d.classList.toggle("a")+","+d.classList.toggle("a");})()'),
+       'true,false');
+    eq('H2 classList.contains after add',
+       ev('(function(){var d=document.createElement("div");d.classList.add("x","y");return d.classList.contains("x")+","+d.classList.contains("y")+","+d.classList.contains("z");})()'),
+       'true,true,false');
+    eq('H3 classList.value',
+       ev('(function(){var d=document.createElement("div");d.className="a b";return d.classList.value;})()'),
+       'a b');
+    eq('H4 classList.replace',
+       ev('(function(){var d=document.createElement("div");d.className="a";d.classList.replace("a","b");return d.className;})()'),
+       'b');
+
+    // ── I. dataset camelCase roundtrip ───────────────────────────────────────
+    eq('I1 dataset camelCase',
+       ev('(function(){var d=document.createElement("div");d.dataset.fooBar="v";return d.getAttribute("data-foo-bar");})()'),
+       'v');
+    eq('I2 dataset read camelCase',
+       ev('(function(){var d=document.createElement("div");d.setAttribute("data-my-val","z");return d.dataset.myVal;})()'),
+       'z');
+
+    // ── J. attribute set/get edge ────────────────────────────────────────────
+    eq('J1 setAttribute null coerces',
+       ev('(function(){var d=document.createElement("div");d.setAttribute("x",null);return d.getAttribute("x");})()'),
+       'null');
+    eq('J2 removeAttribute missing no-throw',
+       ev('(function(){var d=document.createElement("div");d.removeAttribute("nope");return "ok";})()'),
+       'ok');
+    eq('J3 getAttribute missing null',
+       ev('(function(){var d=document.createElement("div");return d.getAttribute("nope");})()'),
+       'null');
+    eq('J4 hasAttribute false',
+       ev('(function(){var d=document.createElement("div");return d.hasAttribute("nope");})()'),
+       'false');
+
+    // ── K. textContent vs innerText ──────────────────────────────────────────
+    eq('K1 textContent includes hidden',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<span style=\'display:none\'>a</span>b";return d.textContent;})()'),
+       'ab');
+    eq('K2 textContent on text node',
+       ev('(function(){var t=document.createTextNode("hi");return t.textContent;})()'),
+       'hi');
+    eq('K3 innerHTML roundtrip',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<b>x</b>";return d.innerHTML;})()'),
+       '<b>x</b>');
+})();
+</script></body></html>

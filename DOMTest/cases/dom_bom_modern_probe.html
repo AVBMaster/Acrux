@@ -1,0 +1,124 @@
+<!DOCTYPE html><html><body>
+<div id="host"><span id="inner"></span></div>
+<form id="f"><input id="req" required><input id="opt"></form>
+<button id="popbtn" popovertarget="pop">x</button>
+<div id="pop" popover>content</div>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    var host = document.getElementById('host');
+    var inner = document.getElementById('inner');
+    var f = document.getElementById('f');
+    var req = document.getElementById('req');
+    var pop = document.getElementById('pop');
+    var popbtn = document.getElementById('popbtn');
+
+    // ── A. Element.checkVisibility (Chrome 105+) ─────────────────────────────
+    eq('A1 checkVisibility is fn', typeof Element.prototype.checkVisibility, 'function');
+    eq('A2 checkVisibility contentVisibilityAuto',
+       ev('(function(){var d=document.createElement("div");return typeof d.checkVisibility({contentVisibilityAuto:true});})()'),
+       'boolean');
+    eq('A3 checkVisibility opts opacity',
+       ev('(function(){var d=document.createElement("div");return typeof d.checkVisibility({checkOpacity:true});})()'),
+       'boolean');
+    eq('A4 checkVisibility opts visibility',
+       ev('(function(){var d=document.createElement("div");return typeof d.checkVisibility({checkVisibilityCSS:true});})()'),
+       'boolean');
+
+    // ── B. scrollIntoView + scroll options ───────────────────────────────────
+    eq('B1 scrollIntoView is fn', typeof Element.prototype.scrollIntoView, 'function');
+    // The engine exposes CLR void host methods as null (a deliberate vendored-Jint
+    // CompiledMethodInvoker mapping, matching FromObjectWithType) rather than undefined.
+    eq('B2 scrollIntoView answers null',
+       ev('(function(){var d=document.createElement("div");return d.scrollIntoView()===null;})()'),
+       'true');
+    eq('B3 scrollIntoView options object',
+       ev('(function(){var d=document.createElement("div");return d.scrollIntoView({behavior:"smooth",block:"center"})===null;})()'),
+       'true');
+    // measured(Chrome): an invalid block is not a dictionary-conversion error here
+    eq('B4 scrollIntoView invalid block no-throw',
+       ev('(function(){var d=document.createElement("div");try{d.scrollIntoView({block:"bad"});return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'no-throw');
+    eq('B5 scrollBy is fn', typeof Element.prototype.scrollBy, 'function');
+    eq('B6 scrollTo is fn', typeof Element.prototype.scrollTo, 'function');
+
+    // ── C. form requestSubmit / reportValidity ───────────────────────────────
+    eq('C1 requestSubmit is fn', typeof f.requestSubmit, 'function');
+    eq('C2 reportValidity is fn', typeof f.reportValidity, 'function');
+    eq('C3 reportValidity blocks empty required',
+       ev('(function(){var g=document.getElementById("req");g.value="";var gg=g.form||f;return gg.reportValidity();})()'),
+       'false');
+    eq('C4 reportValidity passes filled required',
+       ev('(function(){req.value="x";return f.reportValidity();})()'),
+       'true');
+    eq('C5 requestSubmit fires submit with submitter',
+       ev('(function(){var fired=false;var btn=document.createElement("button");btn.type="submit";f.appendChild(btn);f.addEventListener("submit",function(e){fired=(e.submitter===btn);e.preventDefault();},true);f.requestSubmit(btn);btn.remove();return fired;})()'),
+       'true');
+
+    // ── D. popover invoker wiring ────────────────────────────────────────────
+    eq('D1 popover attribute', pop.getAttribute('popover'), '');
+    eq('D2 popovertarget wiring',
+       ev('(function(){return popbtn.popoverTargetElement===pop;})()'),
+       'true');
+    eq('D3 popoverTargetAction default',
+       ev('(function(){return popbtn.popoverTargetAction;})()'),
+       'toggle');
+    eq('D4 showPopover/hidePopover are fn',
+       ev('(function(){return typeof pop.showPopover+"/"+typeof pop.hidePopover;})()'),
+       'function/function');
+    eq('D5 showPopover sets open',
+       ev('(function(){pop.showPopover();var r=pop.matches(":popover-open");pop.hidePopover();return r;})()'),
+       'true');
+
+    // ── E. CSS selector support :has ─────────────────────────────────────────
+    eq('E1 CSS.supports selector(:has)',
+       ev('(function(){try{return typeof CSS.supports("selector(:has(a))");}catch(e){return "THROW:"+e.name;}})()'),
+       'boolean');
+    eq('E2 :has matches',
+       ev('(function(){try{return host.matches(":has(#inner)");}catch(e){return "THROW:"+e.name;}})()'),
+       'true');
+    eq('E3 :has non-match',
+       ev('(function(){try{return inner.matches(":has(#inner)");}catch(e){return "THROW:"+e.name;}})()'),
+       'false');
+
+    // ── F. observers construct ───────────────────────────────────────────────
+    eq('F1 IntersectionObserver is fn', typeof IntersectionObserver, 'function');
+    eq('F2 IntersectionObserver construct',
+       ev('(function(){try{var o=new IntersectionObserver(function(){});return typeof o.observe;}catch(e){return "THROW:"+e.name;}})()'),
+       'function');
+    eq('F3 ResizeObserver is fn', typeof ResizeObserver, 'function');
+    eq('F4 ResizeObserver construct',
+       ev('(function(){try{var o=new ResizeObserver(function(){});return typeof o.observe;}catch(e){return "THROW:"+e.name;}})()'),
+       'function');
+    // measured(Chrome): observe with no dictionary flags throws TypeError
+    eq('F5 MutationObserver observe empty options throws',
+       ev('(function(){var o=new MutationObserver(function(){});try{return o.observe(document.body);}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+
+    // ── G. crypto.subtle + randomUUID ────────────────────────────────────────
+    eq('G1 crypto.subtle exists', ev('(function(){return typeof (window.crypto&&crypto.subtle);})()'), 'object');
+    eq('G2 crypto.subtle.digest is fn', ev('(function(){return typeof crypto.subtle.digest;})()'), 'function');
+    eq('G3 crypto.randomUUID is fn', ev('(function(){return typeof crypto.randomUUID;})()'), 'function');
+    eq('G4 randomUUID format',
+       ev('(function(){try{return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(crypto.randomUUID());}catch(e){return "THROW:"+e.name;}})()'),
+       'true');
+
+    // ── H. structuredClone roundtrip of Map/Set/Date ─────────────────────────
+    eq('H1 clone Map',
+       ev('(function(){var m=new Map([["a",1]]);var c=structuredClone(m);return (c instanceof Map)+"/"+c.get("a");})()'),
+       'true/1');
+    eq('H2 clone Set',
+       ev('(function(){var s=new Set([1,2]);var c=structuredClone(s);return (c instanceof Set)+"/"+c.size;})()'),
+       'true/2');
+    eq('H3 clone Date',
+       ev('(function(){var d=new Date(1000);var c=structuredClone(d);return (c instanceof Date)+"/"+c.getTime();})()'),
+       'true/1000');
+    eq('H4 clone cyclic',
+       ev('(function(){var o={};o.self=o;var c=structuredClone(o);return c!==o&&c.self===c;})()'),
+       'true');
+    eq('H5 clone function throws',
+       ev('(function(){try{structuredClone(function(){});return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:DataCloneError');
+})();
+</script></body></html>

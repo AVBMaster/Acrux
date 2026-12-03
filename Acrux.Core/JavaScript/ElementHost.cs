@@ -2749,7 +2749,7 @@ public partial class ElementHost : IDomPrototypeHost
             var click = new ScriptEvent("click", button);
             button.DispatchEvent(click);
         }
-        var evt = new ScriptEvent("submit", this) { cancelable = true };
+        var evt = new ScriptEvent("submit", this) { cancelable = true, submitter = submitter };
         DispatchEvent(evt);
     }
 
@@ -3684,6 +3684,9 @@ public class ScriptEvent : IDomPrototypeHost, IDomEnumerableHost
     public int eventPhase { get; set; }
     public object? detail { get; set; }
     public bool composed { get; set; } = false;
+    // SubmitEvent §4.10.22.1: the submitter is the control named by requestSubmit (or the button the
+    // user clicked). A form's own 'submit' built by submit() has none, so it reads null.
+    public object? submitter { get; set; }
     // DOM §2.9: an event the engine raised is trusted; the constructor the page calls turns that
     // over, so an event built in script answers false.
     public bool isTrusted { get; set; } = true;

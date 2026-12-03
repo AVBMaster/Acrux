@@ -1,0 +1,95 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. Error.isError (ES2024) ────────────────────────────────────────────
+    eq('A1 Error.isError is fn', typeof Error.isError, 'function');
+    eq('A2 isError true', ev('Error.isError(new Error())'), 'true');
+    eq('A3 isError TypeError', ev('Error.isError(new TypeError())'), 'true');
+    eq('A4 isError false for plain obj', ev('Error.isError({})'), 'false');
+    eq('A5 isError false for non-error', ev('Error.isError("Error")'), 'false');
+    eq('A6 isError subclass', ev('(function(){class E extends Error{}return Error.isError(new E());})()'), 'true');
+    eq('A7 isError DOMException', ev('Error.isError(new DOMException("x","y"))'), 'true');
+
+    // ── B. ArrayBuffer.prototype.transfer (ES2024) ───────────────────────────
+    eq('B1 transfer is fn', typeof ArrayBuffer.prototype.transfer, 'function');
+    eq('B2 transfer detaches source',
+       ev('(function(){var a=new ArrayBuffer(8);var b=a.transfer();return a.byteLength+","+(b instanceof ArrayBuffer)+","+b.byteLength;})()'),
+       '0,true,8');
+    eq('B3 transfer with new size',
+       ev('(function(){var a=new ArrayBuffer(8);var b=a.transfer(16);return b.byteLength;})()'),
+       '16');
+    eq('B4 transfer smaller size',
+       ev('(function(){var a=new ArrayBuffer(8);var b=a.transfer(4);return b.byteLength;})()'),
+       '4');
+    eq('B5 transfer to detached throws',
+       ev('(function(){var a=new ArrayBuffer(8);a.transfer();try{return a.transfer();}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+    eq('B6 ArrayBuffer.prototype.transferToFixedLength',
+       typeof ArrayBuffer.prototype.transferToFixedLength, 'function');
+    eq('B7 transfer detached via structuredClone',
+       ev('(function(){var a=new ArrayBuffer(8);var c=structuredClone(a,{transfer:[a]});return a.byteLength+","+(c instanceof ArrayBuffer)+","+c.byteLength;})()'),
+       '0,true,8');
+
+    // ── C. ArrayBuffer.prototype.slice / detach via postMessage semantics ─────
+    eq('C1 slice copies',
+       ev('(function(){var a=new Uint8Array([1,2,3,4]).buffer;var b=a.slice(1,3);return b.byteLength+","+(new Uint8Array(b)[0]);})()'),
+       '2,2');
+    eq('C2 detached buffer byteLength 0',
+       ev('(function(){var a=new ArrayBuffer(8);a.transfer();return a.byteLength;})()'),
+       '0');
+
+    // ── D. Intl.DurationFormat (ES2023) ──────────────────────────────────────
+    eq('D1 DurationFormat is fn', typeof Intl.DurationFormat, 'function');
+    eq('D2 DurationFormat format',
+       ev('(function(){try{return new Intl.DurationFormat("en").format({hours:1,minutes:30});}catch(e){return "THROW:"+e.name;}})()'),
+       '1 hr, 30 min');
+    eq('D3 DurationFormat units',
+       ev('(function(){try{return new Intl.DurationFormat("en").format({seconds:5});}catch(e){return "THROW:"+e.name;}})()'),
+       '5 sec');
+
+    // ── E. Intl.supportedValuesOf (ES2022) ───────────────────────────────────
+    eq('E1 supportedValuesOf is fn', typeof Intl.supportedValuesOf, 'function');
+    eq('E2 supportedValuesOf calendar includes gregory',
+       ev('(function(){try{return Intl.supportedValuesOf("calendar").includes("gregory");}catch(e){return "THROW:"+e.name;}})()'),
+       'true');
+    eq('E3 supportedValuesOf currency includes USD',
+       ev('(function(){try{return Intl.supportedValuesOf("currency").includes("USD");}catch(e){return "THROW:"+e.name;}})()'),
+       'true');
+    eq('E4 supportedValuesOf invalid key throws',
+       ev('(function(){try{Intl.supportedValuesOf("nope");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:RangeError');
+
+    // ── F. Intl Locale ───────────────────────────────────────────────────────
+    eq('F1 Intl.Locale is fn', typeof Intl.Locale, 'function');
+    eq('F2 Locale language',
+       ev('(function(){try{return new Intl.Locale("en-US").language;}catch(e){return "THROW:"+e.name;}})()'),
+       'en');
+    eq('F3 Locale region',
+       ev('(function(){try{return new Intl.Locale("en-US").region;}catch(e){return "THROW:"+e.name;}})()'),
+       'US');
+    eq('F4 Locale maximize',
+       ev('(function(){try{return new Intl.Locale("en").maximize().region;}catch(e){return "THROW:"+e.name;}})()'),
+       'US');
+
+    // ── G. Intl.DateTimeFormat formatToParts ─────────────────────────────────
+    eq('G1 formatToParts returns array',
+       ev('(function(){try{return Array.isArray(new Intl.DateTimeFormat("en").formatToParts(new Date(2020,0,1)));}catch(e){return "THROW:"+e.name;}})()'),
+       'true');
+    eq('G2 formatToParts has year part',
+       ev('(function(){try{return new Intl.DateTimeFormat("en",{year:"numeric"}).formatToParts(new Date(2020,0,1)).some(function(p){return p.type==="year";});}catch(e){return "THROW:"+e.name;}})()'),
+       'true');
+
+    // ── H. NumberFormat useGrouping / notation ───────────────────────────────
+    eq('H1 notation compact',
+       ev('(function(){try{return new Intl.NumberFormat("en",{notation:"compact"}).format(1500);}catch(e){return "THROW:"+e.name;}})()'),
+       '1.5K');
+    eq('H2 grouping false',
+       ev('(function(){try{return new Intl.NumberFormat("en",{useGrouping:false}).format(1234.5);}catch(e){return "THROW:"+e.name;}})()'),
+       '1234.5');
+    eq('H3 unit style',
+       ev('(function(){try{return new Intl.NumberFormat("en",{style:"unit",unit:"meter"}).format(5);}catch(e){return "THROW:"+e.name;}})()'),
+       '5 m');
+})();
+</script></body></html>
