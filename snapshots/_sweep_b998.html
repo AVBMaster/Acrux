@@ -1,0 +1,22 @@
+<!doctype html><html><head><style>
+body{margin:8px;font:14px monospace}
+#i1{color:blue}
+.c1{color:red}
+div{color:green}
+#i2{color:red}
+.c2{color:blue}
+div.c2{color:green}
+#i3{color:red!important}
+#i3{color:blue}
+.c3{color:green!important}
+</style></head><body>
+<div id=i1 class=c1>x</div>
+<div id=i2 class=c2>x</div>
+<div id=i3 class=c3>x</div>
+<pre id=out></pre><script>
+var o=[];
+['i1','i2','i3'].forEach(function(id){
+  o.push(id+"~"+getComputedStyle(document.getElementById(id)).color);
+});
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
