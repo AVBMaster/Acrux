@@ -142,6 +142,36 @@ public class CssSelector
     public int A { get; set; }
     public int B { get; set; }
 
+    /// <summary>A shallow copy of this simple selector. ':has()' needs one to detach a relative
+    /// member's combinator from the copy it matches with, without mutating the parsed chain that a
+    /// later read of the selector still has to print back.</summary>
+    public CssSelector Clone()
+    {
+        var copy = new CssSelector
+        {
+            MatchType = MatchType,
+            Relation = Relation,
+            PseudoType = PseudoType,
+            Value = Value,
+            AttributeName = AttributeName,
+            AttributeValue = AttributeValue,
+            AttributeCaseSensitive = AttributeCaseSensitive,
+            Namespace = Namespace,
+            TagName = TagName,
+            NamespaceRequirement = NamespaceRequirement,
+            NamespaceUri = NamespaceUri,
+            PrintsAnyNamespacePrefix = PrintsAnyNamespacePrefix,
+            Argument = Argument,
+            SelectorList = SelectorList,
+            PseudoText = PseudoText,
+            NthOfPresent = NthOfPresent,
+            A = A,
+            B = B,
+        };
+        if (Next != null) copy.Next = Next.Clone();
+        return copy;
+    }
+
     public bool IsLastInComplexSelector { get; set; }
     public bool IsLastInSelectorList { get; set; }
 

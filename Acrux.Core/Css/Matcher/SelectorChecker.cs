@@ -847,14 +847,28 @@ public class SelectorChecker
         if (list == null || list.Count == 0) return false;
         foreach (var sel in list)
         {
+            // The relative selector's combinator says which element next to the subject the member
+            // names, but it is NOT a relation to walk again once that element is picked: ':has(> li.a)'
+            // asks "is there a child of the subject that matches the whole compound li.a", so the
+            // member is matched as a complete selector rooted at the candidate. Walking the relation
+            // again (matching .a against the child's parent) is what made ':has(> li.a)' and
+            // ':has(+ li.b)' fail while ':has(> li)' passed (measured in Chrome for all three).
+            CssSelector member = sel;
+            if (sel.Relation is CssSelectorRelation.RelativeChild
+                or CssSelectorRelation.RelativeDirectAdjacent
+                or CssSelectorRelation.RelativeIndirectAdjacent)
+            {
+                member = sel.Clone();
+                member.Relation = CssSelectorRelation.SubSelector;
+            }
             bool hit = sel.Relation switch
             {
                 CssSelectorRelation.RelativeChild =>
-                    element.Children.OfType<Element>().Any(child => MatchChain(sel, child)),
+                    element.Children.OfType<Element>().Any(child => MatchChain(member, child)),
                 CssSelectorRelation.RelativeDirectAdjacent =>
-                    NextElementSibling(element) is Element next && MatchChain(sel, next),
+                    NextElementSibling(element) is Element next && MatchChain(member, next),
                 CssSelectorRelation.RelativeIndirectAdjacent =>
-                    FollowingSiblings(element).Any(sibling => MatchChain(sel, sibling)),
+                    FollowingSiblings(element).Any(sibling => MatchChain(member, sibling)),
                 _ => MatchHasDescendant(sel, element),
             };
             if (hit) return true;
