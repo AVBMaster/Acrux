@@ -1,0 +1,27 @@
+<!doctype html><html><head><style>
+body{margin:8px;font:14px monospace}
+[data-x]{color:blue}
+[data-x="v"]{color:green}
+[data-x^="pre"]{color:red}
+.b{color:blue}
+.c{color:green}
+:not(.b){color:red}
+.where{color:red}
+:where(.where){color:blue}
+.is{color:red}
+:is(.is){color:blue}
+.x > .y{color:purple}
+</style></head><body>
+<div data-x="v" id=a>x</div>
+<div data-x="prefix" id=b>x</div>
+<div data-x="other" id=c>x</div>
+<div class="where" id=d>x</div>
+<div class="is" id=e>x</div>
+<div class="x"><div class="y" id=f>x</div></div>
+<pre id=out></pre><script>
+var o=[];
+['a','b','c','d','e','f'].forEach(function(id){
+  o.push(id+"~"+getComputedStyle(document.getElementById(id)).color);
+});
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
