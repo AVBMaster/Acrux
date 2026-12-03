@@ -1,0 +1,118 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. JSON.parse edge ───────────────────────────────────────────────────
+    eq('A1 JSON.parse number', ev('JSON.parse("42")'), '42');
+    eq('A2 JSON.parse negative zero preserves via stringify',
+       ev('(function(){var v=JSON.parse("-0");return Object.is(v,-0)?"neg":"pos";})()'),
+       'neg');
+    eq('A3 JSON.parse string', ev('JSON.parse("\\"hi\\"")'), 'hi');
+    eq('A4 JSON.parse true/false/null',
+       ev('JSON.parse("true")+","+JSON.parse("false")+","+JSON.parse("null")'),
+       'true,false,null');
+    eq('A5 JSON.parse unicode escape',
+       ev('JSON.parse("\\"\\\\u0041\\"")'), 'A');
+    eq('A6 JSON.parse surrogate pair',
+       ev('(function(){var s=JSON.parse("\\"\\\\ud83d\\\\ude00\\"");return s.length;})()'),
+       '2');
+    eq('A7 JSON.parse trailing garbage throws',
+       ev('(function(){try{JSON.parse("1 2");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:SyntaxError');
+    eq('A8 JSON.parse single quotes throws',
+       ev('(function(){try{JSON.parse("\'a\'");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:SyntaxError');
+    eq('A9 JSON.parse comment throws',
+       ev('(function(){try{JSON.parse("{/*c*/}");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:SyntaxError');
+    eq('A10 JSON.parse reviver',
+       ev('(function(){return JSON.parse(\'{"a":1}\',function(k,v){return k==="a"?v+1:v;}).a;})()'),
+       '2');
+    eq('A11 JSON.parse leading/trailing ws ok',
+       ev('JSON.parse("  42  ")'), '42');
+    eq('A12 JSON.parse big int loses precision recorded',
+       ev('JSON.parse("12345678901234567890")'),
+       '12345678901234567000');
+    eq('A13 JSON.parse exponent',
+       ev('JSON.parse("1e3")'), '1000');
+    eq('A14 JSON.parse hex throws',
+       ev('(function(){try{JSON.parse("0x10");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:SyntaxError');
+    eq('A15 JSON.parse lone surrogate allowed in string',
+       ev('(function(){var s=JSON.parse("\\"\\\\ud800\\"");return s.charCodeAt(0);})()'),
+       '55296');
+
+    // ── B. JSON.stringify edge ───────────────────────────────────────────────
+    eq('B1 stringify undefined top-level',
+       ev('String(JSON.stringify(undefined))'), 'undefined');
+    eq('B2 stringify function top-level',
+       ev('String(JSON.stringify(function(){}))'), 'undefined');
+    eq('B3 stringify drops undefined in object',
+       ev('JSON.stringify({a:1,b:undefined})'), '{"a":1}');
+    eq('B4 stringify nulls undefined in array',
+       ev('JSON.stringify([1,undefined,2])'), '[1,null,2]');
+    eq('B5 stringify toJSON method',
+       ev('JSON.stringify({toJSON:function(){return 42;}})'), '42');
+    eq('B6 stringify Date via toJSON (string gets quoted)',
+       ev('(function(){return JSON.stringify(new Date(0));})()'),
+       '"1970-01-01T00:00:00.000Z"');
+    eq('B7 stringify replacer array keys',
+       ev('JSON.stringify({a:1,b:2,c:3},["a","c"])'), '{"a":1,"c":3}');
+    eq('B8 stringify replacer fn',
+       ev('JSON.stringify({a:1},function(k,v){return k==="a"?v*10:v;})'), '{"a":10}');
+    eq('B9 stringify space indent',
+       ev('JSON.stringify({a:1},null,2)'), '{\n  "a": 1\n}');
+    eq('B10 stringify circular throws',
+       ev('(function(){var o={};o.self=o;try{JSON.stringify(o);return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+    eq('B11 stringify NaN/Infinity -> null',
+       ev('JSON.stringify([NaN,Infinity,-Infinity])'), '[null,null,null]');
+    eq('B12 stringify escape control chars',
+       ev('JSON.stringify("\\u0001")'), '"\\u0001"');
+    eq('B13 stringify quote and backslash',
+       ev('JSON.stringify("a\\"b\\\\c")'), '"a\\"b\\\\c"');
+    eq('B14 stringify empty object/array',
+       ev('JSON.stringify({})+JSON.stringify([])'), '{}[]');
+
+    // ── C. number formatting ─────────────────────────────────────────────────
+    eq('C1 toFixed rounds (1.005 sits below .005 in binary)', ev('(1.005).toFixed(2)'), '1.00');
+    eq('C2 toFixed pad zeros', ev('(1.5).toFixed(3)'), '1.500');
+    eq('C3 toPrecision sig digits', ev('(123.456).toPrecision(4)'), '123.5');
+    eq('C4 toPrecision exponent',
+       ev('(function(){try{return (123456).toPrecision(2);}catch(e){return "THROW:"+e.name;}})()'),
+       '1.2e+5');
+    eq('C5 toExponential digits', ev('(1234).toExponential(2)'), '1.23e+3');
+    eq('C6 toString radix 2', ev('(5).toString(2)'), '101');
+    eq('C7 toString radix 16', ev('(255).toString(16)'), 'ff');
+    eq('C8 toString radix 36', ev('(35).toString(36)'), 'z');
+    eq('C9 parseInt hex prefix',
+       ev('parseInt("0x1A")+","+parseInt("0x1A",16)'), '26,26');
+    eq('C10 parseInt stops at non-digit',
+       ev('parseInt("12abc")'), '12');
+    eq('C11 parseInt whitespace ignored',
+       ev('parseInt("  42  ")'), '42');
+    eq('C12 parseFloat exponent',
+       ev('parseFloat("1.5e2")'), '150');
+    eq('C13 Number() empty string',
+       ev('Number("")+","+Number("  ")'), '0,0');
+    eq('C14 Number() invalid',
+       ev('String(Number("abc"))'), 'NaN');
+    eq('C15 Number() hex',
+       ev('Number("0x10")'), '16');
+    eq('C16 NaN comparisons',
+       ev('(NaN===NaN)+","+(NaN!==NaN)+","+(NaN<1)+","+(NaN>1)'),
+       'false,true,false,false');
+    eq('C17 -0 vs 0',
+       ev('(Object.is(-0,0))+","+((-0)===0)+","+((-0)<0)'),
+       'false,true,false');
+    eq('C18 Number.MAX_SAFE_INTEGER',
+       ev('Number.isSafeInteger(Number.MAX_SAFE_INTEGER)+","+Number.isSafeInteger(Number.MAX_SAFE_INTEGER+1)'),
+       'true,false');
+    eq('C19 Number.EPSILON',
+       ev('(0.1+0.2-0.3 < Number.EPSILON)'), 'true');
+    eq('C20 1/0 and -1/0',
+       ev('String(1/0)+","+String(-1/0)+","+String(0/0)'),
+       'Infinity,-Infinity,NaN');
+})();
+</script></body></html>
