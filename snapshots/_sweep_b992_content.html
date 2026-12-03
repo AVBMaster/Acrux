@@ -1,0 +1,27 @@
+<!doctype html><html><head><style>body{margin:8px;font:14px monospace}
+.q::before{counter-increment:sec}
+.cnt{counter-reset:sec 3}
+.cnt p::before{content:counter(sec) ". "}
+.cnt2{counter-reset:sec}
+.cnt2 p::before{counter-increment:sec;content:counter(sec,upper-roman) " | "}
+</style></head><body><pre id=out></pre><script>
+var o=[];
+function L(t,css,prop){
+  var d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  var s=getComputedStyle(d);
+  o.push(t+"~"+(prop.split(",").map(function(p){return s.getPropertyValue(p.trim()).trim();}).join("|")));
+  d.remove();
+}
+L("content-none","content:none","content");
+L("content-str","content:\"hi\"","content");
+L("content-openq","content:open-quote","content");
+L("content-attr","content:attr(data-x)","content");
+L("content-counter","counter-reset:n;counter-increment:n;content:counter(n)","content");
+L("cincrement","counter-increment:sec","counter-increment");
+L("creset","counter-reset:sec 3","counter-reset");
+L("list-type-decimal","list-style-type:decimal","list-style-type");
+L("list-type-disc","list-style-type:disc","list-style-type");
+L("list-type-none","list-style-type:none","list-style-type");
+L("quotes","quotes:\"«\" \"»\" \"‹\" \"›\"","quotes");
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
