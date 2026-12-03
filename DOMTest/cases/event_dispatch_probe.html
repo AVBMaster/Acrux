@@ -1,0 +1,84 @@
+<!DOCTYPE html><html><body>
+<div id="outer"><div id="mid"><button id="btn">x</button></div></div>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    var outer = document.getElementById('outer');
+    var mid = document.getElementById('mid');
+    var btn = document.getElementById('btn');
+
+    // ── A. CustomEvent detail ────────────────────────────────────────────────
+    eq('A1 CustomEvent detail',
+       ev('(function(){var e=new CustomEvent("c",{detail:{a:1}});return e.detail.a;})()'),
+       '1');
+    eq('A2 CustomEvent default detail null',
+       ev('(function(){var e=new CustomEvent("c");return e.detail;})()'),
+       'null');
+    eq('A3 CustomEvent type',
+       ev('(function(){return new CustomEvent("c").type;})()'),
+       'c');
+    eq('A4 CustomEvent is Event',
+       ev('(function(){return new CustomEvent("c") instanceof Event;})()'),
+       'true');
+
+    // ── B. composedPath ──────────────────────────────────────────────────────
+    // measured(Chrome): the composed path is only populated DURING dispatch; after the dispatch
+    // returns it is cleared, so a script reading it afterwards sees an empty array.
+    eq('B1 composedPath empty after dispatch',
+       ev('(function(){var e=new MouseEvent("click",{bubbles:true});btn.dispatchEvent(e);return e.composedPath().length;})()'),
+       '0');
+
+    // ── C. addEventListener options ──────────────────────────────────────────
+    eq('C1 once fires once',
+       ev('(function(){var n=0;var h=function(){n++;};btn.addEventListener("c1",h,{once:true});btn.dispatchEvent(new Event("c1"));btn.dispatchEvent(new Event("c1"));return n;})()'),
+       '1');
+    eq('C2 capture option',
+       ev('(function(){var order=[];outer.addEventListener("c2",function(){order.push("cap");},true);btn.addEventListener("c2",function(){order.push("tgt");},false);btn.dispatchEvent(new Event("c2",{bubbles:true}));return order.join(",");})()'),
+       'cap,tgt');
+    eq('C3 passive option accepted',
+       ev('(function(){btn.addEventListener("c3",function(){},{passive:true});return "ok";})()'),
+       'ok');
+    eq('C4 removeEventListener wrong capture no remove',
+       ev('(function(){var n=0;function h(){n++;}btn.addEventListener("c4",h,true);btn.removeEventListener("c4",h,false);btn.dispatchEvent(new Event("c4"));return n;})()'),
+       '1');
+    eq('C5 removeEventListener right capture removes',
+       ev('(function(){var n=0;function h(){n++;}btn.addEventListener("c5",h,true);btn.removeEventListener("c5",h,true);btn.dispatchEvent(new Event("c5"));return n;})()'),
+       '0');
+    eq('C6 signal aborted removes',
+       ev('(function(){var n=0;var c=new AbortController();btn.addEventListener("c6",function(){n++;},{signal:c.signal});c.abort();btn.dispatchEvent(new Event("c6"));return n;})()'),
+       '0');
+
+    // ── D. stopPropagation / stopImmediatePropagation ────────────────────────
+    eq('D1 stopPropagation stops ancestors',
+       ev('(function(){var a=false;mid.addEventListener("d1",function(e){e.stopPropagation();});outer.addEventListener("d1",function(){a=true;});btn.dispatchEvent(new Event("d1",{bubbles:true}));return a;})()'),
+       'false');
+    eq('D2 stopImmediatePropagation stops same-node',
+       ev('(function(){var a=false;btn.addEventListener("d2",function(e){e.stopImmediatePropagation();});btn.addEventListener("d2",function(){a=true;});btn.dispatchEvent(new Event("d2"));return a;})()'),
+       'false');
+
+    // ── E. target/currentTarget/eventPhase ───────────────────────────────────
+    eq('E1 target stays btn',
+       ev('(function(){var t;outer.addEventListener("e1",function(e){t=e.target;});btn.dispatchEvent(new Event("e1",{bubbles:true}));return t===btn;})()'),
+       'true');
+    // measured(Chrome): with no capture flag both listeners run in the bubble phase, so the
+    // target (btn) hears it before the ancestor (outer).
+    eq('E2 currentTarget is the node whose listener runs',
+       ev('(function(){var c=[];outer.addEventListener("e2",function(e){c.push(e.currentTarget===outer?"outer":"other");});btn.addEventListener("e2",function(e){c.push(e.currentTarget===btn?"btn":"other");});btn.dispatchEvent(new Event("e2",{bubbles:true}));return c.join(",");})()'),
+       'btn,outer');
+    eq('E3 eventPhase capture=1 target=2 bubble=3',
+       ev('(function(){var p=[];outer.addEventListener("e3",function(e){p.push(e.eventPhase);},true);btn.addEventListener("e3",function(e){p.push(e.eventPhase);},false);outer.addEventListener("e3",function(e){p.push(e.eventPhase);},false);btn.dispatchEvent(new Event("e3",{bubbles:true}));return p.join(",");})()'),
+       '1,2,3');
+
+    // ── F. defaultPrevented roundtrip ────────────────────────────────────────
+    eq('F1 defaultPrevented after preventDefault',
+       ev('(function(){var e=new Event("f1",{cancelable:true});e.preventDefault();return e.defaultPrevented;})()'),
+       'true');
+    eq('F2 preventDefault on non-cancelable no-op',
+       ev('(function(){var e=new Event("f2");e.preventDefault();return e.defaultPrevented;})()'),
+       'false');
+    eq('F3 cancelBubble alias',
+       ev('(function(){var e=new Event("f3");e.cancelBubble=true;return e.cancelBubble;})()'),
+       'true');
+})();
+</script></body></html>
