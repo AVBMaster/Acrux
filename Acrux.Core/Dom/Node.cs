@@ -196,6 +196,16 @@ public abstract class Node : EventTarget
     {
         if (other == null || other.NodeType != NodeType) return false;
         if (NodeName != other.NodeName || NodeValue != other.NodeValue) return false;
+        // DOM §4.4: two elements are only equal if they carry the same set of attributes (by
+        // name→value). Order is irrelevant, which matches the case-insensitive attribute map both
+        // sides use (measured: same attrs in a different order ARE equal; a different value is not).
+        if (this is Element thisEl && other is Element otherEl)
+        {
+            if (thisEl.Attributes.Count != otherEl.Attributes.Count) return false;
+            foreach (var kv in thisEl.Attributes)
+                if (!otherEl.Attributes.TryGetValue(kv.Key, out var v) || v != kv.Value)
+                    return false;
+        }
         if (_children.Count != other._children.Count) return false;
         for (int i = 0; i < _children.Count; i++)
         {

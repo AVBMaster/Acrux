@@ -2202,9 +2202,10 @@ public partial class ElementHost : IDomPrototypeHost
 
     public bool isEqualNode(object? other)
     {
-        if (other is ElementHost host)
-            return _element.TagName == host.NativeElement.TagName;
-        return false;
+        // DOM §4.4: isEqualNode compares the node type, name, value, every attribute (by name→value,
+        // order-independent) and the whole subtree — not just the tag name (measured: two <p> with
+        // different text, or the same tag with a different attribute value, are NOT equal).
+        return _element.IsEqualNode(ElementHost.UnwrapNode(other));
     }
 
     public bool isSameNode(object? other)
