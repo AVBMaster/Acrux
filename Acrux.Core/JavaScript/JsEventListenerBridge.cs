@@ -55,10 +55,12 @@ public class JsEventListenerBridge
 
         lock (_lock)
         {
-            // Check if this callbackId is already registered for this type to avoid duplicates
+            // Check if this callbackId is already registered for this type to avoid duplicates. The
+            // capture flag is part of the listener's identity: the same function registered once as a
+            // capture listener and once as a bubble listener runs in both legs (measured: both fire).
             if (_listeners.TryGetValue(type, out var existing))
             {
-                if (existing.Any(l => l.CallbackId == callbackId))
+                if (existing.Any(l => l.CallbackId == callbackId && l.UseCapture == useCapture))
                     return callbackId;
             }
 

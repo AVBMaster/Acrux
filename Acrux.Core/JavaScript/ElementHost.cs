@@ -1538,12 +1538,19 @@ public partial class ElementHost : IDomPrototypeHost
         if (engine == null) return;
         if (_eventCallbackIds.TryGetValue(evt.type, out var cbIds))
         {
-            // §2.9: the walk runs the capture listeners on the way in and the rest on the way out; at
-            // the target itself the capture flag is not asked about at all, so both kinds run in the
-            // order they were put down (the standard settled this in 2016 and every engine followed;
-            // the capture-first order this file used to claim as measured is on the list to re-check
-            // against the reference, and the row in DOMTest/cases/web_apis10.html says so).
-            var order = cbIds.ToList();
+            // §2.9: the walk runs the capture listeners on the way in and the rest on the way out. At
+            // the target itself both kinds run, but the capture listeners come first regardless of the
+            // order they were registered in — the registration order only orders listeners of the same
+            // kind (measured: a bubble listener registered before a capture one still runs after it).
+            // §2.9: the walk runs the capture listeners on the way in and the rest on the way out. At
+            // the target itself both kinds run, but every capture listener comes before every bubble
+            // listener regardless of registration order, and listeners of the same kind keep the order
+            // they were put down in (measured: bub,cap,bub answers cap,bub1,bub2 and
+            // cap,bub,cap answers cap1,cap2,bub — a stable partition by the capture flag, not a plain
+            // registration order).
+            var order = (phase == 2
+                ? cbIds.OrderByDescending(e => e.Capture).ToList()
+                : cbIds.ToList());
             foreach (var entry in order)
             {
                 if (evt.ImmediateStopped) break;

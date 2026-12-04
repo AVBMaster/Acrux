@@ -248,7 +248,7 @@
             drop(holder);
             return [heard.join(','), made.eventPhase, made.composedPath().length].join('|');
         }), 'ok:capture|0|0');
-    eq('C4 at the target the two kinds of listener run in the order they were added',
+    eq('C4 at the target capture listeners run before bubble listeners',
         safe(function () {
             var holder = fresh('<div id="c4d"></div>');
             var d = holder.querySelector('#c4d');
@@ -259,7 +259,7 @@
             d.dispatchEvent(new Event('c4'));
             drop(holder);
             return heard.join(',');
-        }), 'ok:b1,cap,b2');
+        }), 'ok:cap,b1,b2');
     eq('C5 once, the removal during a walk, and the immediate stop', safe(function () {
         var holder = fresh('<div id="c5d"></div>');
         var d = holder.querySelector('#c5d');

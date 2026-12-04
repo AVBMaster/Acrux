@@ -1,0 +1,33 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. target: capture always before bubble, regardless of registration order ──
+    eq('A1 target cap-registered-first runs cap,bub',
+       ev('(function(){var d=document.createElement("div");document.getElementById("host").appendChild(d);var o=[];d.addEventListener("x",function(){o.push("cap");},{capture:true});d.addEventListener("x",function(){o.push("bub");});d.dispatchEvent(new Event("x"));var r=o.join(",");d.remove();return r;})()'), 'cap,bub');
+    eq('A2 target bub-registered-first still runs cap,bub',
+       ev('(function(){var d=document.createElement("div");document.getElementById("host").appendChild(d);var o=[];d.addEventListener("x",function(){o.push("bub");});d.addEventListener("x",function(){o.push("cap");},{capture:true});d.dispatchEvent(new Event("x"));var r=o.join(",");d.remove();return r;})()'), 'cap,bub');
+
+    // ── B. window: same order semantics ────────────────────────────────────
+    eq('B1 window cap then bub',
+       ev('(function(){var o=[];function h(){o.push("cap");}function h2(){o.push("bub");}window.addEventListener("wx",h,{capture:true});window.addEventListener("wx",h2);window.dispatchEvent(new Event("wx"));window.removeEventListener("wx",h,{capture:true});window.removeEventListener("wx",h2);return o.join(",");})()'), 'cap,bub');
+    eq('B2 window same fn diff capture registers twice',
+       ev('(function(){var n=0;function h(){n++;}window.addEventListener("wy",h,{capture:true});window.addEventListener("wy",h,{capture:false});window.dispatchEvent(new Event("wy"));window.removeEventListener("wy",h,{capture:true});window.removeEventListener("wy",h,{capture:false});return n;})()'), '2');
+
+    // ── C. ancestor sees capture before bubble ─────────────────────────────
+    eq('C1 ancestor capture before bubble on descendant target',
+       ev('(function(){var p=document.createElement("div");var c=document.createElement("span");p.appendChild(c);document.getElementById("host").appendChild(p);var o=[];p.addEventListener("x",function(){o.push("pCap");},{capture:true});p.addEventListener("x",function(){o.push("pBub");});c.dispatchEvent(new Event("x",{bubbles:true}));var r=o.join(",");p.remove();return r;})()'), 'pCap,pBub');
+
+    // ── D. stopImmediate / stopPropagation on the target ───────────────────
+    eq('D1 stopImmediatePropagation stops later same-target listeners',
+       ev('(function(){var d=document.createElement("div");document.getElementById("host").appendChild(d);var o=[];d.addEventListener("x",function(e){o.push("a");e.stopImmediatePropagation();});d.addEventListener("x",function(){o.push("b");});d.dispatchEvent(new Event("x"));var r=o.join(",");d.remove();return r;})()'), 'a');
+    eq('D2 stopPropagation still runs other same-target listeners',
+       ev('(function(){var d=document.createElement("div");document.getElementById("host").appendChild(d);var o=[];d.addEventListener("x",function(e){o.push("a");e.stopPropagation();});d.addEventListener("x",function(){o.push("b");});d.dispatchEvent(new Event("x"));var r=o.join(",");d.remove();return r;})()'), 'a,b');
+
+    // ── E. removing self during dispatch ───────────────────────────────────
+    eq('E1 listener removing itself fires once',
+       ev('(function(){var d=document.createElement("div");document.getElementById("host").appendChild(d);var n=0;function h(){n++;d.removeEventListener("x",h);}d.addEventListener("x",h);d.dispatchEvent(new Event("x"));d.dispatchEvent(new Event("x"));var r=n;d.remove();return r;})()'), '1');
+})();
+</script>
+</body></html>
