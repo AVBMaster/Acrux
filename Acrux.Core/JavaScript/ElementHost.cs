@@ -768,15 +768,23 @@ public partial class ElementHost : IDomPrototypeHost
     public void focus()
     {
         // HTML §6.6.1: focusing an element makes it the document's active element (the one
-        // 'document.activeElement' answers), before the focus event the page listens for.
+        // 'document.activeElement' answers) and marks it as the focused one — ':focus' and
+        // ':focus-within' read that flag, so the previously focused element has to lose it here
+        // or both would match after a programmatic focus() (measured in Chrome).
+        var doc = _element.OwnerDocument;
+        if (doc?.ActiveElement is { } previous && previous != _element)
+            previous.IsFocused = false;
+        _element.IsFocused = true;
         _element.OwnerDocument.ActiveElement = _element;
         DispatchEvent(new ScriptEvent("focus", this));
     }
 
     public void blur()
     {
-        // HTML §6.6.1: blurring moves the active element back to the body.
+        // HTML §6.6.1: blurring moves the active element back to the body and clears the focused
+        // flag, so ':focus' and ':focus-within' stop matching (measured in Chrome).
         var doc = _element.OwnerDocument;
+        _element.IsFocused = false;
         if (doc != null && doc.ActiveElement == _element && doc.Body != null)
             doc.ActiveElement = doc.Body;
         DispatchEvent(new ScriptEvent("blur", this));
