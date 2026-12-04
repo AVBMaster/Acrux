@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><body>
+<div id="host"></div>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. once / capture ───────────────────────────────────────────────────
+    eq('A1 once fires a single time',
+       ev('(function(){var d=document.createElement("div");var n=0;d.addEventListener("x",function(){n++;},{once:true});d.dispatchEvent(new Event("x"));d.dispatchEvent(new Event("x"));return n;})()'), '1');
+    eq('A2 capture runs before target',
+       ev('(function(){var p=document.createElement("div");var c=document.createElement("span");p.appendChild(c);document.getElementById("host").appendChild(p);var o=[];p.addEventListener("e",function(){o.push("pCap");},{capture:true});c.addEventListener("e",function(){o.push("cTgt");});c.dispatchEvent(new Event("e",{bubbles:true}));var r=o.join(",");p.remove();return r;})()'), 'pCap,cTgt');
+    eq('A3 non-capture on parent runs after target',
+       ev('(function(){var p=document.createElement("div");var c=document.createElement("span");p.appendChild(c);document.getElementById("host").appendChild(p);var o=[];p.addEventListener("e",function(){o.push("pBub");});c.addEventListener("e",function(){o.push("cTgt");});c.dispatchEvent(new Event("e",{bubbles:true}));var r=o.join(",");p.remove();return r;})()'), 'cTgt,pBub');
+
+    // ── B. passive ignores preventDefault ───────────────────────────────────
+    eq('B1 passive preventDefault ignored',
+       ev('(function(){var d=document.createElement("div");var e=new Event("x",{cancelable:true});d.addEventListener("x",function(ev){ev.preventDefault();},{passive:true});d.dispatchEvent(e);return e.defaultPrevented;})()'), 'false');
+    eq('B2 non-passive preventDefault works',
+       ev('(function(){var d=document.createElement("div");var e=new Event("x",{cancelable:true});d.addEventListener("x",function(ev){ev.preventDefault();});d.dispatchEvent(e);return e.defaultPrevented;})()'), 'true');
+
+    // ── C. AbortSignal option ───────────────────────────────────────────────
+    eq('C1 signal abort removes listener',
+       ev('(function(){var d=document.createElement("div");var c=new AbortController();var n=0;d.addEventListener("x",function(){n++;},{signal:c.signal});d.dispatchEvent(new Event("x"));c.abort();d.dispatchEvent(new Event("x"));return n;})()'), '1');
+    eq('C2 already-aborted signal never fires',
+       ev('(function(){var d=document.createElement("div");var c=new AbortController();c.abort();var n=0;d.addEventListener("x",function(){n++;},{signal:c.signal});d.dispatchEvent(new Event("x"));return n;})()'), '0');
+    eq('C3 aborting fires the signal abort event once',
+       ev('(function(){var c=new AbortController();var n=0;c.signal.addEventListener("abort",function(){n++;});c.abort();c.abort();return n;})()'), '1');
+
+    // ── D. dispatchEvent return / synthetic flags ───────────────────────────
+    eq('D1 dispatch true when not canceled',
+       ev('(function(){var d=document.createElement("div");return d.dispatchEvent(new Event("x",{cancelable:true}));})()'), 'true');
+    eq('D2 dispatch false when canceled',
+       ev('(function(){var d=document.createElement("div");d.addEventListener("x",function(e){e.preventDefault();});return d.dispatchEvent(new Event("x",{cancelable:true}));})()'), 'false');
+    eq('D3 synthetic isTrusted false', ev('new Event("x").isTrusted'), 'false');
+    eq('D4 composed default false', ev('new Event("x").composed'), 'false');
+    eq('D5 non-cancelable event defaultPrevented stays false',
+       ev('(function(){var d=document.createElement("div");var e=new Event("x");d.addEventListener("x",function(ev){ev.preventDefault();});d.dispatchEvent(e);return e.defaultPrevented;})()'), 'false');
+
+    // ── E. programmatic value set fires no input/change ─────────────────────
+    eq('E1 setting value programmatically fires neither',
+       ev('(function(){var i=document.createElement("input");document.getElementById("host").appendChild(i);var inf=false,chg=false;i.addEventListener("input",function(){inf=true;});i.addEventListener("change",function(){chg=true;});i.value="x";var r="input="+inf+" change="+chg;i.remove();return r;})()'), 'input=false change=false');
+})();
+</script>
+</body></html>

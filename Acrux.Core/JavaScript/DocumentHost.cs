@@ -707,7 +707,8 @@ public class DocumentHost : IDomPrototypeHost
     /// does: the leg it belongs to, 'once' taking it out after it has run, and an aborted controller
     /// taking it out before it runs (measured: a window listener written with 'once' answers one
     /// dispatch, not two).</summary>
-    public void addEventListenerFlags(string type, object callback, bool useCapture, bool once, int signalToken)
+    public void addEventListenerFlags(string type, object callback, bool useCapture, bool once,
+        bool passive, int signalToken)
     {
         var engine = JavaScriptEngine.Current ?? Engine;
         if (engine == null) return;
@@ -716,7 +717,7 @@ public class DocumentHost : IDomPrototypeHost
         if (integration != null)
         {
             integration.EventBridge.AddListener(type, callback, useCapture, once,
-                passive: false, signal: null, signalToken: signalToken);
+                passive: passive, signal: null, signalToken: signalToken);
         }
         else
         {
@@ -2051,11 +2052,11 @@ public class DocumentFragmentHost : IDomPrototypeHost
     }
 
     public void addEventListenerFlags(string type, object callback, bool useCapture, bool once,
-        int signalToken)
+        bool passive, int signalToken)
     {
         var engine = JavaScriptEngine.Current;
         NodeBridge(engine)?.AddListener(type, callback, useCapture, once,
-            passive: false, signal: null, signalToken: signalToken);
+            passive: passive, signal: null, signalToken: signalToken);
     }
 
     public void removeEventListener(string type, object callback)

@@ -25,6 +25,9 @@ public partial class ElementHost : IDomPrototypeHost
     /// handed back for that signal (DOM §2.7.7): the token is asked, once per dispatch, whether the
     /// controller behind it has aborted.</summary>
     private readonly Dictionary<int, int> _listenerSignal = new();
+    /// <summary>The listeners registered with a <c>{passive:true}</c> option, by callback id: while one
+    /// runs, a preventDefault() inside it is ignored (DOM §2.7).</summary>
+    private readonly HashSet<int> _listenerPassive = new();
     internal JavaScriptEngine? Engine { get; set; }
 
     public ElementHost(Element element)
@@ -587,7 +590,7 @@ public partial class ElementHost : IDomPrototypeHost
     /// (measured: a listener whose signal aborted never hears the event, and one registered against an
     /// already-aborted signal is never registered at all).</summary>
     public void addEventListenerFlags(string type, object callback, bool useCapture, bool once,
-        int signalToken)
+        bool passive, int signalToken)
     {
         var engine = JavaScriptEngine.Current ?? Engine;
         if (engine == null) return;
@@ -622,6 +625,7 @@ public partial class ElementHost : IDomPrototypeHost
 
         _listenerCapture[cbId] = useCapture;
         if (signalToken > 0) _listenerSignal[cbId] = signalToken;
+        if (passive) _listenerPassive.Add(cbId); else _listenerPassive.Remove(cbId);
 
         if (!_eventCallbackIds.TryGetValue(type, out var list))
         {
@@ -1543,6 +1547,7 @@ public partial class ElementHost : IDomPrototypeHost
                 {
                     evt.currentTarget = this;
                     evt.eventPhase = phase;
+                    evt.InPassiveListener = _listenerPassive.Contains(cbId);
                     var svc = engine.IntegrationService;
                     if (svc != null)
                         svc.Facade.InvokeJsFunction(cbId, evt);
@@ -1550,6 +1555,10 @@ public partial class ElementHost : IDomPrototypeHost
                         engine.InvokeCallbackWith(cbId, evt);
                 }
                 catch { }
+                finally
+                {
+                    evt.InPassiveListener = false;
+                }
                 // A 'once' listener removes itself after its first call, leaving the other
                 // listeners on the same event untouched (DOM 4 §2.8).
                 if (_onceCallbacks.Remove(cbId) && cbIds.Contains(cbId))
@@ -3793,8 +3802,16 @@ public class ScriptEvent : IDomPrototypeHost, IDomEnumerableHost
     /// event's own 'cancelable' that says whether it can be.</summary>
     public void preventDefault()
     {
+        // DOM §2.7: a preventDefault inside a passive listener is ignored — the host sets this flag
+        // around the invocation (measured: preventDefault in a {passive:true} listener leaves the
+        // event un-canceled).
+        if (InPassiveListener) return;
         if (cancelable) defaultPrevented = true;
     }
+
+    /// <summary>DOM §2.7: true while a listener registered with <c>{passive:true}</c> is running, so a
+    /// preventDefault() the page calls inside it is dropped. The host sets it around each invocation.</summary>
+    internal bool InPassiveListener;
 
     internal bool PropagationStopped;
     internal bool ImmediateStopped;

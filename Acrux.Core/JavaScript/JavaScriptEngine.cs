@@ -7282,7 +7282,7 @@ public class JavaScriptEngine : IDisposable
                             if (token < 0) return;
                         }
                         this.addEventListenerFlags(String(type), listener, flags.capture === true,
-                            flags.once === true, token);
+                            flags.once === true, flags.passive === true, token);
                         return;
                     }
                     var bag = listenerBag(this);

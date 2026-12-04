@@ -28,6 +28,12 @@ public class Event
     internal bool Initialized { get; set; }
     internal bool Dispatched { get; set; }
 
+    /// <summary>DOM §2.7: while a listener registered with <c>{passive:true}</c> is running, a
+    /// preventDefault() call inside it is ignored — the flag is set around each listener invocation
+    /// and read by PreventDefault (measured: preventDefault in a passive listener leaves the event
+    /// un-canceled).</summary>
+    internal bool InPassiveListener { get; set; }
+
     public Event(string type, EventInit? init = null)
     {
         Type = type;
@@ -51,6 +57,7 @@ public class Event
 
     public void PreventDefault()
     {
+        if (InPassiveListener) return;
         if (Cancelable)
             DefaultPrevented = true;
     }

@@ -139,6 +139,8 @@ public abstract class EventTarget
             if (listener.Once)
                 typeListeners.Remove(listener);
 
+            var previousPassive = evt.InPassiveListener;
+            evt.InPassiveListener = listener.Passive;
             try
             {
                 if (listener.Callback is Action<Event> action)
@@ -148,6 +150,10 @@ public abstract class EventTarget
             }
             catch
             {
+            }
+            finally
+            {
+                evt.InPassiveListener = previousPassive;
             }
 
             if (evt.StopImmediatePropagationFlag) return;
@@ -169,6 +175,8 @@ public abstract class EventTarget
                 if (listener.Once)
                     typeListeners.Remove(listener);
 
+                var previousPassive = evt.InPassiveListener;
+                evt.InPassiveListener = listener.Passive;
                 try
                 {
                     if (listener.Callback is Action<Event> action)
@@ -177,6 +185,10 @@ public abstract class EventTarget
                         el.HandleEvent(evt);
                 }
                 catch { }
+                finally
+                {
+                    evt.InPassiveListener = previousPassive;
+                }
             }
         }
     }
