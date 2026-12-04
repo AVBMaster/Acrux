@@ -620,10 +620,17 @@ public class SelectorChecker
         return false;
     }
 
-    /// <summary>HTML §4.13.2: ':defined' only matches an element whose tag names a real interface.
-    /// A tag the parser built as an HTMLUnknownElement is not defined (measured).</summary>
+    /// <summary>HTML §4.13.2: ':defined' matches an element whose tag names a real interface, or a
+    /// custom element with a definition in the page's registry. A tag the parser built as an
+    /// HTMLUnknownElement is not defined, and an unregistered custom element is upgraded only once
+    /// 'customElements.define' runs (measured: '<my-el>' answers false before define, true after).</summary>
     private static bool IsDefined(Element element)
-        => element is not HTMLUnknownElement && HtmlElementFactory.IsKnown(element.TagName);
+    {
+        if (element is HTMLUnknownElement)
+            return JavaScript.CustomElements.IsDefined(element.LocalName);
+        if (HtmlElementFactory.IsKnown(element.TagName)) return true;
+        return JavaScript.CustomElements.IsDefined(element.LocalName);
+    }
 
     /// <summary>HTML §4.13.7: ':default' matches a checkbox/radio with the checked content
     /// attribute, a selected option, or a submit button — one that is the default button of its

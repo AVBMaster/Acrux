@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="en"><body>
+<div id="host">
+  <p id="p1"></p><span id="s1"></span><p id="p2"></p><span id="s2"></span>
+</div>
+<a id="a1" href="https://x/">link</a>
+<my-el id="ce"></my-el>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    var d = document.getElementById('host'), p1 = document.getElementById('p1'), p2 = document.getElementById('p2');
+
+    // ── A. :nth-last-of-type — counted from the end among same-tag siblings ──
+    eq('A1 p1 is 2nd-from-last p', ev('p1.matches(":nth-last-of-type(2)")'), 'true');
+    eq('A2 p2 is last p', ev('p2.matches(":nth-last-of-type(1)")'), 'true');
+    eq('A3 n matches all p', ev('d.querySelectorAll("p:nth-last-of-type(n)").length'), '2');
+    eq('A4 only child p of its type', ev('[].map.call(d.querySelectorAll("span:nth-last-of-type(1)"),function(e){return e.id;}).join(",")'), 's2');
+    eq('A5 even from end', ev('[].map.call(d.querySelectorAll("p:nth-last-of-type(even)"),function(e){return e.id;}).join(",")'), 'p1');
+
+    // ── B. :only-of-type ─────────────────────────────────────────────────────
+    eq('B1 two p not only-of-type', ev('d.querySelectorAll("p:only-of-type").length'), '0');
+    eq('B2 sole element of its type',
+       ev('(function(){var w=document.createElement("div");w.innerHTML="<b></b><i></i><i></i>";return w.querySelectorAll("b:only-of-type").length;})()'), '1');
+
+    // ── C. link pseudos ──────────────────────────────────────────────────────
+    eq('C1 any-link matches href', ev('document.getElementById("a1").matches(":any-link")'), 'true');
+    eq('C2 link matches href', ev('document.getElementById("a1").matches(":link")'), 'true');
+    eq('C3 no href not any-link',
+       ev('(function(){var a=document.createElement("a");document.body.appendChild(a);var r=a.matches(":any-link");a.remove();return r;})()'), 'false');
+
+    // ── D. :lang() ───────────────────────────────────────────────────────────
+    eq('D1 root inherits lang=en', ev('document.documentElement.matches(":lang(en)")'), 'true');
+    eq('D2 body inherits lang=en', ev('document.body.matches(":lang(en)")'), 'true');
+    eq('D3 body not lang=no', ev('document.body.matches(":lang(no)")'), 'false');
+    eq('D4 element own lang wins',
+       ev('(function(){var x=document.createElement("div");x.lang="fr";document.body.appendChild(x);var r=[x.matches(":lang(fr)"),x.matches(":lang(en)")];x.remove();return r.join(",");})()'), 'true,false');
+
+    // ── E. :defined ──────────────────────────────────────────────────────────
+    eq('E1 builtin element defined', ev('d.matches(":defined")'), 'true');
+    eq('E2 unregistered custom el not defined', ev('document.getElementById("ce").matches(":defined")'), 'false');
+    eq('E3 registered custom el defined',
+       ev('(function(){var r;customElements.define("my-el",class extends HTMLElement{});return document.getElementById("ce").matches(":defined");})()'), 'true');
+
+    // ── F. :dir() ────────────────────────────────────────────────────────────
+    eq('F1 body is ltr', ev('document.body.matches(":dir(ltr)")'), 'true');
+    eq('F2 body not rtl', ev('document.body.matches(":dir(rtl)")'), 'false');
+    eq('F3 rtl subtree',
+       ev('(function(){var w=document.createElement("div");w.dir="rtl";document.body.appendChild(w);var r=[w.matches(":dir(rtl)"),w.matches(":dir(ltr)")];w.remove();return r.join(",");})()'), 'true,false');
+})();
+</script>
+</body></html>
