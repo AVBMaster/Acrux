@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><body>
+<style>
+  img{display:block;width:120px;height:90px;margin:6px 0;object-fit:fill;background:#ccc}
+  .c1{object-view-box:inset(25% 25% 25% 25%)}
+  .c2{object-view-box:inset(10px 20px 10px 20px)}
+  .c3{object-view-box:none}
+</style>
+<img src="ovb_test.png" id="a">
+<img src="ovb_test.png" id="b" class="c1">
+<img src="ovb_test.png" id="c" class="c2">
+<img src="ovb_test.png" id="d" class="c3">
+<pre id="o">PENDING</pre>
+<script>
+var o=[];
+['a','b','c','d'].forEach(function(id){var e=document.getElementById(id);o.push(id+' ovb='+getComputedStyle(e).objectViewBox);});
+document.getElementById('o').textContent=o.join('\n');
+</script></body></html>
