@@ -1,0 +1,30 @@
+<!doctype html><html><head><style>
+body{margin:8px;font:14px monospace}
+</style></head><body><pre id=out></pre><script>
+var o=[];
+function L(t,css,props){
+  var d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  var s=getComputedStyle(d);
+  o.push(t+"~"+(props.split(",").map(function(p){return s.getPropertyValue(p.trim()).trim();}).join("|")));
+  d.remove();
+}
+// grid item placement
+L("gc-start","grid-column-start:2","grid-column-start");
+L("gc-end","grid-column-end:span 3","grid-column-end");
+L("gr-start","grid-row-start:1","grid-row-start");
+L("gr-end","grid-row-end:span 2","grid-row-end");
+L("gc","grid-column:1 / 3","grid-column");
+L("gr","grid-row:span 2 / span 2","grid-row");
+// grid-area named
+L("garea","grid-area:main","grid-area");
+// alignment justify/align content variants
+L("jc-start","display:flex;justify-content:flex-start","justify-content");
+L("jc-end","display:flex;justify-content:flex-end","justify-content");
+L("jc-center","display:flex;justify-content:center","justify-content");
+L("ac-stretch","display:flex;align-content:stretch","align-content");
+// flex item align-self
+L("as-auto","display:flex;align-self:auto","align-self");
+L("as-center","display:flex;align-self:center","align-self");
+L("as-stretch","display:flex;align-self:stretch","align-self");
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
