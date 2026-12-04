@@ -1,0 +1,50 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    function hex(u8) { return Array.from(u8).map(function (b) { return b.toString(16).padStart(2, '0'); }).join(' '); }
+    var enc = new TextEncoder();
+
+    // ── A. Encoder: multibyte UTF-8 ─────────────────────────────────────────
+    eq('A1 ascii single byte', ev('hex(new TextEncoder().encode("A"))'), '41');
+    eq('A2 two-byte é', ev('hex(new TextEncoder().encode("é"))'), 'c3 a9');
+    eq('A3 three-byte 中', ev('hex(new TextEncoder().encode("中"))'), 'e4 b8 ad');
+    eq('A4 four-byte 😀', ev('hex(new TextEncoder().encode("😀"))'), 'f0 9f 98 80');
+    eq('A5 BOM passes through', ev('hex(new TextEncoder().encode("\\uFEFF"))'), 'ef bb bf');
+    eq('A6 byteLength counts bytes', ev('new TextEncoder().encode("😀").length'), '4');
+
+    // ── B. Decoder: valid sequences ─────────────────────────────────────────
+    eq('B1 ascii', ev('new TextDecoder().decode(new Uint8Array([0x41]))'), 'A');
+    eq('B2 two-byte', ev('new TextDecoder().decode(new Uint8Array([0xC3,0xA9]))'), 'é');
+    eq('B3 three-byte', ev('new TextDecoder().decode(new Uint8Array([0xE4,0xB8,0xAD]))'), '中');
+    eq('B4 four-byte', ev('new TextDecoder().decode(new Uint8Array([0xF0,0x9F,0x98,0x80]))'), '😀');
+
+    // ── C. Decoder: invalid -> per-byte U+FFFD replacement ──────────────────
+    eq('C1 lone continuation byte', ev('hex(new TextEncoder().encode(new TextDecoder().decode(new Uint8Array([0x80]))))'), 'ef bf bd');
+    eq('C2 truncated two-byte -> 1 U+FFFD', ev('new TextDecoder().decode(new Uint8Array([0xC3])).length'), '1');
+    eq('C3 overlong -> 2 U+FFFD', ev('new TextDecoder().decode(new Uint8Array([0xC0,0x80])).length'), '2');
+    eq('C4 encoded surrogate -> 3 U+FFFD', ev('new TextDecoder().decode(new Uint8Array([0xED,0xA0,0x80])).length'), '3');
+    eq('C5 out-of-range -> 4 U+FFFD', ev('new TextDecoder().decode(new Uint8Array([0xF5,0x80,0x80,0x80])).length'), '4');
+    eq('C6 invalid byte -> U+FFFD', ev('new TextDecoder().decode(new Uint8Array([0xFF])).codePointAt(0)'), '65533');
+    eq('C6b single replacement char', ev('new TextDecoder().decode(new Uint8Array([0xFF])).length'), '1');
+
+    // ── D. fatal mode throws ────────────────────────────────────────────────
+    eq('D1 fatal throws TypeError on invalid',
+       ev('(function(){try{new TextDecoder("utf-8",{fatal:true}).decode(new Uint8Array([0xFF]));return "no-throw";}catch(e){return e.name;}})()'), 'TypeError');
+
+    // ── E. BOM handling ─────────────────────────────────────────────────────
+    eq('E1 BOM stripped by default', ev('hex(new TextEncoder().encode(new TextDecoder().decode(new Uint8Array([0xEF,0xBB,0xBF,0x41]))))'), '41');
+    eq('E2 BOM kept with ignoreBOM', ev('hex(new TextEncoder().encode(new TextDecoder("utf-8",{ignoreBOM:true}).decode(new Uint8Array([0xEF,0xBB,0xBF,0x41]))))'), 'ef bb bf 41');
+
+    // ── F. encoding labels ──────────────────────────────────────────────────
+    eq('F1 unsupported label RangeError',
+       ev('(function(){try{return new TextDecoder("utf-9").encoding;}catch(e){return e.name;}})()'), 'RangeError');
+    eq('F2 latin1 label decodes byte value', ev('new TextDecoder("iso-8859-1").decode(new Uint8Array([0xE9]))'), 'é');
+    eq('F3 utf-16le decodes', ev('new TextDecoder("utf-16le").decode(new Uint8Array([0x41,0x00]))'), 'A');
+
+    // ── G. streaming decode across chunks ───────────────────────────────────
+    eq('G1 split multibyte reassembles',
+       ev('(function(){var d=new TextDecoder();d.decode(new Uint8Array([0xE4]),{stream:true});return d.decode(new Uint8Array([0xB8,0xAD]));})()'), '中');
+})();
+</script>
+</body></html>

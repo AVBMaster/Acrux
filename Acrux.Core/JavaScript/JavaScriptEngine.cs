@@ -2185,10 +2185,13 @@ public class JavaScriptEngine : IDisposable
                 }
                 while (i < len) {
                     var b0 = list[i], need = 0, cp = 0, low = 0;
+                    // The lead-byte ranges already exclude the overlong forms: 0xC0/0xC1 can never
+                    // start a sequence and 0xF5+ is past the last code point, so each is its own
+                    // one-byte error (measured: 0xC0,0x80 answers two replacement characters).
                     if (b0 < 0x80) { cp = b0; need = 0; low = 0x00; }
-                    else if ((b0 & 0xE0) === 0xC0) { cp = b0 & 0x1F; need = 1; low = 0x80; }
-                    else if ((b0 & 0xF0) === 0xE0) { cp = b0 & 0x0F; need = 2; low = 0x800; }
-                    else if ((b0 & 0xF8) === 0xF0) { cp = b0 & 0x07; need = 3; low = 0x10000; }
+                    else if (b0 >= 0xC2 && b0 <= 0xDF) { cp = b0 & 0x1F; need = 1; low = 0x80; }
+                    else if (b0 >= 0xE0 && b0 <= 0xEF) { cp = b0 & 0x0F; need = 2; low = 0x800; }
+                    else if (b0 >= 0xF0 && b0 <= 0xF4) { cp = b0 & 0x07; need = 3; low = 0x10000; }
                     else { bad.call(this); i += 1; seen = 0; continue; }
                     var at = 0, ok = true, ranShort = false;
                     for (at = 1; at <= need; at++) {
@@ -2203,17 +2206,22 @@ public class JavaScriptEngine : IDisposable
                             i = len;
                             break;
                         }
+                        // One replacement for the failed lead, then the bytes after it are re-read on
+                        // their own so a run of stray continuation bytes answers one each (measured:
+                        // 0xC3,0x28 answers U+FFFD followed by the ASCII byte).
                         i += 1;
-                        while (i < len && (list[i] & 0xC0) === 0x80) i++;
                         bad.call(this);
                         seen = 0;
                         continue;
                     }
                     // The value has to be worth the bytes it was written with, and it has to name a
                     // character at all: an overlong form, a surrogate and anything past the last
-                    // code point are all errors the same way.
+                    // code point are all errors the same way. Only the lead byte is consumed here;
+                    // the continuation bytes are re-read and each answers its own replacement
+                    // (measured: 0xE0,0x80,0x80 answers three, 0xED,0xA0,0x80 three,
+                    // 0xF0,0x80,0x80,0x80 four).
                     if (cp < low || (cp >= 0xD800 && cp <= 0xDFFF) || cp > 0x10FFFF) {
-                        i += need + 1; bad.call(this); seen = 0; continue;
+                        i += 1; bad.call(this); seen = 0; continue;
                     }
                     i += need + 1; seen = 0;
                     if (cp <= 0xFFFF) res += String.fromCharCode(cp);
