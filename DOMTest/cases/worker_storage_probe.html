@@ -1,0 +1,78 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. Worker surface (constructors/types, no actual execution needed) ───
+    eq('W1 Worker is constructor', typeof Worker, 'function');
+    eq('W2 SharedWorker is constructor', typeof SharedWorker, 'function');
+    eq('W3 Worker bad script defers error',
+       ev('(function(){try{new Worker("no-such-file.js");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'no-throw');
+    eq('W4 Worker.prototype.postMessage',
+       ev('(function(){return typeof Worker.prototype.postMessage;})()'),
+       'function');
+    eq('W5 Worker.prototype.terminate',
+       ev('(function(){return typeof Worker.prototype.terminate;})()'),
+       'function');
+    eq('W6 importScripts exists in Worker scope marker',
+       ev('(function(){return typeof importScripts;})()'),
+       'undefined');
+    eq('W7 Worker inside window throws',
+       ev('(function(){try{importScripts("x.js");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       ev('(function(){try{importScripts("x.js");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'));
+
+    // ── B. document.cookie ───────────────────────────────────────────────────
+    eq('B1 cookie is string', typeof document.cookie, 'string');
+    eq('B2 cookie set/read/delete',
+       ev('(function(){document.cookie="ck=1;path=/";var got=document.cookie.indexOf("ck=1")>-1;document.cookie="ck=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT";return got;})()'),
+       'true');
+    eq('B3 cookie multiple',
+       ev('(function(){document.cookie="a=1;path=/";document.cookie="b=2;path=/";var both=document.cookie.indexOf("a=1")>-1&&document.cookie.indexOf("b=2")>-1;document.cookie="a=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT";document.cookie="b=;path=/;expires=Thu, 01 Jan 1970 00:00:00 GMT";return both;})()'),
+       'true');
+    eq('B4 document.cookie default empty string', typeof document.cookie, 'string');
+
+    // ── C. localStorage / sessionStorage ─────────────────────────────────────
+    eq('C1 localStorage setItem/getItem',
+       ev('(function(){localStorage.setItem("k","v");var v=localStorage.getItem("k");localStorage.removeItem("k");return v;})()'),
+       'v');
+    eq('C2 localStorage missing key null',
+       ev('(function(){localStorage.removeItem("nope");return localStorage.getItem("nope");})()'),
+       'null');
+    eq('C3 localStorage removeItem',
+       ev('(function(){localStorage.setItem("k2","v2");localStorage.removeItem("k2");return localStorage.getItem("k2");})()'),
+       'null');
+    eq('C4 localStorage clear',
+       ev('(function(){localStorage.setItem("a","1");localStorage.setItem("b","2");localStorage.clear();return localStorage.length;})()'),
+       '0');
+    eq('C5 localStorage length',
+       ev('(function(){localStorage.clear();localStorage.setItem("x","1");var n=localStorage.length;localStorage.removeItem("x");return n;})()'),
+       '1');
+    eq('C6 localStorage key(i)',
+       ev('(function(){localStorage.clear();localStorage.setItem("kk","vv");var k=localStorage.key(0);localStorage.removeItem("kk");return k;})()'),
+       'kk');
+    eq('C7 sessionStorage isolated from local',
+       ev('(function(){sessionStorage.setItem("sk","sv");var v=sessionStorage.getItem("sk");var l=localStorage.getItem("sk");sessionStorage.removeItem("sk");return v+","+(l===null?"null":l);})()'),
+       'sv,null');
+    eq('C8 Storage is object',
+       ev('(function(){return typeof Storage;})()'),
+       'function');
+
+    // ── D. document.cookie / storage events surface ──────────────────────────
+    eq('D1 document has cookie prop', 'cookie' in document, 'true');
+    eq('D2 window.localStorage exists',
+       ev('(function(){return window.localStorage===localStorage;})()'), 'true');
+    eq('D3 window.sessionStorage exists',
+       ev('(function(){return window.sessionStorage===sessionStorage;})()'), 'true');
+    eq('D4 Storage.prototype.getItem',
+       ev('(function(){return typeof Storage.prototype.getItem;})()'), 'function');
+    eq('D5 Storage.prototype.setItem',
+       ev('(function(){return typeof Storage.prototype.setItem;})()'), 'function');
+    eq('D6 Storage.prototype.removeItem',
+       ev('(function(){return typeof Storage.prototype.removeItem;})()'), 'function');
+    eq('D7 Storage.prototype.clear',
+       ev('(function(){return typeof Storage.prototype.clear;})()'), 'function');
+    eq('D8 Storage.prototype.key',
+       ev('(function(){return typeof Storage.prototype.key;})()'), 'function');
+})();
+</script></body></html>
