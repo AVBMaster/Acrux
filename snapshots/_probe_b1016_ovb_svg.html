@@ -1,0 +1,15 @@
+<!DOCTYPE html><html><body>
+<style>
+  img{display:block;width:120px;height:90px;margin:6px 0;object-fit:fill;background:#eef}
+  .c1{object-view-box:inset(25% 25% 25% 25%)}
+  .c2{object-view-box:none}
+</style>
+<img id="a" src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="160" height="120" fill="white"/><rect x="0" y="0" width="80" height="60" fill="red"/><rect x="80" y="0" width="80" height="60" fill="lime"/><rect x="0" y="60" width="80" height="60" fill="blue"/><rect x="80" y="60" width="80" height="60" fill="yellow"/></svg>'>
+<img id="b" class="c1" src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="160" height="120" fill="white"/><rect x="0" y="0" width="80" height="60" fill="red"/><rect x="80" y="0" width="80" height="60" fill="lime"/><rect x="0" y="60" width="80" height="60" fill="blue"/><rect x="80" y="60" width="80" height="60" fill="yellow"/></svg>'>
+<img id="c" class="c2" src='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="160" height="120"><rect width="160" height="120" fill="white"/><rect x="0" y="0" width="80" height="60" fill="red"/><rect x="80" y="0" width="80" height="60" fill="lime"/><rect x="0" y="60" width="80" height="60" fill="blue"/><rect x="80" y="60" width="80" height="60" fill="yellow"/></svg>'>
+<pre id="o">PENDING</pre>
+<script>
+var o=[];
+['a','b','c'].forEach(function(id){var e=document.getElementById(id);o.push(id+' nw='+e.naturalWidth+' ovb='+getComputedStyle(e).objectViewBox);});
+document.getElementById('o').textContent=o.join('\n');
+</script></body></html>
