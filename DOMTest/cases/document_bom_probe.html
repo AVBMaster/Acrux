@@ -1,0 +1,49 @@
+<!DOCTYPE html><html><body><div id="t"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. document encoding / mode metadata ────────────────────────────────
+    eq('A1 characterSet is a string', ev('typeof document.characterSet'), 'string');
+    eq('A2 charset legacy alias matches', ev('document.charset===document.characterSet'), 'true');
+    eq('A3 compatMode standards', ev('document.compatMode'), 'CSS1Compat');
+    eq('A4 contentType text/html', ev('document.contentType'), 'text/html');
+    eq('A5 inputEncoding is a string', ev('typeof document.inputEncoding'), 'string');
+    eq('A6 doctype name', ev('document.doctype&&document.doctype.name'), 'html');
+
+    // ── B. designMode / dir round-trip ──────────────────────────────────────
+    eq('B1 designMode default off', ev('document.designMode'), 'off');
+    eq('B2 designMode set on', ev('(function(){document.designMode="on";var r=document.designMode;document.designMode="off";return r;})()'), 'on');
+    eq('B3 designMode set off', ev('(function(){document.designMode="off";return document.designMode;})()'), 'off');
+    eq('B4 dir default empty', ev('document.dir'), '');
+    eq('B5 dir set rtl', ev('(function(){document.dir="rtl";var r=document.dir;document.dir="";return r;})()'), 'rtl');
+
+    // ── C. editing command queries ──────────────────────────────────────────
+    eq('C1 queryCommandSupported is fn', ev('typeof document.queryCommandSupported'), 'function');
+    eq('C2 supported bold', ev('document.queryCommandSupported("bold")'), 'true');
+    eq('C3 unsupported bogus', ev('document.queryCommandSupported("nosuchcmd")'), 'false');
+    eq('C4 execCommand is fn', ev('typeof document.execCommand'), 'function');
+    eq('C5 execCommand returns boolean',
+       ev('(function(){var d=document.createElement("div");d.contentEditable=true;document.body.appendChild(d);var r=typeof document.execCommand("bold",false,null);d.remove();return r;})()'), 'boolean');
+    eq('C6 queryCommandEnabled is fn', ev('typeof document.queryCommandEnabled'), 'function');
+
+    // ── D. focus / fullscreen / pip ─────────────────────────────────────────
+    eq('D1 hasFocus returns boolean', ev('typeof document.hasFocus()'), 'boolean');
+    eq('D2 fullscreenEnabled is boolean', ev('typeof document.fullscreenEnabled'), 'boolean');
+    eq('D3 pictureInPictureEnabled is boolean', ev('typeof document.pictureInPictureEnabled'), 'boolean');
+
+    // ── E. domain / timeline ────────────────────────────────────────────────
+    eq('E1 domain default empty', ev('document.domain'), '');
+    eq('E2 timeline is object', ev('typeof document.timeline'), 'object');
+    eq('E3 timeline.currentTime is number', ev('typeof document.timeline.currentTime'), 'number');
+
+    // ── F. window identity members ──────────────────────────────────────────
+    eq('F1 frames === window', ev('window.frames===window'), 'true');
+    eq('F2 self === window', ev('window.self===window'), 'true');
+    eq('F3 parent === window', ev('window.parent===window'), 'true');
+    eq('F4 top === window', ev('window.top===window'), 'true');
+    eq('F5 length 0 (no subframes)', ev('window.length'), '0');
+    eq('F6 closed false', ev('window.closed'), 'false');
+})();
+</script>
+</body></html>

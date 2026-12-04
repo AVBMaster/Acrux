@@ -537,9 +537,15 @@ public class DocumentHost : IDomPrototypeHost
     public float scrollTop => 0f;
     public float scrollLeft => 0f;
 
+    /// <summary>HTML §7.5.2: 'document.domain' answers the URL's host (the origin's registrable
+    /// domain); a file:// URL has no host, so it answers the empty string (measured).</summary>
     public string domain
     {
-        get => _document.Url;
+        get
+        {
+            var parsed = WhatwgUrl.Parse(_document.Url, null, out _);
+            return parsed?.Host ?? "";
+        }
         set { }
     }
 
