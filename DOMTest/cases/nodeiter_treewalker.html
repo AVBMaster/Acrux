@@ -5,11 +5,13 @@
     var root = document.getElementById('root');
     // ── A. createNodeIterator basics ─────────────────────────────────────────
     var it = document.createNodeIterator(root, NodeFilter.SHOW_ELEMENT);
-    eq('A1 root not included (iterator starts at first child)', it.nextNode().id, 'p1');
+    // measured(Chrome): a NodeIterator's first nextNode() names the root itself (unlike a
+    // TreeWalker, which starts below it).
+    eq('A1 root IS included (iterator starts at the root)', it.nextNode().id, 'root');
     var all = document.createNodeIterator(root, NodeFilter.SHOW_ELEMENT);
     var ids = [], n;
     while ((n = all.nextNode())) ids.push(n.id);
-    eq('A2 element ids in order', ids.join(','), 'p1,b1,s1,i1');
+    eq('A2 element ids in order', ids.join(','), 'root,p1,b1,s1,i1');
     eq('A3 whatToShow element', all.whatToShow, '1');
     eq('A4 referenceNode is root before walking', document.createNodeIterator(root, NodeFilter.SHOW_ALL).referenceNode.id, 'root');
     eq('A5 pointerBeforeReferenceNode true initially', document.createNodeIterator(root, 0xFFFFFFFF).pointerBeforeReferenceNode, 'true');
@@ -17,7 +19,8 @@
     // ── B. nextNode/previousNode mirror ─────────────────────────────────────
     var it2 = document.createNodeIterator(root, NodeFilter.SHOW_ELEMENT);
     it2.nextNode();
-    eq('B1 nextNode then previousNode returns the reference', it2.previousNode().id, 'p1');
+    // measured(Chrome): the first nextNode() lands on the root, so previousNode() returns the root.
+    eq('B1 nextNode then previousNode returns the reference', it2.previousNode().id, 'root');
     eq('B2 nextNode past end is null', (function(){ var i = document.createNodeIterator(root, NodeFilter.SHOW_ELEMENT), x; while((x=i.nextNode())); return x; })(), 'null');
     eq('B3 previousNode at start is null', document.createNodeIterator(root, NodeFilter.SHOW_ELEMENT).previousNode(), 'null');
 

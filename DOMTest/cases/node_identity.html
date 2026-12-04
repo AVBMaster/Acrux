@@ -143,17 +143,17 @@ ck('A24 treeWalker surface', function () {
     var w = document.createTreeWalker(wroot, NodeFilter.SHOW_ELEMENT, null);
     return 'root=' + (w.root === wroot) + ' cur=' + nm(w.currentNode) + ' mask=' + w.whatToShow + ' filter=' + String(w.filter);
 });
-ck('A25 nodeIterator walks its root\'s descendants, never the root', function () {
-    // DOM §6.5.2: a fresh iterator sits before its reference (the root), so the first nextNode()
-    // descends to the first child — the root itself is never handed back.
+ck('A25 nodeIterator names the root first, then walks the descendants', function () {
+    // DOM §4.5 (measured in Chrome): unlike a TreeWalker, a fresh NodeIterator's first nextNode()
+    // hands back the root itself, so the walk is ROOT, then every descendant, then null.
     return forward(document.createNodeIterator(wroot, NodeFilter.SHOW_ALL, null), 9)
-        === 'wa,#text:ta,wb,#text:tb,#text:ta2,wc,#text:tc,null,null';
+        === 'ROOT,wa,#text:ta,wb,#text:tb,#text:ta2,wc,#text:tc,null';
 }, function () { return forward(document.createNodeIterator(wroot, NodeFilter.SHOW_ALL, null), 9); });
 ck('A26 filter REJECT prunes a walker, only skips an iterator', function () {
     var w = document.createTreeWalker(wroot, NodeFilter.SHOW_ALL, { acceptNode: rejectWa });
     var i = document.createNodeIterator(wroot, NodeFilter.SHOW_ALL, { acceptNode: rejectWa });
     return untilEnd(w) === 'wc,#text:tc'
-        && untilEnd(i) === '#text:ta,wb,#text:tb,#text:ta2,wc,#text:tc';
+        && untilEnd(i) === 'ROOT,#text:ta,wb,#text:tb,#text:ta2,wc,#text:tc';
 }, function () {
     var w = document.createTreeWalker(wroot, NodeFilter.SHOW_ALL, { acceptNode: rejectWa });
     var i = document.createNodeIterator(wroot, NodeFilter.SHOW_ALL, { acceptNode: rejectWa });
@@ -178,9 +178,8 @@ ck('A29 SHOW_TEXT walks the text under masked elements', function () {
         === '#text:ta,#text:tb,#text:ta2,#text:tc';
 }, function () { return untilEnd(document.createTreeWalker(wroot, NodeFilter.SHOW_TEXT, null)); });
 ck('A30 iterator pointer sits beside its reference node', function () {
-    // DOM §6.5.2: once nextNode() has handed a node back the reference is that node with the pointer
-    // after it, so previousNode() returns it again before stepping back — and the reference is never
-    // the root, which a fresh iterator skips.
+    // DOM §4.5 (measured in Chrome): the first nextNode() hands back the ROOT, then the walk
+    // proceeds through the descendants; previousNode() re-answers the reference before stepping back.
     var it = document.createNodeIterator(wroot, NodeFilter.SHOW_ALL, null);
     var out = [];
     out.push(nm(it.nextNode())); out.push(nm(it.nextNode())); out.push(nm(it.nextNode()));
@@ -188,7 +187,7 @@ ck('A30 iterator pointer sits beside its reference node', function () {
     out.push('n=' + nm(it.nextNode()));
     out.push('p=' + nm(it.previousNode()));
     out.push('p2=' + nm(it.previousNode()));
-    return out.join(',') === 'wa,#text:ta,wb,p=wb,n=#text:tb,p=#text:tb,p2=wb';
+    return out.join(',') === 'ROOT,wa,#text:ta,p=#text:ta,n=#text:ta,p=#text:ta,p2=wa';
 }, function () {
     var it = document.createNodeIterator(wroot, NodeFilter.SHOW_ALL, null);
     var o = [];
@@ -198,13 +197,13 @@ ck('A30 iterator pointer sits beside its reference node', function () {
     return o.join(',');
 });
 ck('A31 iterator previousNode before its root is null', function () {
-    // measured: nothing is refused before the root — the step answers null and leaves the pointer
-    // where it was — and the first nextNode() descends past the root to its first child.
+    // measured(Chrome): a fresh iterator's first previousNode() answers null and leaves the pointer
+    // before the root; the first nextNode() then hands back the root itself.
     var it = document.createNodeIterator(wroot, NodeFilter.SHOW_ALL, null);
     var before = it.previousNode();
     var atStart = before === null && it.referenceNode === wroot && it.pointerBeforeReferenceNode === true;
     var next = it.nextNode();
-    return atStart && next === wa && it.referenceNode === wa
+    return atStart && next === wroot && it.referenceNode === wroot
         && it.pointerBeforeReferenceNode === false;
 }, function () {
     var it = document.createNodeIterator(wroot, NodeFilter.SHOW_ALL, null);
@@ -215,7 +214,7 @@ ck('A31 iterator previousNode before its root is null', function () {
 ck('A32 iterator detach is kept and does nothing', function () {
     var it = document.createNodeIterator(wroot, NodeFilter.SHOW_ELEMENT, null);
     it.detach();
-    return nm(it.nextNode()) === 'wa';
+    return nm(it.nextNode()) === 'ROOT';
 }, function () {
     var it = document.createNodeIterator(wroot, NodeFilter.SHOW_ELEMENT, null);
     try { it.detach(); return 'ok'; } catch (e) { return 'threw ' + e.name; }

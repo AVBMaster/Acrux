@@ -1,0 +1,83 @@
+<!DOCTYPE html><html><body>
+<div id="rootx">
+  <p class="a">one</p>
+  <p class="b">two</p>
+  <span class="a">three</span>
+</div>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    function snapResult(expr) {
+        // A snapshot can hold elements (prefer id, else tagName) or attribute nodes (nodeName is the
+        // attribute name), so the label picks whichever the node carries.
+        return ev('(function(){var r=document.evaluate("' + expr.replace(/"/g, "'") + '",document,null,XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,null);var out=[];for(var i=0;i<r.snapshotLength;i++){var n=r.snapshotItem(i);out.push(n.nodeName==="class"?(n.nodeName+"="+n.value):(n.id||n.tagName));}return r.snapshotLength+":"+out.join(",");})()');
+    }
+    function strValue(expr) {
+        return ev('(function(){return document.evaluate("' + expr.replace(/"/g, "'") + '",document,null,XPathResult.STRING_TYPE,null).stringValue;})()');
+    }
+    function numValue(expr) {
+        return ev('(function(){return document.evaluate("' + expr.replace(/"/g, "'") + '",document,null,XPathResult.NUMBER_TYPE,null).numberValue;})()');
+    }
+    function boolValue(expr) {
+        return ev('(function(){return document.evaluate("' + expr.replace(/"/g, "'") + '",document,null,XPathResult.BOOLEAN_TYPE,null).booleanValue;})()');
+    }
+
+    // ── A. XPathResult constants ─────────────────────────────────────────────
+    eq('X1 ORDERED_NODE_SNAPSHOT_TYPE', ev('XPathResult.ORDERED_NODE_SNAPSHOT_TYPE'), '7');
+    eq('X2 STRING_TYPE', ev('XPathResult.STRING_TYPE'), '2');
+    eq('X3 NUMBER_TYPE', ev('XPathResult.NUMBER_TYPE'), '1');
+    eq('X4 BOOLEAN_TYPE', ev('XPathResult.BOOLEAN_TYPE'), '3');
+    eq('X5 ANY_TYPE', ev('XPathResult.ANY_TYPE'), '0');
+
+    // ── B. evaluate basics ───────────────────────────────────────────────────
+    eq('X6 returns XPathResult', ev('(function(){return document.evaluate("//p",document,null,XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,null).constructor.name;})()'), 'XPathResult');
+    eq('X7 //p count + ids', snapResult('//p'), '2:P,P');
+    eq('X8 //span', snapResult('//span'), '1:SPAN');
+    eq('X9 //* non-empty', ev('(function(){var r=document.evaluate("//*",document,null,XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,null);return r.snapshotLength>0;})()'), 'true');
+    eq('X10 snapshotItem out of range', ev('(function(){var r=document.evaluate("//p",document,null,XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,null);return String(r.snapshotItem(99));})()'), 'null');
+    eq('X11 iterateNext', ev('(function(){var r=document.evaluate("//p",document,null,XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,null);var f=r.iterateNext();var s=r.iterateNext();return f.tagName+","+s.tagName;})()'), 'P,P');
+    eq('X12 resultType', ev('(function(){return document.evaluate("//p",document,null,XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,null).resultType;})()'), '7');
+    eq('X13 ANY_TYPE ok', ev('(function(){var r=document.evaluate("//p",document,null,XPathResult.ANY_TYPE,null);return r.snapshotLength>0;})()'), 'true');
+
+    // ── C. typed values ──────────────────────────────────────────────────────
+    eq('X14 stringValue', strValue('//p[@class="a"]/text()'), 'one');
+    eq('X15 numberValue count(//p)', numValue('count(//p)'), '2');
+    eq('X16 booleanValue exists', boolValue('count(//p)>0'), 'true');
+    eq('X17 count(*) on context', ev('(function(){var r=document.evaluate("count(*)",document.getElementById("rootx"),null,XPathResult.NUMBER_TYPE,null);return r.numberValue;})()'), '3');
+    eq('X18 count(//*) > 0', ev('(function(){var r=document.evaluate("count(//*)",document,null,XPathResult.NUMBER_TYPE,null);return r.numberValue>0;})()'), 'true');
+
+    // ── D. path/predicate expressions ────────────────────────────────────────
+    eq('X19 //div/p', snapResult('//div/p'), '2:P,P');
+    eq('X20 relative from context', ev('(function(){var r=document.evaluate("p",document.getElementById("rootx"),null,XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,null);return r.snapshotLength;})()'), '2');
+    eq('X21 //p[@class]', snapResult('//p[@class]'), '2:P,P');
+    eq('X22 //p[last()]', snapResult('//p[last()]'), '1:P');
+    eq('X23 //p[position()=1]', snapResult('//p[position()=1]'), '1:P');
+    eq('X24 //p[position()>1]', snapResult('//p[position()>1]'), '1:P');
+    eq('X25 //p[position()<3]', snapResult('//p[position()<3]'), '2:P,P');
+    eq('X26 //p[1]', snapResult('//p[1]'), '1:P');
+    eq('X27 //p[2]', snapResult('//p[2]'), '1:P');
+    eq('X28 //*[contains(@class,"a")]', snapResult('//*[contains(@class,"a")]'), '2:P,SPAN');
+    eq('X29 //*[starts-with(@class,"a")]', snapResult('//*[starts-with(@class,"a")]'), '2:P,SPAN');
+    eq('X30 //p/text() snap length', ev('(function(){var r=document.evaluate("//p/text()",document,null,XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,null);return r.snapshotLength;})()'), '2');
+    eq('X31 //nonexistent empty', snapResult('//nonexistent'), '0:');
+    eq('X32 //p/@class', snapResult('//p/@class'), '2:class=a,class=b');
+    eq('X33 //*[self::p]', snapResult('//*[self::p]'), '2:P,P');
+    eq('X34 //*[text()="two"]', snapResult('//*[text()="two"]'), '1:P');
+    eq('X35 //*[name()="span"]', snapResult('//*[name()="span"]'), '1:SPAN');
+    eq('X36 //p[contains(text(),"one")]', snapResult('//p[contains(text(),"one")]'), '1:P');
+    eq('X37 //p[@class="a" or @class="b"]', snapResult('//p[@class="a" or @class="b"]'), '2:P,P');
+
+    // ── E. resolvers + errors ────────────────────────────────────────────────
+    // measured(Chrome): createNSResolver returns an object (the resolver), not a function.
+    eq('X38 createNSResolver', ev('(function(){return typeof document.createNSResolver(document);})()'), 'object');
+    eq('X39 XPathEvaluator typeof', ev('(function(){return typeof XPathEvaluator;})()'), 'function');
+    eq('X40 new XPathEvaluator evaluate',
+       ev('(function(){var e=new XPathEvaluator();var xp="//p";var r=e.evaluate(xp,document,null,XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,null);return r.snapshotLength;})()'),
+       '2');
+    eq('X41 invalid xpath throws', ev('(function(){try{document.evaluate("///",document,null,XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,null);return "no-throw";}catch(e){return "THROW:"+e.name;}})()'), 'THROW:SyntaxError');
+    eq('X42 null context uses document',
+       ev('(function(){try{var r=document.evaluate("//p",null,null,XPathResult.ORDERED_NODE_SNAPSHOT_TYPE,null);return r.snapshotLength;}catch(e){return "THROW:"+e.name;}})()'),
+       '2');
+})();
+</script></body></html>

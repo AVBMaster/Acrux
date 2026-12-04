@@ -7804,10 +7804,11 @@ public class JavaScriptEngine : IDisposable
                         r.at = end + 1;
                         return { kind: 'string', value: r.text.slice(from, end) };
                     }
-                    if (c === '@' || c === '/'
+                    if (c === '@' || c === '/' || c === '*'
                         || (c === '.' && !/[0-9]/.test(r.text.charAt(r.at + 1) || ''))) {
                         // A '.' or '..' is the start of a relative path, not a whole expression of its
-                        // own: 'count(../em)' reads the parent and then the child of it.
+                        // own: 'count(../em)' reads the parent and then the child of it. A '*' is the
+                        // wildcard node test, so 'count(*)' reads the children of the context.
                         return { kind: 'path', path: readPath(r, true) };
                     }
                     var save = r.at;
@@ -8170,8 +8171,13 @@ public class JavaScriptEngine : IDisposable
                         iterator: nodes ? nodes.slice() : null,
                         snapshot: nodes ? nodes.slice() : null,
                         singleNode: nodes ? (nodes[0] || null) : (isNode(value) ? value : null),
+                        // A NUMBER_TYPE result whose value is already a plain number (a top-level
+                        // 'count(...)' expression) carries that number directly; only a node set has
+                        // its numberValue derived from the first node's text (measured: 'count(*)'
+                        // against a 3-child context answers 3, not NaN).
                         numberValue: type === NUMBER_TYPE
-                            ? (nodes ? toNumber(nodes.length ? textOf(nodes[0]) : 'NaN') : toNumber(value))
+                            ? (nodes ? toNumber(nodes.length ? textOf(nodes[0]) : 'NaN')
+                                     : (typeof value === 'number' ? value : toNumber(value)))
                             : NaN,
                         stringValue: type === STRING_TYPE
                             ? (nodes ? (nodes.length ? textOf(nodes[0]) : '') : toStringValue(value)) : '',
