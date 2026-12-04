@@ -1,0 +1,17 @@
+<!doctype html><html><head><style id=s1>@media screen and (min-width:400px){.a{color:red}}</style></head>
+<body><pre id=out></pre><script>
+var o=[];
+var sh=document.getElementById('s1').sheet;
+var r=sh.cssRules[0];
+o.push("mediaText="+JSON.stringify(sh.media.mediaText));
+o.push("rule-media="+JSON.stringify(r.media.mediaText));
+o.push("rule-condition="+JSON.stringify(r.conditionText));
+o.push("rule-type="+r.type);
+// insertRule
+try{var idx=sh.insertRule(".b{color:blue}",1);o.push("insertRule idx="+idx+" rules="+sh.cssRules.length);}catch(e){o.push("insertRule ERR="+e.message);}
+try{sh.deleteRule(0);o.push("deleteRule rules="+sh.cssRules.length+" first="+(sh.cssRules[0]?sh.cssRules[0].cssText:"none"));}catch(e){o.push("deleteRule ERR="+e.message);}
+// media serialization round-trip
+sh.media.mediaText="PRINT, SCREEN";
+o.push("media-set="+JSON.stringify(sh.media.mediaText));
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
