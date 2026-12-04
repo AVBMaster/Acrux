@@ -1,0 +1,78 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. history surface ───────────────────────────────────────────────────
+    eq('A1 history is object', typeof history, 'object');
+    eq('A2 history.length number', typeof history.length, 'number');
+    eq('A3 history.length >= 1', ev('(function(){return history.length>=1;})()'), 'true');
+    eq('A4 history.state initially null',
+       ev('(function(){return history.state===null;})()'), 'true');
+    eq('A5 history.back is fn', typeof history.back, 'function');
+    eq('A6 history.forward is fn', typeof history.forward, 'function');
+    eq('A7 history.go is fn', typeof history.go, 'function');
+    eq('A8 history.pushState returns undefined',
+       ev('(function(){var r=history.pushState({p:1},"", "?x=1");var st=history.state;history.back();return typeof r;})()'),
+       'undefined');
+    eq('A9 history.replaceState returns undefined',
+       ev('(function(){var r=history.replaceState({r:1},"");return typeof r;})()'),
+       'undefined');
+    eq('A10 pushState sets state synchronously',
+       ev('(function(){history.pushState({m:5},"");var st=JSON.stringify(history.state);history.back();return st;})()'),
+       '{"m":5}');
+    eq('A11 replaceState sets state',
+       ev('(function(){history.replaceState({n:9},"");var st=history.state.n;history.replaceState({},"");return st;})()'),
+       '9');
+    eq('A12 scrollRestoration values',
+       ev('(function(){var o=history.scrollRestoration;var ok=o==="auto"||o==="manual";history.scrollRestoration="manual";var m=history.scrollRestoration;history.scrollRestoration=o;return ok+","+m;})()'),
+       'true,manual');
+
+    // ── B. location surface ──────────────────────────────────────────────────
+    eq('B1 location.href string', typeof location.href, 'string');
+    eq('B2 location.protocol string', typeof location.protocol, 'string');
+    eq('B3 location.host string', typeof location.host, 'string');
+    eq('B4 location.pathname string', typeof location.pathname, 'string');
+    eq('B5 location.search string', typeof location.search, 'string');
+    eq('B6 location.hash string', typeof location.hash, 'string');
+    eq('B7 location.origin string', typeof location.origin, 'string');
+    eq('B8 location.assign fn', typeof location.assign, 'function');
+    eq('B9 location.replace fn', typeof location.replace, 'function');
+    eq('B10 location.reload fn', typeof location.reload, 'function');
+    eq('B11 location.toString',
+       ev('(function(){return location.toString()===location.href;})()'), 'true');
+
+    // ── C. hashchange / popstate events fire ─────────────────────────────────
+    eq('C1 hashchange event type name',
+       ev('(function(){var t="";var h=function(e){t=e.type;};window.addEventListener("hashchange",h);var e=new Event("hashchange");window.dispatchEvent(e);window.removeEventListener("hashchange",h);return t;})()'),
+       'hashchange');
+    eq('C2 popstate event type name',
+       ev('(function(){var t="";var h=function(e){t=e.type;};window.addEventListener("popstate",h);window.dispatchEvent(new Event("popstate"));window.removeEventListener("popstate",h);return t;})()'),
+       'popstate');
+    eq('C3 popstate carries state',
+       ev('(function(){var st="none";var h=function(e){st=JSON.stringify(e.state);};window.addEventListener("popstate",h);window.dispatchEvent(new PopStateEvent("popstate",{state:{z:1}}));window.removeEventListener("popstate",h);return st;})()'),
+       '{"z":1}');
+    eq('C4 hashchange has oldURL/newURL',
+       ev('(function(){var o="none",n="none";var h=function(e){o=String(e.oldURL);n=String(e.newURL);};window.addEventListener("hashchange",h);window.dispatchEvent(new HashChangeEvent("hashchange",{oldURL:"http://x/#a",newURL:"http://x/#b"}));window.removeEventListener("hashchange",h);return o.indexOf("http://x/#a")>-1&&n.indexOf("http://x/#b")>-1;})()'),
+       'true');
+    eq('C5 HashChangeEvent constructor',
+       ev('(function(){return typeof HashChangeEvent;})()'),
+       'function');
+    eq('C6 PopStateEvent constructor',
+       ev('(function(){return typeof PopStateEvent;})()'),
+       'function');
+
+    // ── D. beforeunload ─────────────────────────────────────────────────────
+    eq('D1 beforeunload listener fires',
+       ev('(function(){var t="";var h=function(e){t=e.type;};window.addEventListener("beforeunload",h);window.dispatchEvent(new Event("beforeunload"));window.removeEventListener("beforeunload",h);return t;})()'),
+       'beforeunload');
+
+    // ── E. location settable members ─────────────────────────────────────────
+    eq('E1 location.hash setter',
+       ev('(function(){var o=location.hash;location.hash="testhash";var h=location.hash;location.hash=o;return h.indexOf("testhash")>-1;})()'),
+       'true');
+    eq('E2 location.search setter',
+       ev('(function(){var o=location.search;location.search="?q=5";var s=location.search;location.search=o;return s.indexOf("q=5")>-1;})()'),
+       'true');
+})();
+</script></body></html>
