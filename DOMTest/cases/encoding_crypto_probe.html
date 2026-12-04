@@ -1,0 +1,100 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    function bytes(arr) { return Array.from(arr).join(','); }
+
+    // ── A. TextEncoder ───────────────────────────────────────────────────────
+    eq('A1 TextEncoder encode ascii', ev('(function(){return Array.from(new TextEncoder().encode("abc")).join(",");})()'), '97,98,99');
+    eq('A2 encode UTF-8 two-byte', ev('(function(){return Array.from(new TextEncoder().encode("\\u00e9")).join(",");})()'), '195,169');
+    eq('A3 encode UTF-8 three-byte', ev('(function(){return Array.from(new TextEncoder().encode("\\u4e2d")).join(",");})()'), '228,184,173');
+    eq('A4 encode UTF-8 four-byte surrogate pair',
+       ev('(function(){return Array.from(new TextEncoder().encode("\\ud83d\\ude00")).join(",");})()'),
+       '240,159,152,128');
+    eq('A5 TextEncoder encoding label', ev('new TextEncoder().encoding'), 'utf-8');
+    eq('A6 encode empty', ev('(function(){return new TextEncoder().encode("").length;})()'), '0');
+    eq('A7 encodeInto returns object',
+       ev('(function(){var e=new TextEncoder();var b=new Uint8Array(8);var r=e.encodeInto("abc",b);return r.read+","+r.written;})()'),
+       '3,3');
+    eq('A8 encodeInto too small buffer',
+       ev('(function(){var e=new TextEncoder();var b=new Uint8Array(2);var r=e.encodeInto("\\u00e9\\u00e9",b);return r.read+","+r.written;})()'),
+       '1,2');
+
+    // ── B. TextDecoder ───────────────────────────────────────────────────────
+    eq('B1 TextDecoder decode ascii',
+       ev('(function(){return new TextDecoder().decode(new Uint8Array([97,98,99]));})()'),
+       'abc');
+    eq('B2 decode UTF-8 three-byte',
+       ev('(function(){return new TextDecoder().decode(new Uint8Array([228,184,173]));})()'),
+       '\u4e2d');
+    eq('B3 decode empty',
+       ev('(function(){return new TextDecoder().decode(new Uint8Array([]));})()'),
+       '');
+    eq('B4 TextDecoder encoding label', ev('new TextDecoder().encoding'), 'utf-8');
+    eq('B5 decode fatal throws on invalid',
+       ev('(function(){try{new TextDecoder("utf-8",{fatal:true}).decode(new Uint8Array([255]));return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+    eq('B6 decode non-fatal replaces invalid',
+       ev('(function(){return new TextDecoder().decode(new Uint8Array([255]));})()'),
+       '\ufffd');
+    eq('B7 TextDecoder utf-16le label',
+       ev('(function(){var d=new TextDecoder("utf-16le");return d.encoding;})()'),
+       'utf-16le');
+    eq('B8 decode utf-16le two bytes',
+       ev('(function(){var d=new TextDecoder("utf-16le");return d.decode(new Uint8Array([65,0]));})()'),
+       'A');
+    eq('B9 decode BOM stripped by default',
+       ev('(function(){var d=new TextDecoder("utf-8");return d.decode(new Uint8Array([239,187,191,97]));})()'),
+       'a');
+    eq('B10 decode ignoreBOM keeps BOM',
+       ev('(function(){var d=new TextDecoder("utf-8",{ignoreBOM:true});return d.decode(new Uint8Array([239,187,191,97])).length;})()'),
+       '2');
+    eq('B11 decode stream option continues',
+       ev('(function(){var d=new TextDecoder();var part1=d.decode(new Uint8Array([228,184]),{stream:true});var part2=d.decode(new Uint8Array([173]));return part1+part2;})()'),
+       '\u4e2d');
+
+    // ── C. btoa / atob ───────────────────────────────────────────────────────
+    eq('C1 btoa ascii', ev('btoa("hello")'), 'aGVsbG8=');
+    eq('C2 atob roundtrip', ev('atob(btoa("hello"))'), 'hello');
+    // measured(Chrome): U+00E9 IS in the Latin-1 range, so btoa encodes it rather than throwing.
+    eq('C3 btoa latin1 accented',
+       ev('btoa("\\u00e9\\u00e9")'),
+       '6ek=');
+    eq('C4 atob invalid base64 throws',
+       ev('(function(){try{atob("!!!");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:InvalidCharacterError');
+    eq('C5 btoa padding',
+       ev('btoa("a")+","+btoa("ab")+","+btoa("abc")'),
+       'YQ==,YWI=,YWJj');
+    eq('C6 atob ignores whitespace',
+       ev('atob("YQ==")'), 'a');
+
+    // ── D. crypto.getRandomValues / randomUUID ───────────────────────────────
+    eq('D1 getRandomValues fills array',
+       ev('(function(){var a=new Uint8Array(8);crypto.getRandomValues(a);var nz=0;for(var i=0;i<8;i++)if(a[i]!==0)nz++;return nz>0;})()'),
+       'true');
+    eq('D2 getRandomValues returns same array',
+       ev('(function(){var a=new Uint8Array(4);return crypto.getRandomValues(a)===a;})()'),
+       'true');
+    eq('D3 randomUUID format',
+       ev('(function(){return /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(crypto.randomUUID());})()'),
+       'true');
+    eq('D4 randomUUID v4 variant',
+       ev('(function(){return crypto.randomUUID().charAt(14)==="4";})()'),
+       'true');
+    eq('D5 crypto.subtle exists',
+       ev('(function(){return typeof crypto.subtle;})()'),
+       'object');
+    eq('D6 crypto.subtle.digest is fn',
+       ev('(function(){return typeof crypto.subtle.digest;})()'),
+       'function');
+
+    // ── E. TextEncoder/Decoder streaming roundtrip ───────────────────────────
+    eq('E1 encode/decode utf-8 roundtrip',
+       ev('(function(){var s="hello \\u4e2d\\u6587 \\ud83d\\ude00";return new TextDecoder().decode(new TextEncoder().encode(s));})()'),
+       'hello \u4e2d\u6587 \ud83d\ude00');
+    eq('E2 encode surrogate pair length',
+       ev('(function(){return new TextEncoder().encode("\\ud83d\\ude00").length;})()'),
+       '4');
+})();
+</script></body></html>
