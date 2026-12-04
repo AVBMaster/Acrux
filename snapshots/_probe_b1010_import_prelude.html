@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style id="s">
+@import url("a.css
+p{color:red}
+</style></head><body><pre id="o">PENDING</pre>
+<script>
+var s=document.getElementById('s').sheet;
+var out=['rules='+s.cssRules.length];
+for(var i=0;i<s.cssRules.length;i++){var r=s.cssRules[i];out.push('['+i+'] type='+r.type+' text='+JSON.stringify(r.cssText));}
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>

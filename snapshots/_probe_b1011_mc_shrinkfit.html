@@ -10,4 +10,12 @@ body{font-family:Arial;font-size:14px;margin:8px}
 <div class="wrap"><div class="mc2" id="m1">some text to fill two columns of a shrink to fit multicol box</div></div>
 <div class="wrap"><div class="mcw" id="m2">some text to fill columns sized by column-width in a shrink to fit box</div></div>
 <div class="f"><div class="mc2" id="m3">float shrink to fit two columns of text here</div></div>
-</body></html>
+<pre id="o">PENDING</pre>
+<script>
+var out=[];
+['m1','m2','m3'].forEach(function(id){
+  var e=document.getElementById(id);
+  out.push(id+' w='+e.offsetWidth+' h='+e.offsetHeight);
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
