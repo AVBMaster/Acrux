@@ -1,0 +1,47 @@
+<!DOCTYPE html><html><body><div id="t"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. CSS.escape ───────────────────────────────────────────────────────
+    eq('A1 plain ident unchanged', ev('CSS.escape("abc")'), 'abc');
+    eq('A2 leading digit escaped', ev('CSS.escape("123")'), '\\31 23');
+    eq('A3 space and hash escaped', ev('CSS.escape("a b#c")'), 'a\\ b\\#c');
+    eq('A4 empty string', ev('CSS.escape("")'), '');
+    eq('A5 escapes a hyphen-leading', ev('CSS.escape("-a")'), '-a');
+
+    // ── B. Range boundary exception ─────────────────────────────────────────
+    eq('B1 setStart out of range throws IndexSizeError',
+       ev('(function(){var r=document.createRange();try{r.setStart(document.body,99);return "no-throw";}catch(e){return e.name;}})()'), 'IndexSizeError');
+
+    // ── C. insertAdjacent* ──────────────────────────────────────────────────
+    eq('C1 beforebegin inserts sibling',
+       ev('(function(){var h=document.getElementById("t");h.insertAdjacentElement("beforebegin",document.createElement("span"));var r=h.previousSibling.tagName;h.previousSibling.remove();return r;})()'), 'SPAN');
+    eq('C2 afterbegin inserts child',
+       ev('(function(){var h=document.getElementById("t");h.innerHTML="";h.insertAdjacentHTML("afterbegin","<b>x</b>");var r=h.firstChild.tagName;h.innerHTML="";return r;})()'), 'B');
+    eq('C3 bad position throws SyntaxError',
+       ev('(function(){var h=document.createElement("div");try{h.insertAdjacentElement("nowhere",document.createElement("span"));return "no-throw";}catch(e){return e.name;}})()'), 'SyntaxError');
+
+    // ── D. contains ─────────────────────────────────────────────────────────
+    eq('D1 contains self true', ev('(function(){var d=document.createElement("div");return d.contains(d);})()'), 'true');
+    eq('D2 contains child true', ev('(function(){var d=document.createElement("div");var c=document.createElement("span");d.appendChild(c);return d.contains(c);})()'), 'true');
+
+    // ── E. getComputedStyle ─────────────────────────────────────────────────
+    eq('E1 computed display of body', ev('getComputedStyle(document.body).display'), 'block');
+    eq('E2 pseudo computed is object', ev('typeof getComputedStyle(document.body,"::before")'), 'object');
+
+    // ── F. Intl ─────────────────────────────────────────────────────────────
+    eq('F1 NumberFormat en-US', ev('new Intl.NumberFormat("en-US").format(1234.5)'), '1,234.5');
+    eq('F2 DateTimeFormat returns string', ev('typeof new Intl.DateTimeFormat("en-US").format(new Date(0))'), 'string');
+    eq('F3 Collator a<b', ev('new Intl.Collator("en").compare("a","b")'), '-1');
+    eq('F4 Intl available', ev('typeof Intl.NumberFormat'), 'function');
+
+    // ── G. element methods ──────────────────────────────────────────────────
+    eq('G1 matches self', ev('document.body.matches("body")'), 'true');
+    eq('G2 closest body', ev('(function(){var s=document.createElement("span");document.body.appendChild(s);var r=s.closest("body")===document.body;s.remove();return r;})()'), 'true');
+    eq('G3 append multiple nodes', ev('(function(){var d=document.createElement("div");d.append("a",document.createElement("b"));return d.childNodes.length;})()'), '2');
+    eq('G4 replaceChildren', ev('(function(){var d=document.createElement("div");d.innerHTML="x";d.replaceChildren("y","z");return d.textContent;})()'), 'yz');
+    eq('G5 createElementNS localName', ev('document.createElementNS("http://www.w3.org/1999/xhtml","div").localName'), 'div');
+})();
+</script>
+</body></html>

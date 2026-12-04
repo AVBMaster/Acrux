@@ -22335,11 +22335,12 @@ public class CssObjectHost
     /// <summary>CSSOM §4.2 — escape a string so it is safe to use as a CSS identifier. Control
     /// codes and a leading digit become hex escapes; every other character that is not an
     /// identifier code point (space, punctuation) is escaped with a single backslash; a bare
-    /// NULL becomes the replacement character. This is what 'CSS.escape('foo[bar]')' answers.</summary>
+    /// NULL becomes the replacement character. The empty string needs no escaping and answers
+    /// itself (measured: CSS.escape('') is '').</summary>
     public string escape(string? input)
     {
         var value = input ?? "";
-        if (value.Length == 0) return "￼";
+        if (value.Length == 0) return "";
         var sb = new System.Text.StringBuilder();
         for (int i = 0; i < value.Length; i++)
         {
