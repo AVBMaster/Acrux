@@ -42,15 +42,16 @@
         var c = document.createElement('canvas');
         var ctx = c.getContext('2d');
         ctx.fillStyle = 'red';
+        // measured(Chrome): the canvas normalizes a named color to '#rrggbb' on read.
         return ctx.fillStyle;
-    }), 'ok:red');
+    }), 'ok:#ff0000');
 
     eq('B3 strokeStyle reads and writes', safe(function () {
         var c = document.createElement('canvas');
         var ctx = c.getContext('2d');
         ctx.strokeStyle = 'blue';
         return ctx.strokeStyle;
-    }), 'ok:blue');
+    }), 'ok:#0000ff');
 
     eq('B4 lineWidth defaults to 1', safe(function () {
         var c = document.createElement('canvas');

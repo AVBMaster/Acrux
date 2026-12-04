@@ -151,15 +151,58 @@ public class CanvasRenderingContext2D : Acrux.Core.JavaScript.IDomPrototypeHost
     public string WordSpacing { get; set; } = "normal";
 
     // State
-    private readonly Stack<object?> _savedFillStyles = new();
-    public void Save()
+    /// <summary>A snapshot of every drawing state Save() must restore. Canvas 2D §2.1: save()/restore()
+    /// bracket the whole drawing state, not just the fill style (measured: lineWidth and globalAlpha
+    /// both answer their pre-save values after a restore).</summary>
+    private sealed class CanvasState
     {
-        _savedFillStyles.Push(FillStyle);
+        public object? FillStyle;
+        public object? StrokeStyle;
+        public double LineWidth;
+        public double GlobalAlpha;
+        public string GlobalCompositeOperation;
+        public string LineCap;
+        public string LineJoin;
+        public double MiterLimit;
+        public string Font;
+        public string TextAlign;
+        public string TextBaseline;
     }
+
+    private readonly Stack<CanvasState> _savedStates = new();
+
+    private CanvasState CaptureState() => new()
+    {
+        FillStyle = FillStyle,
+        StrokeStyle = StrokeStyle,
+        LineWidth = LineWidth,
+        GlobalAlpha = GlobalAlpha,
+        GlobalCompositeOperation = GlobalCompositeOperation,
+        LineCap = LineCap,
+        LineJoin = LineJoin,
+        MiterLimit = MiterLimit,
+        Font = Font,
+        TextAlign = TextAlign,
+        TextBaseline = TextBaseline,
+    };
+
+    public void Save() => _savedStates.Push(CaptureState());
+
     public void Restore()
     {
-        if (_savedFillStyles.Count > 0)
-            FillStyle = _savedFillStyles.Pop();
+        if (_savedStates.Count == 0) return;
+        var s = _savedStates.Pop();
+        FillStyle = s.FillStyle;
+        StrokeStyle = s.StrokeStyle;
+        LineWidth = s.LineWidth;
+        GlobalAlpha = s.GlobalAlpha;
+        GlobalCompositeOperation = s.GlobalCompositeOperation;
+        LineCap = s.LineCap;
+        LineJoin = s.LineJoin;
+        MiterLimit = s.MiterLimit;
+        Font = s.Font;
+        TextAlign = s.TextAlign;
+        TextBaseline = s.TextBaseline;
     }
 
     // Transforms
@@ -176,8 +219,43 @@ public class CanvasRenderingContext2D : Acrux.Core.JavaScript.IDomPrototypeHost
     public void Clip(Path2D? path, string? fillRule = null) { }
 
     // Colors & Styles
-    public object? FillStyle { get; set; } = "#000000";
-    public object? StrokeStyle { get; set; } = "#000000";
+    /// <summary>A string color is normalized to the form Chrome's canvas answers (named → '#rrggbb',
+    /// rgb()/rgba() kept as the serialized form), and a value the color parser refuses is ignored so
+    /// the previous style stands (measured: fillStyle='notacolor' leaves '#123456'). A gradient or a
+    /// pattern object is stored verbatim.</summary>
+    public object? FillStyle
+    {
+        get => _fillStyle;
+        set { var n = NormalizeCanvasColor(value); if (n != null) _fillStyle = n; }
+    }
+    private object? _fillStyle = "#000000";
+    public object? StrokeStyle
+    {
+        get => _strokeStyle;
+        set { var n = NormalizeCanvasColor(value); if (n != null) _strokeStyle = n; }
+    }
+    private object? _strokeStyle = "#000000";
+
+    /// <summary>Normalize a canvas color string to the form the reference answers. A value that is
+    /// not a color at all answers null, which the setter treats as "keep the previous style"
+    /// (measured: fillStyle='notacolor' leaves '#123456'). An opaque color serializes as '#rrggbb',
+    /// one with alpha as 'rgba(r, g, b, a)'.</summary>
+    private static object? NormalizeCanvasColor(object? value)
+    {
+        if (value is not string text) return value;
+        if (!Acrux.Core.Css.ColorParser.LooksLikeColor(text)) return null;
+        var c = Acrux.Core.Css.ColorParser.Parse(text);
+        if (c.Alpha == 255) return "#" + c.Red.ToString("x2") + c.Green.ToString("x2") + c.Blue.ToString("x2");
+        // The alpha serializes as the shortest decimal that reads back as the same byte, which is
+        // what Chrome answers for 'rgba(10,20,30,0.5)' (0.5, not 0.502).
+        double alpha = 0;
+        for (int digits = 1; digits <= 8; digits++)
+        {
+            alpha = Math.Round(c.Alpha / 255.0, digits);
+            if (Math.Round(alpha * 255) == c.Alpha) break;
+        }
+        return "rgba(" + c.Red + ", " + c.Green + ", " + c.Blue + ", " + alpha + ")";
+    }
     // The gradients and the pattern are answered from the bootstrap, where the CanvasGradient and
     // CanvasPattern prototype objects live — a host return here would marshal to an object with no
     // interface behind it.

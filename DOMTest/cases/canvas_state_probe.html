@@ -1,0 +1,137 @@
+<!DOCTYPE html><html><body>
+<canvas id="cv" width="100" height="50"></canvas>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    var cv = document.getElementById('cv');
+    var ctx = cv.getContext('2d');
+
+    // ── A. canvas element sizing ─────────────────────────────────────────────
+    eq('A1 default width attr', ev('document.getElementById("cv").width'), '100');
+    eq('A2 default height attr', ev('document.getElementById("cv").height'), '50');
+    eq('A3 width setter changes attr',
+       ev('(function(){var c=document.getElementById("cv");c.width=200;var w=c.width;c.width=100;return w;})()'),
+       '200');
+    eq('A4 default width is 300',
+       ev('(function(){var c=document.createElement("canvas");return c.width+","+c.height;})()'),
+       '300,150');
+    eq('A5 getContext returns same object',
+       ev('(function(){var c=document.getElementById("cv");return c.getContext("2d")===c.getContext("2d");})()'),
+       'true');
+    eq('A6 getContext unsupported type null',
+       ev('(function(){return String(document.getElementById("cv").getContext("webgl3d"));})()'),
+       'null');
+    eq('A7 getContext 2d typeof',
+       ev('(function(){return typeof document.getElementById("cv").getContext("2d");})()'),
+       'object');
+
+    // ── B. context state defaults ────────────────────────────────────────────
+    eq('B1 fillStyle default', ev('ctx.fillStyle'), '#000000');
+    eq('B2 strokeStyle default', ev('ctx.strokeStyle'), '#000000');
+    eq('B3 lineWidth default', ev('ctx.lineWidth'), '1');
+    eq('B4 lineCap default', ev('ctx.lineCap'), 'butt');
+    eq('B5 lineJoin default', ev('ctx.lineJoin'), 'miter');
+    eq('B6 globalAlpha default', ev('ctx.globalAlpha'), '1');
+    eq('B7 font default',
+       ev('(function(){return ctx.font.indexOf("10px")>-1;})()'),
+       'true');
+    eq('B8 textAlign default', ev('ctx.textAlign'), 'start');
+    eq('B9 textBaseline default', ev('ctx.textBaseline'), 'alphabetic');
+    eq('B10 globalCompositeOperation default',
+       ev('ctx.globalCompositeOperation'), 'source-over');
+
+    // ── C. save/restore state machine ────────────────────────────────────────
+    // measured(Chrome): save/restore does restore fillStyle, and the default is #000000.
+    eq('C1 save/restore fillStyle',
+       ev('(function(){ctx.save();ctx.fillStyle="rgb(1,2,3)";ctx.restore();return ctx.fillStyle;})()'),
+       '#000000');
+    // measured(Chrome): nested save/restore — the inner restore answers the mid value, the outer
+    // restore answers the value from before the first save.
+    eq('C2 nested save/restore',
+       ev('(function(){ctx.fillStyle="#000000";ctx.save();ctx.fillStyle="#ff0000";ctx.save();ctx.fillStyle="#00ff00";ctx.restore();var mid=ctx.fillStyle;ctx.restore();return mid+","+ctx.fillStyle;})()'),
+       '#ff0000,#000000');
+    eq('C3 restore without save is no-op',
+       ev('(function(){try{ctx.restore();return ctx.fillStyle;}catch(e){return "THROW:"+e.name;}})()'),
+       ev('(function(){return ctx.fillStyle;})()'));
+    eq('C4 lineWidth save/restore',
+       ev('(function(){ctx.save();ctx.lineWidth=5;ctx.restore();return ctx.lineWidth;})()'),
+       '1');
+    eq('C5 globalAlpha save/restore',
+       ev('(function(){ctx.save();ctx.globalAlpha=0.5;ctx.restore();return ctx.globalAlpha;})()'),
+       '1');
+
+    // ── D. fillStyle parsing ─────────────────────────────────────────────────
+    eq('D1 fillStyle named color',
+       ev('(function(){ctx.fillStyle="red";return ctx.fillStyle;})()'),
+       '#ff0000');
+    eq('D2 fillStyle hex',
+       ev('(function(){ctx.fillStyle="#00ff00";return ctx.fillStyle;})()'),
+       '#00ff00');
+    eq('D3 fillStyle rgb()',
+       ev('(function(){ctx.fillStyle="rgb(0,0,255)";return ctx.fillStyle;})()'),
+       '#0000ff');
+    eq('D4 fillStyle invalid keeps previous',
+       ev('(function(){ctx.fillStyle="#123456";ctx.fillStyle="notacolor";return ctx.fillStyle;})()'),
+       '#123456');
+    eq('D5 strokeStyle rgba',
+       ev('(function(){ctx.strokeStyle="rgba(10,20,30,0.5)";return ctx.strokeStyle;})()'),
+       'rgba(10, 20, 30, 0.5)');
+
+    // ── E. gradient / pattern ────────────────────────────────────────────────
+    eq('E1 createLinearGradient returns object',
+       ev('(function(){var g=ctx.createLinearGradient(0,0,10,10);return typeof g;})()'),
+       'object');
+    eq('E2 linearGradient addColorStop',
+       ev('(function(){var g=ctx.createLinearGradient(0,0,10,10);g.addColorStop(0,"red");g.addColorStop(1,"blue");return ctx.fillStyle=g;})()'),
+       ev('(function(){var g=ctx.createLinearGradient(0,0,10,10);g.addColorStop(0,"red");g.addColorStop(1,"blue");return String(ctx.fillStyle=g);})()'));
+    eq('E3 createRadialGradient returns object',
+       ev('(function(){var g=ctx.createRadialGradient(5,5,0,5,5,10);return typeof g;})()'),
+       'object');
+    eq('E4 addColorStop out of range throws',
+       ev('(function(){var g=ctx.createLinearGradient(0,0,10,10);try{g.addColorStop(2,"red");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:IndexSizeError');
+    eq('E5 createPattern from canvas',
+       ev('(function(){var c2=document.createElement("canvas");var g=ctx.createPattern(c2,"repeat");return typeof g;})()'),
+       'object');
+
+    // ── F. measureText ───────────────────────────────────────────────────────
+    eq('F1 measureText returns TextMetrics',
+       ev('(function(){var m=ctx.measureText("hello");return m.width>=0;})()'),
+       'true');
+    eq('F2 measureText empty string width 0',
+       ev('(function(){return ctx.measureText("").width;})()'),
+       '0');
+    eq('F3 measureText has width prop',
+       ev('(function(){return "width" in ctx.measureText("x");})()'),
+       'true');
+
+    // ── G. ImageData ─────────────────────────────────────────────────────────
+    eq('G1 createImageData size',
+       ev('(function(){var id=ctx.createImageData(2,3);return id.width+","+id.height+","+id.data.length;})()'),
+       '2,3,24');
+    eq('G2 getImageData size',
+       ev('(function(){var id=ctx.getImageData(0,0,4,4);return id.width+","+id.height+","+id.data.length;})()'),
+       '4,4,64');
+    eq('G3 putImageData no throw',
+       ev('(function(){var id=ctx.createImageData(2,2);ctx.putImageData(id,0,0);return "ok";})()'),
+       'ok');
+    eq('G4 imageData data is Uint8ClampedArray',
+       ev('(function(){var id=ctx.createImageData(1,1);return id.data.constructor.name;})()'),
+       'Uint8ClampedArray');
+    eq('G5 getImageData opaque white default',
+       ev('(function(){var c2=document.createElement("canvas");var id=c2.getContext("2d").getImageData(0,0,1,1);return id.data[3];})()'),
+       '0');
+
+    // ── H. toDataURL ─────────────────────────────────────────────────────────
+    eq('H1 toDataURL is png data url',
+       ev('(function(){var u=cv.toDataURL();return u.indexOf("data:image/png;base64,")===0;})()'),
+       'true');
+    eq('H2 toDataURL jpeg type',
+       ev('(function(){var u=cv.toDataURL("image/jpeg");return u.indexOf("data:image/jpeg")===0;})()'),
+       'true');
+    eq('H3 toDataURL length positive',
+       ev('(function(){return cv.toDataURL().length>0;})()'),
+       'true');
+})();
+</script></body></html>

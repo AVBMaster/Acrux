@@ -11,7 +11,9 @@
     ctx.save();
     ctx.fillStyle = 'blue';
     ctx.restore();
-    eq('B1 restore restores fillStyle to its written spelling', ctx.fillStyle, 'red');
+    // measured(Chrome): the canvas normalizes a named color to '#rrggbb' when it is read back,
+    // so the restored value is '#ff0000', not the 'red' spelling that was written.
+    eq('B1 restore restores fillStyle (normalized)', ctx.fillStyle, '#ff0000');
     // ── C. state properties ──────────────────────────────────────────────────
     ctx.lineWidth = 3;
     eq('C1 lineWidth', ctx.lineWidth, '3');

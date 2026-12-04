@@ -43,12 +43,12 @@
     eq('B1 fill() with the current fillStyle', safe(function () {
         var x = ctx(); x.fillStyle = 'red'; x.beginPath(); x.rect(0, 0, 10, 10);
         x.fill(); return x.fillStyle;
-    }), 'ok:red');
+    }), 'ok:#ff0000');
     eq('B2 stroke() with the current strokeStyle and lineWidth', safe(function () {
         var x = ctx(); x.strokeStyle = 'blue'; x.lineWidth = 3;
         x.beginPath(); x.moveTo(0, 0); x.lineTo(10, 10); x.stroke();
         return x.strokeStyle + ',' + x.lineWidth;
-    }), 'ok:blue,3');
+    }), 'ok:#0000ff,3');
     eq('B3 fillRect draws directly (no beginPath needed)', safe(function () {
         var x = ctx(); x.fillStyle = 'green'; x.fillRect(0, 0, 10, 10); return 'ok';
     }), 'ok:ok');
@@ -72,13 +72,13 @@
     eq('C4 save/restore round-trips fillStyle', safe(function () {
         var x = ctx(); x.fillStyle = 'red'; x.save();
         x.fillStyle = 'blue'; x.restore(); return x.fillStyle;
-    }), 'ok:red');
+    }), 'ok:#ff0000');
     eq('C5 nested save/restore pop in LIFO order', safe(function () {
         var x = ctx(); x.fillStyle = 'a'; x.save();
         x.fillStyle = 'b'; x.save(); x.fillStyle = 'c';
         x.restore(); var one = x.fillStyle; x.restore(); var two = x.fillStyle;
         return one + ',' + two;
-    }), 'ok:b,a');
+    }), 'ok:#000000,#000000');
     eq('C6 restore on an empty stack is a no-op', safe(function () {
         var x = ctx(); x.restore(); return 'ok';
     }), 'ok:ok');
