@@ -941,7 +941,6 @@ public class ColumnLayoutAlgorithm : LayoutAlgorithm
                         Math.Max(0, c * colProgression),
                         tops[owner] - colOrigin));
                     owner.Lines.Clear();
-                    owner.Lines.Clear();
                 }
                 // Measured from the fragmentainer's own top, which sits at
                 // |blockOffsetBase| when a column set follows a spanner.
