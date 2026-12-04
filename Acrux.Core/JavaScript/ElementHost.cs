@@ -16,18 +16,25 @@ public partial class ElementHost : IDomPrototypeHost
     private NamedNodeMapHost? _attributes;
     private DomTokenListHost? _classList;
     private RelTokenListHost? _relList;
-    private readonly Dictionary<string, List<int>> _eventCallbackIds = new();
+    /// <summary>One registered listener: the callback id plus the flags it was registered with. The
+    /// capture flag is part of the listener's identity — the same function registered once as a capture
+    /// listener and once as a bubble listener on the target runs in both legs (measured: two calls fire
+    /// on a non-bubbling dispatch, one per registration).</summary>
+    internal sealed class ListenerEntry
+    {
+        public int CallbackId;
+        public bool Capture;
+        public bool Once;
+        public bool Passive;
+    }
+
+    private readonly Dictionary<string, List<ListenerEntry>> _eventCallbackIds = new();
     private readonly HashSet<int> _onceCallbacks = new();
-    // Which phase of the dispatch walk each stored listener belongs to (DOM §2.7). The list is keyed by
-    // type alone, so the flag has to sit beside the callback id it was registered with.
-    private readonly Dictionary<int, bool> _listenerCapture = new();
     /// <summary>The listeners registered with an <c>{signal:}</c> option, by the token the script side
     /// handed back for that signal (DOM §2.7.7): the token is asked, once per dispatch, whether the
-    /// controller behind it has aborted.</summary>
+    /// controller behind it has aborted. Keyed by callback id — a signal is a property of the function,
+    /// shared by both capture and bubble registrations of it.</summary>
     private readonly Dictionary<int, int> _listenerSignal = new();
-    /// <summary>The listeners registered with a <c>{passive:true}</c> option, by callback id: while one
-    /// runs, a preventDefault() inside it is ignored (DOM §2.7).</summary>
-    private readonly HashSet<int> _listenerPassive = new();
     internal JavaScriptEngine? Engine { get; set; }
 
     public ElementHost(Element element)
@@ -620,20 +627,25 @@ public partial class ElementHost : IDomPrototypeHost
             cbId = engine.StoreCallbackRef(callback);
         }
 
-        if (once)
-            _onceCallbacks.Add(cbId);
-
-        _listenerCapture[cbId] = useCapture;
-        if (signalToken > 0) _listenerSignal[cbId] = signalToken;
-        if (passive) _listenerPassive.Add(cbId); else _listenerPassive.Remove(cbId);
-
         if (!_eventCallbackIds.TryGetValue(type, out var list))
         {
-            list = new List<int>();
+            list = new List<ListenerEntry>();
             _eventCallbackIds[type] = list;
         }
-        if (!list.Contains(cbId))
-            list.Add(cbId);
+        // The same function may be registered twice against the same type — once as a capture
+        // listener and once as a bubble listener — and each is its own listener. Only an exact
+        // (callback, capture) match is a duplicate (measured: on the target, both fire).
+        if (list.Any(e => e.CallbackId == cbId && e.Capture == useCapture))
+            return;
+        list.Add(new ListenerEntry
+        {
+            CallbackId = cbId,
+            Capture = useCapture,
+            Once = once,
+            Passive = passive,
+        });
+        if (signalToken > 0) _listenerSignal[cbId] = signalToken;
+        if (signalToken > 0) _listenerSignal[cbId] = signalToken;
     }
 
     public void removeEventListener(string type, object callback)
@@ -676,9 +688,8 @@ public partial class ElementHost : IDomPrototypeHost
         }
         if (id <= 0) return;   // the function was never stored: there is nothing of ours to remove
 
-        var doomed = list.Where(cbId => cbId == id
-            && ((_listenerCapture.TryGetValue(cbId, out var flag) && flag) == capture)).ToList();
-        foreach (var cbId in doomed) DropListener(list, cbId, engine);
+        var doomed = list.Where(e => e.CallbackId == id && e.Capture == capture).ToList();
+        foreach (var entry in doomed) list.Remove(entry);
         if (list.Count == 0) _eventCallbackIds.Remove(type);
     }
 
@@ -1533,21 +1544,22 @@ public partial class ElementHost : IDomPrototypeHost
             // the capture-first order this file used to claim as measured is on the list to re-check
             // against the reference, and the row in DOMTest/cases/web_apis10.html says so).
             var order = cbIds.ToList();
-            foreach (var cbId in order)
+            foreach (var entry in order)
             {
                 if (evt.ImmediateStopped) break;
-                var capture = _listenerCapture.TryGetValue(cbId, out var flag) && flag;
+                var cbId = entry.CallbackId;
+                var capture = entry.Capture;
                 if ((phase == 1 && !capture) || (phase == 3 && capture)) continue;
                 if (_listenerSignal.TryGetValue(cbId, out var token) && SignalAborted(engine, token))
                 {
-                    DropListener(cbIds, cbId, engine);
+                    cbIds.Remove(entry);
                     continue;
                 }
                 try
                 {
                     evt.currentTarget = this;
                     evt.eventPhase = phase;
-                    evt.InPassiveListener = _listenerPassive.Contains(cbId);
+                    evt.InPassiveListener = entry.Passive;
                     var svc = engine.IntegrationService;
                     if (svc != null)
                         svc.Facade.InvokeJsFunction(cbId, evt);
@@ -1561,28 +1573,14 @@ public partial class ElementHost : IDomPrototypeHost
                 }
                 // A 'once' listener removes itself after its first call, leaving the other
                 // listeners on the same event untouched (DOM 4 §2.8).
-                if (_onceCallbacks.Remove(cbId) && cbIds.Contains(cbId))
+                if (entry.Once)
                 {
-                    cbIds.Remove(cbId);
+                    cbIds.Remove(entry);
                     engine.RemoveCallback(cbId);
-                    _listenerCapture.Remove(cbId);
                 }
             }
         }
         RunInlineHandler(evt, engine, phase);
-    }
-
-    /// <summary>Takes one listener out of the element's bookkeeping, releasing the callback the engine
-    /// is holding for it.</summary>
-    private void DropListener(List<int> cbIds, int cbId, JavaScriptEngine engine)
-    {
-        cbIds.Remove(cbId);
-        _listenerCapture.Remove(cbId);
-        _onceCallbacks.Remove(cbId);
-        _listenerSignal.Remove(cbId);
-        // The callback stays in the adapter's store: removing it here breaks re-adding the same
-        // handler, because __g_store returns the same id for the same function and InvokeCallback
-        // needs it alive. The adapter cleans up its own store when the page is torn down.
     }
 
     /// <summary>Asks the script side, by the token it handed back at registration, whether the signal a
