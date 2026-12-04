@@ -30,9 +30,9 @@
     eq('A9 IO thresholds array',
        ev('(function(){var o=new IntersectionObserver(function(){});return JSON.stringify(o.thresholds);})()'),
        '[0]');
-eq('A10 IO thresholds from option (known gap)',
+eq('A10 IO thresholds from option',
        ev('(function(){var o=new IntersectionObserver(function(){},{threshold:[0,0.5,1]});return JSON.stringify(o.thresholds);})()'),
-       '[0]');
+       '[0,0.5,1]');
     eq('A11 IO observe does not throw on re-observe',
        ev('(function(){var o=new IntersectionObserver(function(){});o.observe(document.getElementById("iotarget"));o.observe(document.getElementById("iotarget"));o.disconnect();return "ok";})()'),
        'ok');

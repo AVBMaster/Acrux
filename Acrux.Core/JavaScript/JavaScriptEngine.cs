@@ -11157,7 +11157,7 @@ public class JavaScriptEngine : IDisposable
                     'borderBoxSize', 'devicePixelContentBoxSize']);
                 // The performance entry interfaces are the ones the timing block above declares; an
                 // observer hands out those very objects, so no second level is made for them here.
-                function makeObserver(ctorName, compute) {
+                function makeObserver(ctorName, compute, initOptions) {
                     var states = new WeakMap();
                     var proto = (window.__domProto || {})[ctorName] || Object.create(Object.prototype);
                     (window.__domProto || {})[ctorName] = proto;
@@ -11181,6 +11181,11 @@ public class JavaScriptEngine : IDisposable
                             }
                         };
                         states.set(this, state);
+                        // An observer that publishes its options (IntersectionObserver's root /
+                        // rootMargin / thresholds) stores them here at construction, so the getters
+                        // answer what the page passed rather than a default. No try/catch: a
+                        // RangeError from an out-of-range threshold must reach the page.
+                        if (initOptions) initOptions.call(this, options || { });
                         function flush() {
                             scheduled = false;
                             if (closed) return;
@@ -11283,7 +11288,41 @@ public class JavaScriptEngine : IDisposable
                     made.__isIntersecting = false;
                     return made;
                 }
-                var IntersectionObserver = makeObserver('IntersectionObserver', intersectionEntry);
+                // IntersectionObserver publishes its options: the threshold list is sorted ascending
+                // and an empty one reads as the single 0 the spec's default gives, a threshold outside
+                // [0,1] is a RangeError, root answers the element the page named (or null for the
+                // implicit viewport), and rootMargin expands its CSS margin shorthand.
+                function expandMargin(value) {
+                    var parts = String(value).trim().split(/\s+/);
+                    if (parts.length === 1) parts = [parts[0], parts[0], parts[0], parts[0]];
+                    else if (parts.length === 2) parts = [parts[0], parts[1], parts[0], parts[1]];
+                    else if (parts.length === 3) parts = [parts[0], parts[1], parts[2], parts[1]];
+                    return parts.join(' ');
+                }
+                var IntersectionObserver = makeObserver('IntersectionObserver', intersectionEntry,
+                    function (options) {
+                        // The getters build the slot lazily, so at construction it is still missing:
+                        // create it here before filling it, or every write below throws and is
+                        // swallowed, leaving the defaults in place.
+                        var slot = { root: null, rootMargin: '0px 0px 0px 0px', thresholds: [0] };
+                        Object.defineProperty(this, '__ioOptions', { value: slot, enumerable: false,
+                            configurable: true, writable: true });
+                        slot.root = options.root === undefined ? null : options.root;
+                        slot.rootMargin = expandMargin(options.rootMargin === undefined
+                            ? '0px 0px 0px 0px' : options.rootMargin);
+                        var raw = options.threshold === undefined ? [0]
+                            : (options.threshold instanceof Array ? options.threshold : [options.threshold]);
+                        var thresholds = [];
+                        for (var i = 0; i < raw.length; i++) {
+                            var v = Number(raw[i]);
+                            if (!isFinite(v) || v < 0 || v > 1)
+                                throw new RangeError('Failed to construct \'IntersectionObserver\': Threshold values must be numbers between 0 and 1');
+                            thresholds.push(v);
+                        }
+                        if (!thresholds.length) thresholds.push(0);
+                        thresholds.sort(function (a, b) { return a - b; });
+                        slot.thresholds = thresholds;
+                    });
 
                 function resizeEntry(observer, target) {
                     var rect = rectOf(target) || { x: 0, y: 0, width: 0, height: 0, top: 0,

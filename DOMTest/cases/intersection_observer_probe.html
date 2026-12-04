@@ -1,0 +1,25 @@
+<!DOCTYPE html><html><body><div id="t"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. thresholds normalization ─────────────────────────────────────────
+    eq('A1 default', ev('new IntersectionObserver(function(){}).thresholds.join(",")'), '0');
+    eq('A2 single', ev('new IntersectionObserver(function(){},{threshold:0.5}).thresholds.join(",")'), '0.5');
+    eq('A3 array kept', ev('new IntersectionObserver(function(){},{threshold:[0,0.25,0.5,0.75,1]}).thresholds.join(",")'), '0,0.25,0.5,0.75,1');
+    eq('A4 empty array -> [0]', ev('new IntersectionObserver(function(){},{threshold:[]}).thresholds.join(",")'), '0');
+    eq('A5 sorted ascending', ev('new IntersectionObserver(function(){},{threshold:[1,0.5,0.5,0]}).thresholds.join(",")'), '0,0.5,0.5,1');
+    eq('A6 zero only', ev('new IntersectionObserver(function(){},{threshold:0}).thresholds.join(",")'), '0');
+    eq('A7 above 1 RangeError', ev('(function(){try{new IntersectionObserver(function(){},{threshold:2});return "no-throw";}catch(e){return e.name;}})()'), 'RangeError');
+    eq('A8 below 0 RangeError', ev('(function(){try{new IntersectionObserver(function(){},{threshold:-1});return "no-throw";}catch(e){return e.name;}})()'), 'RangeError');
+    eq('A9 returns a copy', ev('(function(){var o=new IntersectionObserver(function(){},{threshold:[0.5]});var t=o.thresholds;t[0]=9;return o.thresholds.join(",");})()'), '0.5');
+
+    // ── B. root / rootMargin ─────────────────────────────────────────────────
+    eq('B1 root element', ev('(function(){var o=new IntersectionObserver(function(){},{root:document.getElementById("t")});return o.root&&o.root.id;})()'), 't');
+    eq('B2 root default null', ev('String(new IntersectionObserver(function(){}).root)'), 'null');
+    eq('B3 rootMargin expands 2-value', ev('(function(){return new IntersectionObserver(function(){},{rootMargin:"10px 20px"}).rootMargin;})()'), '10px 20px 10px 20px');
+    eq('B3b rootMargin default', ev('new IntersectionObserver(function(){}).rootMargin'), '0px 0px 0px 0px');
+    eq('B4 toStringTag', ev('Object.prototype.toString.call(new IntersectionObserver(function(){}))'), '[object IntersectionObserver]');
+})();
+</script>
+</body></html>
