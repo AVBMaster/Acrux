@@ -336,8 +336,13 @@ public partial class ElementHost
     }
 
     /// <summary>HTML §4.10.5: a checkbox the user has neither checked nor unchecked — a state only the
-    /// script sets, never the markup, so it is the host's own flag rather than an attribute.</summary>
-    public bool indeterminate { get; set; }
+    /// script sets, never the markup, so it lives on the input element itself. Bridged to the native
+    /// flag the selector matcher reads, so ':indeterminate' follows a script's set.</summary>
+    public bool indeterminate
+    {
+        get => _element is Acrux.Core.Dom.Html.HTMLInputElement i ? i.Indeterminate : false;
+        set { if (_element is Acrux.Core.Dom.Html.HTMLInputElement i) i.Indeterminate = value; }
+    }
 
     // ── the selection the text controls keep ─────────────────────────────────
     /// <summary>HTML §4.10.6: which end of the selection the user extended from; a page that never set

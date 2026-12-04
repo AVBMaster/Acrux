@@ -1,0 +1,52 @@
+<!DOCTYPE html><html><body>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    function mk(attrs) { var i = document.createElement('input'); for (var k in attrs) { i.setAttribute(k, attrs[k]); } document.body.appendChild(i); return i; }
+
+    // ── A. :in-range / :out-of-range (number only, barred excluded) ──────────
+    var inr = mk({type:'number',min:'0',max:'10'}); inr.value='5';
+    var outr = mk({type:'number',min:'0',max:'10'}); outr.value='20';
+    var disRange = mk({type:'number',min:'0',max:'10',disabled:true}); disRange.value='20';
+    eq('A1 in-range value inside', ev('inr.matches(":in-range")'), 'true');
+    eq('A2 out-of-range value beyond', ev('outr.matches(":out-of-range")'), 'true');
+    eq('A3 in-range not out-of-range', ev('inr.matches(":out-of-range")'), 'false');
+    eq('A4 out-of-range not in-range', ev('outr.matches(":in-range")'), 'false');
+    eq('A5 disabled barred :in-range', ev('disRange.matches(":in-range")'), 'false');
+    eq('A6 disabled barred :out-of-range', ev('disRange.matches(":out-of-range")'), 'false');
+
+    // ── B. :read-only / :read-write ──────────────────────────────────────────
+    var rw = mk({type:'text'});
+    var ro = mk({type:'text',readonly:true});
+    var p = document.createElement('p'); document.body.appendChild(p);
+    eq('B1 editable input :read-write', ev('rw.matches(":read-write")'), 'true');
+    eq('B2 readonly input :read-only', ev('ro.matches(":read-only")'), 'true');
+    eq('B3 non-editable p not :read-write', ev('p.matches(":read-write")'), 'false');
+    eq('B4 non-editable p :read-only', ev('p.matches(":read-only")'), 'true');
+
+    // ── C. :default ──────────────────────────────────────────────────────────
+    var defCheck = mk({type:'checkbox',checked:true});
+    var normCheck = mk({type:'checkbox'});
+    eq('C1 checked-in-markup checkbox :default', ev('defCheck.matches(":default")'), 'true');
+    eq('C2 plain checkbox not :default', ev('normCheck.matches(":default")'), 'false');
+
+    // ── D. :indeterminate ────────────────────────────────────────────────────
+    var ind = mk({type:'checkbox'}); ind.indeterminate = true;
+    var radGroup = document.createElement('div'); document.body.appendChild(radGroup);
+    var r1 = document.createElement('input'); r1.type='radio'; r1.name='g'; radGroup.appendChild(r1);
+    eq('D1 checkbox.indeterminate=true', ev('ind.matches(":indeterminate")'), 'true');
+    eq('D2 radio in no checked group :indeterminate', ev('r1.matches(":indeterminate")'), 'true');
+
+    // ── E. :empty ────────────────────────────────────────────────────────────
+    var emptyDiv = document.createElement('div'); document.body.appendChild(emptyDiv);
+    var fullDiv = document.createElement('div'); fullDiv.innerHTML='<span></span>'; document.body.appendChild(fullDiv);
+    var wsDiv = document.createElement('div'); wsDiv.textContent=' '; document.body.appendChild(wsDiv);
+    var commentDiv = document.createElement('div'); commentDiv.appendChild(document.createComment('c')); document.body.appendChild(commentDiv);
+    eq('E1 no children :empty', ev('emptyDiv.matches(":empty")'), 'true');
+    eq('E2 has element child not :empty', ev('fullDiv.matches(":empty")'), 'false');
+    eq('E3 whitespace text not :empty', ev('wsDiv.matches(":empty")'), 'false');
+    eq('E4 comment-only counts as :empty', ev('commentDiv.matches(":empty")'), 'true');
+})();
+</script>
+</body></html>
