@@ -260,7 +260,7 @@
         leaf.textContent = 'text';
         return [made.indexOf('n:c') >= 0, made.indexOf('urn:x') >= 0,
             s.serializeToString(leaf)].join('|');
-    }), 'ok:true|true|<i id="serI">text</i>');
+    }), 'ok:true|true|<i xmlns="http://www.w3.org/1999/xhtml" id="serI">text</i>');
 
     // ── J. the async face of a stream (Streams §12.4, File §2.1) ──────────────
     eq('J1 a readable stream can be walked with await', safe(function () {

@@ -49,7 +49,7 @@
   try {
     var e2 = d.createElement('em'); e2.textContent = 'ital';
     var xml = new XMLSerializer().serializeToString(e2);
-    __T('XMLSerializer em', /<em>ital<\/em>/.test(xml), 'xml=' + xml);
+    __T('XMLSerializer em', /<em xmlns="http:\/\/www\.w3\.org\/1999\/xhtml">ital<\/em>/.test(xml), 'xml=' + xml);
   } catch (e) { __T('XMLSerializer element', false, e.message); }
 })();
 </script>

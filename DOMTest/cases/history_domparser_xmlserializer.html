@@ -67,8 +67,9 @@
         var d = new DOMParser().parseFromString('<root><child>txt</child></root>', 'text/html');
         var s = new XMLSerializer().serializeToString(d.documentElement);
         // text/html parsing builds a full document, so documentElement is <html> and the
-        // serialisation carries the head/body wrapper the parser created.
-        return [String(s.indexOf('<html>') === 0), String(s.indexOf('<body><root>') > 0),
+        // serialisation carries the head/body wrapper the parser created. XML serialisation
+        // also spells the xhtml namespace on the root (measured).
+        return [String(s.indexOf('<html xmlns=') === 0), String(s.indexOf('<body><root>') > 0),
             String(s.indexOf('txt') > 0)].join(',');
     }), 'ok:true,true,true');
 
@@ -81,7 +82,7 @@
     eq('C2 serializeToString of a parsed element round-trips', safe(function () {
         var d = new DOMParser().parseFromString('<b>bold</b>', 'text/html');
         return new XMLSerializer().serializeToString(d.body.firstChild);
-    }), 'ok:<b>bold</b>');
+    }), 'ok:<b xmlns="http://www.w3.org/1999/xhtml">bold</b>');
 
     eq('C3 XMLSerializer is a constructor', safe(function () {
         return typeof XMLSerializer;

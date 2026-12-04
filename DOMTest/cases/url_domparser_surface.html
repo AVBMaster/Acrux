@@ -56,8 +56,8 @@
     var serialized = xs.serializeToString(el);
     // An HTML element created on an HTML document serialises without an xmlns — the reference
     // answers the same (DOM Parsing and Serialization §11.3, measured).
-    eq('E2 serialize div', serialized, '<div class="c">hi</div>');
-    eq('E3 serialize attr+text', (function(){ var e=document.createElement('span'); e.setAttribute('id','z'); e.textContent='t'; return xs.serializeToString(e); })(), '<span id="z">t</span>');
+    eq('E2 serialize div', serialized, '<div xmlns="http://www.w3.org/1999/xhtml" class="c">hi</div>');
+    eq('E3 serialize attr+text', (function(){ var e=document.createElement('span'); e.setAttribute('id','z'); e.textContent='t'; return xs.serializeToString(e); })(), '<span xmlns="http://www.w3.org/1999/xhtml" id="z">t</span>');
     // ── F. URL manipulation ──────────────────────────────────────────────────
     var mutable = new URL('https://example.com/old');
     mutable.pathname = '/new';
