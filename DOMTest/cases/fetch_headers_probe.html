@@ -1,0 +1,112 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    // Response.text()/json() are async; a page asserts their resolved value, so these rows hand the
+    // awaited value to the harness through done() after the microtask queue has drained it.
+    function pl(label, build, expected) {
+        build(function (v) {
+            setTimeout(function () {
+                window.__T(label, String(v) === String(expected),
+                    'got=[' + String(v) + '] want=[' + String(expected) + ']');
+            }, 30);
+        });
+    }
+
+    // ── A. Headers surface ───────────────────────────────────────────────────
+    eq('A1 Headers construct empty', ev('(function(){var h=new Headers();return h.get("x");})()'), 'null');
+    eq('A2 Headers set/get case-insensitive',
+       ev('(function(){var h=new Headers();h.set("Content-Type","text/plain");return h.get("content-type");})()'),
+       'text/plain');
+    eq('A3 Headers has',
+       ev('(function(){var h=new Headers();h.set("a","1");return h.has("a")+","+h.has("b");})()'),
+       'true,false');
+    eq('A4 Headers append two values',
+       ev('(function(){var h=new Headers();h.append("a","1");h.append("a","2");return h.get("a");})()'),
+       '1, 2');
+    eq('A5 Headers delete',
+       ev('(function(){var h=new Headers();h.set("a","1");h.delete("a");return h.has("a");})()'),
+       'false');
+    eq('A6 Headers iteration entries',
+       ev('(function(){var h=new Headers();h.set("a","1");h.set("b","2");var out=[];h.forEach(function(v,k){out.push(k+"="+v);});return out.join(",");})()'),
+       'a=1,b=2');
+    eq('A7 Headers constructor from object',
+       ev('(function(){var h=new Headers({a:"1",b:"2"});return h.get("a")+","+h.get("b");})()'),
+       '1,2');
+    eq('A8 Headers constructor from array',
+       ev('(function(){var h=new Headers([["a","1"],["b","2"]]);return h.get("a")+","+h.get("b");})()'),
+       '1,2');
+    eq('A9 Headers set replaces append values',
+       ev('(function(){var h=new Headers();h.append("a","1");h.append("a","2");h.set("a","9");return h.get("a");})()'),
+       '9');
+
+    // ── B. Request surface ───────────────────────────────────────────────────
+    eq('B1 Request method default GET',
+       ev('(function(){return new Request("http://x/").method;})()'), 'GET');
+    eq('B2 Request method POST',
+       ev('(function(){return new Request("http://x/",{method:"POST"}).method;})()'), 'POST');
+    eq('B3 Request url normalized',
+       ev('(function(){return new Request("http://x/path?q=1").url;})()'),
+       'http://x/path?q=1');
+    eq('B4 Request headers readable',
+       ev('(function(){var r=new Request("http://x/",{headers:{"a":"1"}});return r.headers.get("a");})()'),
+       '1');
+    eq('B5 Request body with POST',
+       ev('(function(){return new Request("http://x/",{method:"POST",body:"hi"}).bodyUsed;})()'),
+       'false');
+    eq('B6 Request GET with body throws',
+       ev('(function(){try{new Request("http://x/",{method:"GET",body:"hi"});return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:TypeError');
+    eq('B7 Request clone',
+       ev('(function(){var r=new Request("http://x/",{method:"POST",body:"hi"});return typeof r.clone;})()'),
+       'function');
+
+    // ── C. Response surface ──────────────────────────────────────────────────
+    eq('C1 Response status default 200',
+       ev('(function(){return new Response().status;})()'), '200');
+    eq('C2 Response ok true for 200',
+       ev('(function(){return new Response().ok;})()'), 'true');
+    eq('C3 Response ok false for 404',
+       ev('(function(){return new Response(null,{status:404}).ok;})()'), 'false');
+    eq('C4 Response statusText default',
+       ev('(function(){return new Response(null,{status:404}).statusText;})()'),
+       '');
+    eq('C5 Response statusText set',
+       ev('(function(){return new Response(null,{status:404,statusText:"Not Found"}).statusText;})()'),
+       'Not Found');
+    // Response.text()/json() are async — the harness drains microtasks between script and check,
+    // so collect the awaited value into a global and assert it afterwards.
+    pl('C6 Response.text', function (done) {
+        new Response('hello').text().then(function (t) { done(t); });
+    }, 'hello');
+    pl('C7 Response.json', function (done) {
+        new Response('{"a":1}').json().then(function (j) { done(j.a); });
+    }, '1');
+    eq('C8 Response headers present',
+       ev('(function(){return new Response().headers instanceof Headers;})()'),
+       'true');
+    eq('C9 Response type default',
+       ev('(function(){return new Response().type;})()'),
+       'default');
+    eq('C10 Response redirected default',
+       ev('(function(){return new Response().redirected;})()'),
+       'false');
+    pl('C11 Response bodyUsed after text', function (done) {
+        var r = new Response('x');
+        r.text().then(function () { done(r.bodyUsed); });
+    }, 'true');
+
+    // ── D. fetch error semantics ─────────────────────────────────────────────
+    eq('D1 fetch returns promise',
+       ev('(function(){return fetch("http://x/") instanceof Promise;})()'), 'true');
+    eq('D2 AbortController signal connect',
+       ev('(function(){var c=new AbortController();return new Request("http://x/",{signal:c.signal}) instanceof Request;})()'),
+       'true');
+    eq('D3 abort signal aborted flag',
+       ev('(function(){var c=new AbortController();c.abort();return c.signal.aborted;})()'),
+       'true');
+    eq('D4 abort signal reason on abort',
+       ev('(function(){var c=new AbortController();c.abort("reason");return c.signal.reason;})()'),
+       'reason');
+})();
+</script></body></html>
