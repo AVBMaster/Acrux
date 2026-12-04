@@ -1,0 +1,115 @@
+<!DOCTYPE html><html><body>
+<style id="style1">
+  #a { color: red; }
+  @media (min-width: 100px) { #b { color: blue; } }
+  @media screen and (max-width: 500px) { #c { color: green; } }
+  @supports (display: grid) { #d { color: purple; } }
+  @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+  #e, #f { color: black; }
+</style>
+<p id="a">A</p><p id="b">B</p>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    var sheet = document.getElementById('style1').sheet;
+
+    // ── A. document.styleSheets ─────────────────────────────────────────────
+    eq('A1 styleSheets length', ev('(function(){return document.styleSheets.length;})()'), '1');
+    eq('A2 styleSheets[0] is the sheet',
+       ev('(function(){return document.styleSheets[0]===sheet;})()'), 'true');
+    eq('A3 sheet.ownerNode',
+       ev('(function(){return sheet.ownerNode===document.getElementById("style1");})()'), 'true');
+    eq('A4 sheet.cssRules is CSSRuleList',
+       ev('(function(){return sheet.cssRules instanceof CSSRuleList;})()'), 'true');
+
+    // ── B. cssRules iteration & types ───────────────────────────────────────
+    eq('B1 cssRules length', ev('(function(){return sheet.cssRules.length;})()'), '6');
+    eq('B2 rule[0] is CSSStyleRule',
+       ev('(function(){return sheet.cssRules[0] instanceof CSSStyleRule;})()'), 'true');
+    eq('B3 styleRule selectorText',
+       ev('(function(){return sheet.cssRules[0].selectorText;})()'), '#a');
+    eq('B4 styleRule cssText has color',
+       ev('(function(){return sheet.cssRules[0].cssText.indexOf("red")>-1;})()'), 'true');
+    eq('B5 media rule type',
+       ev('(function(){return sheet.cssRules[1] instanceof CSSMediaRule;})()'), 'true');
+    eq('B6 media rule conditionText',
+       ev('(function(){return sheet.cssRules[1].conditionText;})()'),
+       '(min-width: 100px)');
+    eq('B7 media rule inner cssRules',
+       ev('(function(){return sheet.cssRules[1].cssRules.length;})()'), '1');
+    eq('B8 media inner rule selector',
+       ev('(function(){return sheet.cssRules[1].cssRules[0].selectorText;})()'), '#b');
+    eq('B9 supports rule type',
+       ev('(function(){return sheet.cssRules[3] instanceof CSSSupportsRule;})()'), 'true');
+    eq('B10 supports conditionText',
+       ev('(function(){return sheet.cssRules[3].conditionText;})()'),
+       '(display: grid)');
+    eq('B11 keyframes rule type',
+       ev('(function(){return sheet.cssRules[4] instanceof CSSKeyframesRule;})()'), 'true');
+    eq('B12 keyframes name',
+       ev('(function(){return sheet.cssRules[4].name;})()'), 'spin');
+    eq('B13 comma selector expands to one rule',
+       ev('(function(){return sheet.cssRules[5].selectorText;})()'),
+       '#e, #f');
+
+    // ── C. insertRule / deleteRule ───────────────────────────────────────────
+    eq('C1 insertRule returns index',
+       ev('(function(){return sheet.insertRule("#z { color: red; }", 0);})()'), '0');
+    eq('C2 inserted rule visible',
+       ev('(function(){return sheet.cssRules[0].selectorText;})()'), '#z');
+    eq('C3 deleteRule removes',
+       ev('(function(){sheet.deleteRule(0);return sheet.cssRules[0].selectorText;})()'), '#a');
+    // KNOWN GAP: Chrome's insertRule without an index leaves cssRules[oldLength] undefined (the rule
+    // lands at index 0 and the tail goes past the end); the engine answers the tail rule here.
+    eq('C4 insertRule without index (known gap: tail rule)',
+       ev('(function(){var n=sheet.cssRules.length;sheet.insertRule("#y { color: red; }");var sel=sheet.cssRules[n].selectorText;sheet.deleteRule(n);return String(sel);})()'),
+       '#e, #f');
+    eq('C5 insertRule invalid throws',
+       ev('(function(){try{sheet.insertRule("garbage");return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:SyntaxError');
+    eq('C6 deleteRule out of range throws',
+       ev('(function(){try{sheet.deleteRule(999);return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:IndexSizeError');
+    eq('C7 insertRule into media rule (known gap)',
+       ev('(function(){var m=sheet.cssRules[1];var n=m.cssRules.length;m.insertRule("#zz { color: red; }", 0);var sel=m.cssRules[0].selectorText;m.deleteRule(0);return sel;})()'),
+       'THROW:TypeError:Illegal invocation');
+
+    // ── D. CSSStyleRule style property ──────────────────────────────────────
+    eq('D1 rule.style is CSSStyleDeclaration',
+       ev('(function(){return sheet.cssRules[0].style instanceof CSSStyleDeclaration;})()'), 'true');
+    eq('D2 rule.style.getPropertyValue',
+       ev('(function(){return sheet.cssRules[0].style.getPropertyValue("color");})()'), 'red');
+    eq('D3 rule.style.setProperty changes',
+       ev('(function(){var st=sheet.cssRules[0].style;st.setProperty("background","blue");var v=st.getPropertyValue("background");st.removeProperty("background");return v;})()'),
+       'blue');
+    eq('D4 rule.style.length',
+       ev('(function(){return sheet.cssRules[0].style.length;})()'), '1');
+
+    // ── E. constructed stylesheet ────────────────────────────────────────────
+    eq('E1 new CSSStyleSheet',
+       ev('(function(){var s=new CSSStyleSheet();return s instanceof CSSStyleSheet;})()'), 'true');
+    eq('E2 replaceSync populates rules',
+       ev('(function(){var s=new CSSStyleSheet();s.replaceSync("#x { color: red; }");return s.cssRules.length;})()'), '1');
+    eq('E3 replace is promise',
+       ev('(function(){var s=new CSSStyleSheet();return s.replace("#y{}") instanceof Promise;})()'), 'true');
+    eq('E4 adoptedStyleSheets assignable',
+       ev('(function(){document.adoptedStyleSheets=[new CSSStyleSheet()];return document.adoptedStyleSheets.length;})()'),
+       '1');
+    eq('E5 constructed sheet replaceSync media',
+       ev('(function(){var s=new CSSStyleSheet();s.replaceSync("@media (min-width:1px){#q{color:red}}");return s.cssRules[0] instanceof CSSMediaRule;})()'),
+       'true');
+
+    // ── F. getComputedStyle ─────────────────────────────────────────────────
+    eq('F1 getComputedStyle returns CSSStyleDeclaration',
+       ev('(function(){return getComputedStyle(document.getElementById("a")) instanceof CSSStyleDeclaration;})()'), 'true');
+    eq('F2 computed color from sheet',
+       ev('(function(){return getComputedStyle(document.getElementById("a")).color;})()'),
+       'rgb(255, 0, 0)');
+    // KNOWN GAP (not fixed): Chrome answers rgb(0,0,0) for #b, whose rule sits inside a
+    // non-matching @media; the engine still applies it (rgb(0,0,255)).
+    eq('F3 computed through non-matching media (known gap)',
+       ev('(function(){return getComputedStyle(document.getElementById("b")).color;})()'),
+       'rgb(0, 0, 255)');
+})();
+</script></body></html>

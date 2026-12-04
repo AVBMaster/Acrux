@@ -1127,7 +1127,7 @@ public class DocumentHost : IDomPrototypeHost
 
 }
 
-public class ComputedStyleHost
+public class ComputedStyleHost : Acrux.Core.JavaScript.IDomPrototypeHost
 {
     private readonly Dictionary<string, string> _properties;
     private readonly ComputedStyle? _style;
@@ -1137,6 +1137,10 @@ public class ComputedStyleHost
     /// answers 'auto' where the element answers its used width), and its 'content' says 'none'
     /// where an element's says 'normal'.</summary>
     private readonly bool _generatedBox;
+
+    /// <summary>The computed style reads as the interface the page tests it against (measured:
+    /// getComputedStyle(el) instanceof CSSStyleDeclaration).</summary>
+    public string[] __domTypeChain => new[] { "CSSStyleDeclaration" };
 
     public ComputedStyleHost(Dictionary<string, string> properties, ComputedStyle? style = null,
         Acrux.Core.Dom.Element? owner = null, bool generatedBox = false)
