@@ -1,0 +1,44 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. Date invalid / overflow ──────────────────────────────────────────
+    eq('A1 Invalid Date string', ev('new Date(NaN).toString()'), 'Invalid Date');
+    eq('A2 invalid parse is NaN', ev('isNaN(new Date("not a date").getTime())'), 'true');
+    eq('A3 ISO UTC round-trip', ev('new Date("2020-01-02T00:00:00Z").toISOString()'), '2020-01-02T00:00:00.000Z');
+    eq('A4 setMonth overflow from Jan 31', ev('(function(){var d=new Date(2020,0,31);d.setMonth(1);return d.getMonth();})()'), '2');
+    eq('A5 setDate(32) carries', ev('(function(){var d=new Date(2020,0,1);d.setDate(32);return d.getMonth();})()'), '1');
+    eq('A6 year 0 maps to 1900', ev('new Date(0,0,1).getFullYear()'), '1900');
+    eq('A7 negative UTC year', ev('new Date(Date.UTC(-1,0,1)).getUTCFullYear()'), '-1');
+    eq('A8 max range ISO', ev('new Date(8.64e15).toISOString()'), '+275760-09-13T00:00:00.000Z');
+    eq('A9 beyond range throws', ev('(function(){try{return new Date(8.64e15+1).toISOString();}catch(e){return e.name;}})()'), 'RangeError');
+    eq('A10 toJSON invalid null', ev('String(new Date(NaN).toJSON())'), 'null');
+    eq('A11 valueOf is number', ev('typeof new Date().valueOf()'), 'number');
+    eq('A12 Date.UTC vs local', ev('String(Date.UTC(2020,0,1)===Date.parse("2020-01-01T00:00:00Z"))'), 'true');
+
+    // ── B. BigInt ───────────────────────────────────────────────────────────
+    eq('B1 typeof bigint', ev('typeof 1n'), 'bigint');
+    eq('B2 add', ev('(1n+2n).toString()'), '3');
+    eq('B3 mix with Number throws', ev('(function(){try{return (1n+1).toString();}catch(e){return e.name;}})()'), 'TypeError');
+    eq('B4 integer division truncates', ev('(7n/2n).toString()'), '3');
+    eq('B5 from string', ev('BigInt("123").toString()'), '123');
+    eq('B6 toString base 16', ev('(255n).toString(16)'), 'ff');
+    eq('B7 JSON.stringify throws', ev('(function(){try{return JSON.stringify({a:1n});}catch(e){return e.name;}})()'), 'TypeError');
+
+    // ── C. Intl plural / list / display ─────────────────────────────────────
+    eq('C1 plural 1 one', ev('new Intl.PluralRules("en").select(1)'), 'one');
+    eq('C2 plural 2 other', ev('new Intl.PluralRules("en").select(2)'), 'other');
+    eq('C3 plural ar zero', ev('new Intl.PluralRules("ar").select(0)'), 'zero');
+    eq('C4 RelativeTimeFormat exists', ev('typeof Intl.RelativeTimeFormat'), 'function');
+    eq('C5 ListFormat and', ev('new Intl.ListFormat("en").format(["a","b"])'), 'a and b');
+    eq('C6 DisplayNames region', ev('new Intl.DisplayNames("en",{type:"region"}).of("US")'), 'United States');
+
+    // ── D. Symbol ───────────────────────────────────────────────────────────
+    eq('D1 String(symbol)', ev('String(Symbol("x"))'), 'Symbol(x)');
+    eq('D2 symbol + string throws', ev('(function(){try{return Symbol("x")+"";}catch(e){return e.name;}})()'), 'TypeError');
+    eq('D3 Symbol.for registered', ev('Symbol.for("k")===Symbol.for("k")'), 'true');
+    eq('D4 symbol not in JSON', ev('(function(){var o={};o[Symbol("s")]=1;return JSON.stringify(o);})()'), '{}');
+})();
+</script>
+</body></html>
