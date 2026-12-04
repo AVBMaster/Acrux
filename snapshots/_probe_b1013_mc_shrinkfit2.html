@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+body{font-family:Arial;font-size:16px;margin:0}
+.w{display:inline-block;vertical-align:top;background:#eef}
+.i{display:inline-block;background:#ffd;width:100px;height:20px}
+</style></head><body>
+<!-- controlled content: each child is a fixed 100px-wide inline-block -->
+<div class="w" id="w1"><div class="mc" id="m1" style="column-count:2;column-gap:10px"><div class="i"></div><div class="i"></div></div></div>
+<div class="w" id="w2"><div class="mc" id="m2" style="column-count:3;column-gap:10px"><div class="i"></div><div class="i"></div><div class="i"></div></div></div>
+<div class="w" id="w3"><div class="mc" id="m3" style="column-width:80px;column-gap:10px"><div class="i"></div><div class="i"></div></div></div>
+<div class="w" id="w4"><div class="mc" id="m4" style="columns:2 100px;column-gap:10px"><div class="i"></div><div class="i"></div></div></div>
+<pre id="o">PENDING</pre>
+<script>
+var out=[];
+['m1','m2','m3','m4'].forEach(function(id){
+  var e=document.getElementById(id);
+  out.push(id+' w='+e.offsetWidth+' sw='+e.scrollWidth+' cols='+getComputedStyle(e).columnCount+' colw='+getComputedStyle(e).columnWidth);
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
