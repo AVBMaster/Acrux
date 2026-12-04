@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+body{font-family:Arial;font-size:14px;margin:8px}
+.wrap{display:inline-block;vertical-align:top;background:#eef;padding:4px;margin:4px}
+.wrap>div{background:#ffd}
+.f{float:left;background:#efe;padding:4px;margin:4px}
+.mc2{column-count:2;column-gap:10px}
+.mcw{column-width:80px;column-gap:10px}
+</style></head><body>
+<div class="wrap"><div class="mc2" id="m1">some text to fill two columns of a shrink to fit multicol box</div></div>
+<div class="wrap"><div class="mcw" id="m2">some text to fill columns sized by column-width in a shrink to fit box</div></div>
+<div class="f"><div class="mc2" id="m3">float shrink to fit two columns of text here</div></div>
+</body></html>
