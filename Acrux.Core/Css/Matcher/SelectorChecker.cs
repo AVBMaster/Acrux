@@ -408,8 +408,8 @@ public class SelectorChecker
 
     /// <summary>HTML §4.10.4: whether this control takes part in constraint validation at all —
     /// a submittable control that is neither disabled nor read-only. The four :valid/:invalid/
-    /// :in-range/:out-of-range pseudos only apply to such controls (measured: a disabled required
-    /// field answers :valid because it is barred from validation).</summary>
+    /// :in-range/:out-of-range pseudos only apply to such controls; a barred control matches
+    /// neither (measured in Chrome: disabled/readonly/hidden all answer false for both).</summary>
     private static bool WillValidate(Element element)
     {
         if (!element.TagName.Equals("INPUT", StringComparison.OrdinalIgnoreCase) &&
@@ -417,9 +417,9 @@ public class SelectorChecker
             !element.TagName.Equals("SELECT", StringComparison.OrdinalIgnoreCase))
             return false;
         if (element.HasAttribute("disabled") || element.HasAttribute("readonly")) return false;
-        if (element.HasAttribute("formnovalidate")) return false;
+        // NOTE: formNoValidate does NOT bar constraint validation — it only skips form-submit
+        // validation. An element with formNoValidate still matches :invalid (measured Chrome).
         var inputType = (element.GetAttribute("type") ?? "text").ToLowerInvariant();
-        // A hidden input never validates (HTML §4.10.4).
         return inputType != "hidden";
     }
 
@@ -477,10 +477,12 @@ public class SelectorChecker
         return (valueMissing, badInput, typeMismatch, patternMismatch, rangeUnderflow, rangeOverflow);
     }
 
-    /// <summary>HTML §4.10.4: the control is valid when no constraint flag fires.</summary>
+    /// <summary>HTML §4.10.4: the control is valid when no constraint flag fires. A control
+    /// barred from validation matches neither :valid nor :invalid (measured Chrome), so it
+    /// answers false here.</summary>
     private static bool IsValidControl(Element element)
     {
-        if (!WillValidate(element)) return true;
+        if (!WillValidate(element)) return false;
         var f = ComputeFlags(element);
         return !(f.valueMissing || f.badInput || f.typeMismatch || f.patternMismatch
             || f.rangeUnderflow || f.rangeOverflow);

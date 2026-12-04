@@ -1,0 +1,65 @@
+<!DOCTYPE html><html><body>
+<div id="host">
+  <p id="p1"></p>
+  <span id="s1"></span>
+  <p id="p2"></p>
+  <span id="s2"></span>
+  <input id="i1" required>
+  <input id="i2" placeholder="hi">
+  <input id="i3" type="email" value="bad">
+  <input id="i4" disabled>
+</div>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    var d = document.getElementById('host');
+    var p1 = document.getElementById('p1');
+    var p2 = document.getElementById('p2');
+    var s1 = document.getElementById('s1');
+    var i1 = document.getElementById('i1');
+    var i2 = document.getElementById('i2');
+    var i3 = document.getElementById('i3');
+    var i4 = document.getElementById('i4');
+
+    // ── A. :nth-of-type — counted among same-tag ELEMENT siblings ────────────
+    eq('A1 first p', ev('d.querySelectorAll("p:nth-of-type(1)").length'), '1');
+    eq('A2 second p', ev('d.querySelectorAll("p:nth-of-type(2)").length'), '1');
+    eq('A3 first span', ev('d.querySelectorAll("span:nth-of-type(1)").length'), '1');
+    eq('A4 second span', ev('d.querySelectorAll("span:nth-of-type(2)").length'), '1');
+    eq('A5 third p none', ev('d.querySelectorAll("p:nth-of-type(3)").length'), '0');
+    eq('A6 n matches all p', ev('d.querySelectorAll("p:nth-of-type(n)").length'), '2');
+    eq('A7 odd positions', ev('[].map.call(d.querySelectorAll(":nth-of-type(odd)"),function(e){return e.id;}).join(",")'), 'p1,s1,i1,i3');
+    eq('A8 even positions', ev('[].map.call(d.querySelectorAll(":nth-of-type(even)"),function(e){return e.id;}).join(",")'), 'p2,s2,i2,i4');
+    eq('A9 -n+2 prefix', ev('[].map.call(d.querySelectorAll(":nth-of-type(-n+2)"),function(e){return e.id;}).join(",")'), 'p1,s1,p2,s2,i1,i2');
+    eq('A10 2n+1', ev('[].map.call(d.querySelectorAll("p:nth-of-type(2n+1)"),function(e){return e.id;}).join(",")'), 'p1');
+    eq('A11 matches per element', ev('p1.matches(":nth-of-type(1)")'), 'true');
+    eq('A12 p2 not first', ev('p2.matches("p:nth-of-type(1)")'), 'false');
+    eq('A13 counts elements only (text ignored)',
+       ev('(function(){var w=document.createElement("div");w.appendChild(document.createTextNode("x"));w.appendChild(document.createElement("b"));return w.querySelectorAll("b:nth-of-type(1)").length;})()'), '1');
+
+    // ── B. interaction-state pseudos parse & match-unfocused ─────────────────
+    eq('B1 :hover parses', ev('CSS.supports("selector(:hover)")'), 'true');
+    eq('B2 :hover not matched unfocused', ev('p1.matches(":hover")'), 'false');
+    eq('B3 :active parses', ev('CSS.supports("selector(:active)")'), 'true');
+    eq('B4 :active not matched', ev('p1.matches(":active")'), 'false');
+    eq('B5 :focus-visible parses', ev('CSS.supports("selector(:focus-visible)")'), 'true');
+    eq('B6 :focus-visible not matched', ev('p1.matches(":focus-visible")'), 'false');
+
+    // ── C. form validity pseudos ─────────────────────────────────────────────
+    eq('C1 required :optional', ev('i1.matches(":optional")'), 'false');
+    eq('C2 required matches :required', ev('i1.matches(":required")'), 'true');
+    eq('C3 non-required :optional', ev('i2.matches(":optional")'), 'true');
+    eq('C4 empty required :valid', ev('i1.matches(":invalid")'), 'true');
+    eq('C5 email bad :invalid', ev('i3.matches(":invalid")'), 'true');
+    eq('C6 disabled barred from validity (:invalid)',
+       ev('(function(){i4.required=true;i4.value="";return i4.matches(":invalid");})()'), 'false');
+    eq('C7 disabled barred from validity (:valid)',
+       ev('(function(){return i4.matches(":valid");})()'), 'false');
+    // formNoValidate does NOT bar an element from constraint validation (measured Chrome):
+    // a required-empty control with formNoValidate still matches :invalid, not :valid.
+    eq('C8 formNoValidate still :invalid',
+       ev('(function(){var x=document.createElement("input");x.required=true;x.formNoValidate=true;document.body.appendChild(x);x.value="";var r=[x.matches(":valid"),x.matches(":invalid")];x.remove();return r.join(",");})()'), 'false,true');
+})();
+</script>
+</body></html>
