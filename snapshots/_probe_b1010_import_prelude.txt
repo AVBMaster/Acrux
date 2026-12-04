@@ -1,0 +1,13 @@
+# b1010 — unterminated @import prelude echo (task #69) — MEASURED, fix BLOCKED
+<style id="s"> @import url("a.css   (newline)   p{color:red} </style>
+
+# OUR ENGINE (textops, measured this run): rules=0 — the import is dropped entirely.
+# Path: ConsumeImportRule -> TryConsumeUrl; an unterminated url(" makes TryConsumeUrl
+# fail -> url="" -> the rule is dropped by the caller instead of being kept.
+
+# BLOCKED on reference truth: the CSSOM cssText of the kept rule needs the reference
+# engine's own value, which this session could not measure (screenshot channel reports
+# NATIVE_BROWSER_VIEWPORT_UNAVAILABLE; take_snapshot returns rendered text, not cssText).
+# Per the project rule "only a measurement counts", no engine change is made on an
+# unverified inference. Next session: measure reference cssRules.length + cssText[0] for
+# this exact markup, THEN decide keep-vs-drop and the echo spelling.
