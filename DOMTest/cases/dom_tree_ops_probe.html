@@ -1,0 +1,114 @@
+<!DOCTYPE html><html><body>
+<div id="d"><p id="p">Hello <b>bold</b> world</p></div>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name); } }
+    var d = document.getElementById('d');
+    var p = document.getElementById('p');
+
+    // ── A. normalize() ───────────────────────────────────────────────────────
+    eq('A1 normalize merges adjacent text',
+       ev('(function(){var el=document.createElement("div");el.appendChild(document.createTextNode("a"));el.appendChild(document.createTextNode("b"));el.appendChild(document.createTextNode("c"));el.normalize();return el.childNodes.length;})()'),
+       '1');
+    eq('A2 normalize content preserved',
+       ev('(function(){var el=document.createElement("div");el.appendChild(document.createTextNode("a"));el.appendChild(document.createTextNode("b"));el.normalize();return el.textContent;})()'),
+       'ab');
+    eq('A3 normalize removes empty text nodes',
+       ev('(function(){var el=document.createElement("div");el.appendChild(document.createTextNode(""));el.appendChild(document.createElement("span"));el.appendChild(document.createTextNode(""));el.normalize();return el.childNodes.length;})()'),
+       '1');
+    eq('A4 normalize keeps element nodes',
+       ev('(function(){var el=document.createElement("div");el.appendChild(document.createTextNode("a"));el.appendChild(document.createElement("b"));el.appendChild(document.createTextNode("c"));el.normalize();return el.childNodes.length;})()'),
+       '3');
+
+    // ── B. splitText ─────────────────────────────────────────────────────────
+    eq('B1 splitText returns new node',
+       ev('(function(){var t=document.createTextNode("hello");var el=document.createElement("div");el.appendChild(t);var n=t.splitText(3);return n.textContent;})()'),
+       'lo');
+    eq('B2 splitText original truncated',
+       ev('(function(){var t=document.createTextNode("hello");var el=document.createElement("div");el.appendChild(t);t.splitText(3);return t.textContent;})()'),
+       'hel');
+    eq('B3 splitText at 0 returns empty original',
+       ev('(function(){var t=document.createTextNode("hi");var el=document.createElement("div");el.appendChild(t);var n=t.splitText(0);return t.textContent+"|"+n.textContent;})()'),
+       '|hi');
+    eq('B4 splitText beyond length throws',
+       ev('(function(){var t=document.createTextNode("hi");var el=document.createElement("div");el.appendChild(t);try{t.splitText(99);return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:IndexSizeError');
+
+    // ── C. cloneNode deep vs shallow ─────────────────────────────────────────
+    eq('C1 cloneNode(true) copies children',
+       ev('(function(){var el=document.createElement("div");el.innerHTML="<span>hi</span>";var c=el.cloneNode(true);return c.children.length;})()'),
+       '1');
+    eq('C2 cloneNode(false) copies no children',
+       ev('(function(){var el=document.createElement("div");el.innerHTML="<span>hi</span>";var c=el.cloneNode(false);return c.children.length;})()'),
+       '0');
+    eq('C3 cloneNode copies attributes',
+       ev('(function(){var el=document.createElement("div");el.setAttribute("id","test");el.setAttribute("class","c1");var c=el.cloneNode(false);return c.id+","+c.className;})()'),
+       'test,c1');
+    eq('C4 cloneNode independent (no shared reference)',
+       ev('(function(){var el=document.createElement("div");el.innerHTML="<span>hi</span>";var c=el.cloneNode(true);c.firstChild.textContent="bye";return el.firstChild.textContent;})()'),
+       'hi');
+    eq('C5 cloneNode textContent preserved deep',
+       ev('(function(){var el=document.createElement("div");el.innerHTML="<p>one</p><p>two</p>";var c=el.cloneNode(true);return c.textContent;})()'),
+       'onetwo');
+
+    // ── D. DocumentFragment adoption ─────────────────────────────────────────
+    eq('D1 appendChild fragment moves children',
+       ev('(function(){var frag=document.createDocumentFragment();var a=document.createElement("span");a.textContent="A";var b=document.createElement("span");b.textContent="B";frag.appendChild(a);frag.appendChild(b);var target=document.createElement("div");target.appendChild(frag);return target.children.length+","+frag.childNodes.length;})()'),
+       '2,0');
+    eq('D2 fragment preserves order',
+       ev('(function(){var frag=document.createDocumentFragment();var a=document.createElement("span");a.textContent="1";var b=document.createElement("span");b.textContent="2";frag.appendChild(a);frag.appendChild(b);var target=document.createElement("div");target.appendChild(frag);return target.textContent;})()'),
+       '12');
+    eq('D3 fragment insertBefore works',
+       ev('(function(){var target=document.createElement("div");target.appendChild(document.createTextNode("end"));var frag=document.createDocumentFragment();var s=document.createElement("span");s.textContent="X";frag.appendChild(s);target.insertBefore(frag,target.firstChild);return target.textContent;})()'),
+       'Xend');
+
+    // ── E. insertBefore / removeChild edge ───────────────────────────────────
+    eq('E1 insertBefore before null appends',
+       ev('(function(){var el=document.createElement("div");var a=document.createElement("span");el.appendChild(a);var b=document.createElement("span");el.insertBefore(b,null);return el.children.length;})()'),
+       '2');
+    eq('E2 insertBefore before first child',
+       ev('(function(){var el=document.createElement("div");var a=document.createElement("span");a.textContent="A";el.appendChild(a);var b=document.createElement("span");b.textContent="B";el.insertBefore(b,a);return el.firstChild.textContent;})()'),
+       'B');
+    eq('E3 insertBefore non-child ref throws',
+       ev('(function(){var el=document.createElement("div");var b=document.createElement("span");var other=document.createElement("div");try{el.insertBefore(b,other);return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:NotFoundError');
+    eq('E4 removeChild throws if not child',
+       ev('(function(){var el=document.createElement("div");var other=document.createElement("span");try{el.removeChild(other);return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:NotFoundError');
+    eq('E5 replaceChild works',
+       ev('(function(){var el=document.createElement("div");var a=document.createElement("span");a.textContent="A";el.appendChild(a);var b=document.createElement("span");b.textContent="B";el.replaceChild(b,a);return el.textContent;})()'),
+       'B');
+
+    // ── F. appendChild moves node ────────────────────────────────────────────
+    eq('F1 appendChild moves from old parent',
+       ev('(function(){var p1=document.createElement("div");var p2=document.createElement("div");var s=document.createElement("span");p1.appendChild(s);p2.appendChild(s);return p1.children.length+","+p2.children.length;})()'),
+       '0,1');
+    eq('F2 appendChild same node is no-op',
+       ev('(function(){var el=document.createElement("div");var s=document.createElement("span");el.appendChild(s);var before=el.children.length;el.appendChild(s);return before+","+el.children.length;})()'),
+       '1,1');
+
+    // ── G. Range basic ───────────────────────────────────────────────────────
+    eq('G1 Range toString extracts text',
+       ev('(function(){var r=document.createRange();var p=document.getElementById("p");r.selectNodeContents(p);return r.toString();})()'),
+       'Hello bold world');
+    eq('G2 Range extractContents',
+       ev('(function(){var el=document.createElement("div");el.innerHTML="<b>x</b>y";var r=document.createRange();r.selectNodeContents(el);var frag=r.extractContents();var target=document.createElement("div");target.appendChild(frag);return target.textContent;})()'),
+       'xy');
+    eq('G3 Range setStart/setEnd',
+       ev('(function(){var p=document.getElementById("p");var r=document.createRange();r.setStart(p.firstChild,0);r.setEnd(p.firstChild,5);return r.toString();})()'),
+       'Hello');
+    eq('G4 Range collapse',
+       ev('(function(){var p=document.getElementById("p");var r=document.createRange();r.selectNodeContents(p);r.collapse(true);return r.toString()+","+r.collapsed;})()'),
+       ',true');
+    eq('G5 Range cloneContents does not remove',
+       ev('(function(){var el=document.createElement("div");el.innerHTML="hi";var r=document.createRange();r.selectNodeContents(el);r.cloneContents();return el.textContent;})()'),
+       'hi');
+    eq('G6 Range deleteContents',
+       ev('(function(){var el=document.createElement("div");el.innerHTML="hello";var r=document.createRange();r.selectNodeContents(el);r.deleteContents();return el.textContent;})()'),
+       '');
+    eq('G7 Range commonAncestorContainer',
+       ev('(function(){var p=document.getElementById("p");var r=document.createRange();r.setStart(p.firstChild,0);r.setEnd(p.lastChild,0);return r.commonAncestorContainer===p;})()'),
+       'true');
+})();
+</script></body></html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html><html><body>
+<div id="host">
+  <p id="a">A</p>
+  <p id="b">B</p>
+  <p id="c">C</p>
+</div>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name); } }
+    var host = document.getElementById('host');
+
+    // ── A. TreeWalker ────────────────────────────────────────────────────────
+    // measured(Chrome): a TreeWalker's nextNode() starts BELOW the root (a,b,c), while a
+    // NodeIterator's names the root itself — the two differ here.
+    eq('A1 TreeWalker nextNode visits all',
+       ev('(function(){var w=document.createTreeWalker(host,NodeFilter.SHOW_ELEMENT);var out=[];var n;while(n=w.nextNode())out.push(n.id);return out.join(",");})()'),
+       'a,b,c');
+    eq('A2 TreeWalker firstChild then nextSibling',
+       ev('(function(){var w=document.createTreeWalker(host,NodeFilter.SHOW_ELEMENT);w.firstChild();var a=w.currentNode.id;w.nextSibling();return a+","+w.currentNode.id;})()'),
+       'a,b');
+    eq('A3 TreeWalker filter ACCEPT',
+       ev('(function(){var w=document.createTreeWalker(host,NodeFilter.SHOW_ELEMENT,{acceptNode:function(n){return n.id==="b"?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP;}});var out=[];var n;while(n=w.nextNode())out.push(n.id);return out.join(",");})()'),
+       'b');
+    eq('A4 TreeWalker parentNode',
+       ev('(function(){var w=document.createTreeWalker(host,NodeFilter.SHOW_ELEMENT);w.firstChild();w.firstChild();var leaf=w.currentNode.id;w.parentNode();return leaf+","+w.currentNode.id;})()'),
+       'a,host');
+    // measured(Chrome): moving currentNode to b (no children) makes firstChild() answer null,
+    // NOT b's parent — the iterator's position, not the tree, decides.
+    eq('A5 TreeWalker currentNode settable',
+       ev('(function(){var w=document.createTreeWalker(host,NodeFilter.SHOW_ELEMENT);w.currentNode=document.getElementById("b");var r=w.firstChild();return r===null?"null":r.tagName;})()'),
+       'null');
+
+    // ── B. NodeIterator ──────────────────────────────────────────────────────
+    eq('B1 NodeIterator nextNode',
+       ev('(function(){var it=document.createNodeIterator(host,NodeFilter.SHOW_ELEMENT);var out=[];var n;while(n=it.nextNode())out.push(n.id);return out.join(",");})()'),
+       'host,a,b,c');
+    // measured(Chrome): with the pointer before the second-visited node, previousNode() returns
+    // that node again (the pointer flips to after it), so it answers 'a' rather than throwing.
+    eq('B2 NodeIterator previousNode',
+       ev('(function(){var it=document.createNodeIterator(host,NodeFilter.SHOW_ELEMENT);it.nextNode();it.nextNode();var prev=it.previousNode();return prev===null?"null":prev.id;})()'),
+       'a');
+    // measured(Chrome): SHOW_TEXT counts every text node, including the whitespace between the p's.
+    eq('B3 NodeIterator text nodes',
+       ev('(function(){var it=document.createNodeIterator(host,NodeFilter.SHOW_TEXT);var count=0;while(it.nextNode())count++;return count;})()'),
+       '7');
+
+    // ── C. live vs static collections ────────────────────────────────────────
+    // measured(Chrome): childNodes includes the whitespace text nodes between the p's (7 initially).
+    eq('C1 childNodes is live',
+       ev('(function(){var cl=host.childNodes;var before=cl.length;var li=document.createElement("p");host.appendChild(li);var after=cl.length;li.remove();return before+","+after;})()'),
+       '7,8');
+    eq('C2 children is live',
+       ev('(function(){var cl=host.children;var before=cl.length;var li=document.createElement("p");host.appendChild(li);var after=cl.length;li.remove();return before+","+after;})()'),
+       '3,4');
+    eq('C3 getElementsByTagName is live',
+       ev('(function(){var cl=host.getElementsByTagName("p");var before=cl.length;var li=document.createElement("p");host.appendChild(li);var after=cl.length;li.remove();return before+","+after;})()'),
+       '3,4');
+    eq('C4 querySelectorAll is static',
+       ev('(function(){var cl=host.querySelectorAll("p");var before=cl.length;var li=document.createElement("p");host.appendChild(li);var after=cl.length;li.remove();return before+","+after;})()'),
+       '3,3');
+    eq('C5 HTMLCollection named access',
+       ev('(function(){var el=document.createElement("form");el.innerHTML="<input name=\'foo\'>";return el.elements.foo.tagName;})()'),
+       'INPUT');
+    eq('C6 HTMLCollection item(index)',
+       ev('(function(){return host.children.item(0).id;})()'),
+       'a');
+    eq('C7 HTMLCollection namedItem',
+       ev('(function(){return host.children.namedItem?host.children.namedItem("a").id:"no-namedItem";})()'),
+       'a');
+
+    // ── D. childNodes detail ─────────────────────────────────────────────────
+    eq('D1 childNodes includes text',
+       ev('(function(){var el=document.createElement("div");el.appendChild(document.createTextNode("x"));el.appendChild(document.createElement("span"));return el.childNodes.length;})()'),
+       '2');
+    eq('D2 children excludes text',
+       ev('(function(){var el=document.createElement("div");el.appendChild(document.createTextNode("x"));el.appendChild(document.createElement("span"));return el.children.length;})()'),
+       '1');
+    eq('D3 firstChild may be text',
+       ev('(function(){var el=document.createElement("div");el.appendChild(document.createTextNode("x"));return el.firstChild.nodeType;})()'),
+       '3');
+    eq('D4 firstElementChild skips text',
+       ev('(function(){var el=document.createElement("div");el.appendChild(document.createTextNode("x"));el.appendChild(document.createElement("span"));return el.firstElementChild.tagName;})()'),
+       'SPAN');
+    eq('D5 childNodes NodeList is array-like',
+       ev('(function(){return Array.isArray(host.childNodes)+","+(host.childNodes instanceof NodeList);})()'),
+       'false,true');
+})();
+</script></body></html>

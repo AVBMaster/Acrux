@@ -390,9 +390,15 @@ public sealed class NodeIteratorHost : NodeTraverserHost
     public object? nextNode()
     {
         BeginStep("nextNode");
-        // DOM §6.5.2: with the pointer before the reference the next node is looked for among the
-        // reference's descendants — the reference itself is never answered, or a fresh iterator's
-        // first nextNode() would hand back the root it was created on.
+        // DOM §4.5: unlike a TreeWalker, a NodeIterator's first nextNode() names the root itself —
+        // Chrome answers 'root, a, b, c' where the equivalent TreeWalker answers 'a, b, c' (measured
+        // for both). With the pointer before the reference, the reference is offered first when it is
+        // acceptable; only when it is refused does the walk descend into its children.
+        if (_pointerBefore && Filter(_reference) == Accept)
+        {
+            _pointerBefore = false;
+            return Wrap(_reference);
+        }
         var found = _pointerBefore ? FirstAcceptedAmongChildren(_reference) : NextAfter(_reference);
         if (found != null)
         {
