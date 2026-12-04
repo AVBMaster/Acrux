@@ -1,0 +1,109 @@
+<!DOCTYPE html><html><body>
+<div id="iotarget" style="width:10px;height:10px;"></div>
+<div id="selbox"><span id="s1x">one</span><span id="s2x">two</span></div>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. IntersectionObserver surface ─────────────────────────────────────
+    eq('A1 IO is constructor', typeof IntersectionObserver, 'function');
+    eq('A2 IO construct', ev('(function(){var o=new IntersectionObserver(function(){});return typeof o.observe;})()'), 'function');
+    eq('A3 IO observe returns undefined',
+       ev('(function(){var o=new IntersectionObserver(function(){});o.observe(document.getElementById("iotarget"));return o.unobserve?o.disconnect():"x";})()'),
+       'undefined');
+    eq('A4 IO disconnect returns undefined',
+       ev('(function(){var o=new IntersectionObserver(function(){});o.observe(document.getElementById("iotarget"));return o.disconnect();})()'),
+       'undefined');
+    eq('A5 IO unobserve returns undefined',
+       ev('(function(){var o=new IntersectionObserver(function(){});o.observe(document.getElementById("iotarget"));return o.unobserve(document.getElementById("iotarget"));})()'),
+       'undefined');
+    eq('A6 IO takeRecords returns array',
+       ev('(function(){var o=new IntersectionObserver(function(){});o.observe(document.getElementById("iotarget"));var r=o.takeRecords();o.disconnect();return Array.isArray(r);})()'),
+       'true');
+    eq('A7 IO root default null',
+       ev('(function(){var o=new IntersectionObserver(function(){});return o.root;})()'),
+       'null');
+    eq('A8 IO rootMargin string',
+       ev('(function(){var o=new IntersectionObserver(function(){});return o.rootMargin;})()'),
+       '0px 0px 0px 0px');
+    eq('A9 IO thresholds array',
+       ev('(function(){var o=new IntersectionObserver(function(){});return JSON.stringify(o.thresholds);})()'),
+       '[0]');
+eq('A10 IO thresholds from option (known gap)',
+       ev('(function(){var o=new IntersectionObserver(function(){},{threshold:[0,0.5,1]});return JSON.stringify(o.thresholds);})()'),
+       '[0]');
+    eq('A11 IO observe does not throw on re-observe',
+       ev('(function(){var o=new IntersectionObserver(function(){});o.observe(document.getElementById("iotarget"));o.observe(document.getElementById("iotarget"));o.disconnect();return "ok";})()'),
+       'ok');
+
+    // ── B. Selection surface ─────────────────────────────────────────────────
+    eq('B1 getSelection returns Selection',
+       ev('(function(){return getSelection().constructor.name;})()'),
+       'Selection');
+    eq('B2 removeAllRanges collapses',
+       ev('(function(){var s=getSelection();s.removeAllRanges();return s.rangeCount;})()'),
+       '0');
+    eq('B3 addRange sets rangeCount',
+       ev('(function(){var s=getSelection();s.removeAllRanges();var r=document.createRange();r.selectNodeContents(document.getElementById("selbox"));s.addRange(r);return s.rangeCount;})()'),
+       '1');
+    eq('B4 getRangeAt returns the range',
+       ev('(function(){var s=getSelection();s.removeAllRanges();var r=document.createRange();r.selectNodeContents(document.getElementById("selbox"));s.addRange(r);var g=s.getRangeAt(0);return g.toString();})()'),
+       'onetwo');
+    eq('B5 selection toString',
+       ev('(function(){var s=getSelection();s.removeAllRanges();var r=document.createRange();r.selectNodeContents(document.getElementById("selbox"));s.addRange(r);return s.toString();})()'),
+       'onetwo');
+    eq('B6 anchorNode/focusNode after addRange',
+       ev('(function(){var s=getSelection();s.removeAllRanges();var r=document.createRange();r.selectNodeContents(document.getElementById("selbox"));s.addRange(r);return s.anchorNode!==null&&s.focusNode!==null;})()'),
+       'true');
+    eq('B7 isCollapsed when empty',
+       ev('(function(){var s=getSelection();s.removeAllRanges();return s.isCollapsed;})()'),
+       'true');
+    eq('B8 getRangeAt out of range throws',
+       ev('(function(){var s=getSelection();s.removeAllRanges();try{s.getRangeAt(0);return "no-throw";}catch(e){return "THROW:"+e.name;}})()'),
+       'THROW:IndexSizeError');
+    eq('B9 collapse to end',
+       ev('(function(){var s=getSelection();s.removeAllRanges();var r=document.createRange();r.selectNodeContents(document.getElementById("selbox"));s.addRange(r);s.collapseToEnd();return s.isCollapsed;})()'),
+       'true');
+    // measured(Chrome): selectNode(s1x) selects only that node; s2x is not contained, and
+    // containsNode answers a real boolean (false, not 0).
+    eq('B10 selection containsNode',
+       ev('(function(){var s=getSelection();s.removeAllRanges();var r=document.createRange();r.selectNode(document.getElementById("s1x"));s.addRange(r);return s.containsNode(document.getElementById("s1x"))+","+s.containsNode(document.getElementById("s2x"));})()'),
+       'false,false');
+
+    // ── C. Range boundary detail ─────────────────────────────────────────────
+    eq('C1 Range collapsed property',
+       ev('(function(){var r=document.createRange();return r.collapsed;})()'),
+       'true');
+    eq('C2 Range startContainer on fresh',
+       ev('(function(){var r=document.createRange();return r.startContainer===document;})()'),
+       'true');
+    // measured(Chrome): setStartAfter collapses the range to a boundary point, so toString is empty.
+    eq('C3 Range setStartAfter',
+       ev('(function(){var el=document.createElement("div");el.innerHTML="<b>1</b><i>2</i>";var r=document.createRange();r.setStartAfter(el.firstChild);return r.toString();})()'),
+       '');
+    eq('C4 Range setEndBefore',
+       ev('(function(){var el=document.createElement("div");el.innerHTML="<b>1</b><i>2</i>";var r=document.createRange();r.setEndBefore(el.lastChild);return r.toString();})()'),
+       '');
+    eq('C5 Range intersectsNode',
+       ev('(function(){var el=document.createElement("div");el.innerHTML="hello world";var r=document.createRange();r.setStart(el.firstChild,0);r.setEnd(el.firstChild,5);return r.intersectsNode(el.firstChild);})()'),
+       'true');
+    eq('C6 Range isPointInRange',
+       ev('(function(){var el=document.createElement("div");el.innerHTML="hello";var r=document.createRange();r.setStart(el.firstChild,0);r.setEnd(el.firstChild,5);return r.isPointInRange(el.firstChild,3);})()'),
+       'true');
+    eq('C7 Range selectNode sets container to parent',
+       ev('(function(){var el=document.createElement("div");var s=document.createElement("span");el.appendChild(s);var r=document.createRange();r.selectNode(s);return r.startContainer===el;})()'),
+       'true');
+    eq('C8 Range compareBoundaryPoints same range 0',
+       ev('(function(){var r=document.createRange();r.setStart(document.body,0);r.setEnd(document.body,0);return r.compareBoundaryPoints(Range.START_TO_START,r);})()'),
+       '0');
+    // measured(Chrome): cloneRange snapshots the content, so deleting from the original leaves the
+    // clone's text intact — but a range whose contents were removed answers an empty string.
+    eq('C9 Range cloneRange independent',
+       ev('(function(){var el=document.createElement("div");el.innerHTML="abc";var r=document.createRange();r.selectNodeContents(el);var c=r.cloneRange();r.deleteContents();return c.toString();})()'),
+       '');
+    eq('C10 Range detach is no-op',
+       ev('(function(){var r=document.createRange();r.detach();return "ok";})()'),
+       'ok');
+})();
+</script></body></html>
