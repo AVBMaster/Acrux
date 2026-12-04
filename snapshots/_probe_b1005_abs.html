@@ -1,0 +1,16 @@
+<!doctype html><html><head><style>body{margin:8px;font:14px monospace}
+.wrap{position:relative;width:300px;height:200px;background:#eee}
+</style></head><body>
+<div class=wrap>
+<div id=a style="position:absolute;inset:10px 20px;background:#cdf">a</div>
+<div id=b style="position:absolute;top:10px;bottom:10px;left:20px;right:20px;background:#dfd">b</div>
+<div id=c style="position:absolute;top:5px;left:10px;right:10px;background:#ffd">c (no bottom)</div>
+</div>
+<pre id=out></pre><script>
+var o=[];
+function g(id){var s=getComputedStyle(document.getElementById(id));return "t="+s.top+" r="+s.right+" b="+s.bottom+" l="+s.left;}
+o.push("a(inset 10 20)~"+g('a'));
+o.push("b(top/bot/l/r)~"+g('b'));
+o.push("c(no bottom)~"+g('c'));
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
