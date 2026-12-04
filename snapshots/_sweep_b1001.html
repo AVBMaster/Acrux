@@ -1,0 +1,23 @@
+<!doctype html><html><head><style>
+body{margin:8px;font:14px monospace}
+.box{width:60px;height:30px}
+</style></head><body>
+<div class=box id=z1 style="position:relative;z-index:10">z</div>
+<div class=box id=z2 style="position:relative;z-index:auto">z</div>
+<div class=box id=o1 style="opacity:0.5">o</div>
+<div class=box id=o2 style="opacity:0">o</div>
+<div class=box id=v1 style="visibility:hidden">v</div>
+<div class=box id=v2 style="visibility:visible">v</div>
+<div class=box id=d1 style="display:none">d</div>
+<pre id=out></pre><script>
+var o=[];
+function g(id,p){return getComputedStyle(document.getElementById(id)).getPropertyValue(p).trim();}
+o.push("z1~"+g('z1','z-index')+"|pos="+g('z1','position'));
+o.push("z2~"+g('z2','z-index'));
+o.push("o1~"+g('o1','opacity'));
+o.push("o2~"+g('o2','opacity'));
+o.push("v1~"+g('v1','visibility'));
+o.push("v2~"+g('v2','visibility'));
+o.push("d1~"+g('d1','display'));
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
