@@ -1,0 +1,46 @@
+<!DOCTYPE html><html><body>
+<div id="host"></div>
+<form id="f"><input id="i" required><input id="e" type="email"></form>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. Popover state machine ────────────────────────────────────────────
+    eq('A1 default hidden', ev('(function(){var p=document.createElement("div");p.setAttribute("popover","");return p.matches(":popover-open");})()'), 'false');
+    eq('A2 showPopover opens', ev('(function(){var p=document.createElement("div");p.setAttribute("popover","");document.body.appendChild(p);p.showPopover();var r=p.matches(":popover-open");p.hidePopover();p.remove();return r;})()'), 'true');
+    eq('A3 auto popover closes the other',
+       ev('(function(){var a=document.createElement("div");a.setAttribute("popover","auto");var b=document.createElement("div");b.setAttribute("popover","auto");document.body.appendChild(a);document.body.appendChild(b);a.showPopover();b.showPopover();var r=a.matches(":popover-open")+"/"+b.matches(":popover-open");a.hidePopover();b.hidePopover();a.remove();b.remove();return r;})()'), 'false/true');
+    eq('A4 manual popovers coexist',
+       ev('(function(){var a=document.createElement("div");a.setAttribute("popover","manual");var b=document.createElement("div");b.setAttribute("popover","manual");document.body.appendChild(a);document.body.appendChild(b);a.showPopover();b.showPopover();var r=a.matches(":popover-open")&&b.matches(":popover-open");a.hidePopover();b.hidePopover();a.remove();b.remove();return r;})()'), 'true');
+    eq('A5 double showPopover no-throw',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("popover","");document.body.appendChild(p);p.showPopover();var r;try{p.showPopover();r="no-throw";}catch(e){r=e.name;}p.hidePopover();p.remove();return r;})()'), 'no-throw');
+
+    // ── B. Dialog state machine ─────────────────────────────────────────────
+    eq('B1 default closed', ev('(function(){var d=document.createElement("dialog");return d.open;})()'), 'false');
+    eq('B2 show sets open', ev('(function(){var d=document.createElement("dialog");document.body.appendChild(d);d.show();var r=d.open;d.close();d.remove();return r;})()'), 'true');
+    eq('B3 showModal matches :modal', ev('(function(){var d=document.createElement("dialog");document.body.appendChild(d);d.showModal();var r=d.matches(":modal");d.close();d.remove();return r;})()'), 'true');
+    eq('B4 close sets returnValue', ev('(function(){var d=document.createElement("dialog");document.body.appendChild(d);d.show();d.close("ret");var r=d.returnValue;d.remove();return r;})()'), 'ret');
+    eq('B5 close event not synchronous', ev('(function(){var d=document.createElement("dialog");document.body.appendChild(d);d.show();var fired=false;d.addEventListener("close",function(){fired=true;});d.close();var r=fired;d.remove();return r;})()'), 'false');
+    eq('B6 cancel event fires, dialog stays open',
+       ev('(function(){var d=document.createElement("dialog");document.body.appendChild(d);d.showModal();var cancelled=false;d.addEventListener("cancel",function(){cancelled=true;});d.dispatchEvent(new Event("cancel",{cancelable:true}));var r=cancelled+"/"+d.open;d.close();d.remove();return r;})()'), 'true/true');
+
+    // ── C. Details state machine ────────────────────────────────────────────
+    eq('C1 default closed', ev('(function(){var d=document.createElement("details");return d.open;})()'), 'false');
+    eq('C2 open reflects attribute', ev('(function(){var d=document.createElement("details");document.body.appendChild(d);d.open=true;var r=d.open&&d.hasAttribute("open");d.remove();return r;})()'), 'true');
+
+    // ── D. Form validation constraint chain ─────────────────────────────────
+    eq('D1 required empty valueMissing', ev('(function(){var i=document.getElementById("i");i.required=true;i.value="";return i.validity.valueMissing;})()'), 'true');
+    eq('D2 bad email typeMismatch', ev('(function(){var e=document.getElementById("e");e.value="notanemail";return e.validity.typeMismatch;})()'), 'true');
+    eq('D3 optional empty valid', ev('(function(){var i=document.getElementById("i");i.required=false;i.value="";return i.validity.valid;})()'), 'true');
+    eq('D4 form.checkValidity with required empty', ev('(function(){var i=document.getElementById("i");i.required=true;i.value="";return document.getElementById("f").checkValidity();})()'), 'false');
+    eq('D5 noValidate flag round-trip', ev('(function(){var f=document.getElementById("f");f.noValidate=true;var r=f.noValidate;f.noValidate=false;return r;})()'), 'true');
+
+    // ── E. Range / DOM mutation sync ────────────────────────────────────────
+    eq('E1 range collapses when content removed',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>a</p>";var r=document.createRange();r.selectNodeContents(d);d.removeChild(d.firstChild);return String(r.collapsed);})()'), 'true');
+    eq('E2 insertion at the end boundary stays empty',
+       ev('(function(){var d=document.createElement("div");d.textContent="ab";var r=document.createRange();r.setStart(d.firstChild,1);r.setEnd(d.firstChild,1);d.insertBefore(document.createTextNode("X"),d.firstChild.nextSibling);return r.toString();})()'), '');
+})();
+</script>
+</body></html>

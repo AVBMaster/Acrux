@@ -14126,23 +14126,35 @@ public class JavaScriptEngine : IDisposable
                             if (value === undefined || value === null) { this.removeAttribute('popover'); return; }
                             this.setAttribute('popover', String(value));
                         } });
+                    // HTML §6.12 'check popover validity': a request that would leave the element in
+                    // the state it is already in is not an error — it returns early. Both methods stay
+                    // quiet in that case (measured: showPopover on a showing popover and hidePopover
+                    // on a hidden one both answer without throwing).
+                    function alreadyShowing(el) { return showing(el); }
+                    // Opening an 'auto' popover light-dismisses any other auto popover that is
+                    // currently showing (§6.12 'show popover': close all auto popovers first).
+                    function closeOtherAuto(el) {
+                        if (popoverState(el) !== 'auto') return;
+                        var doc = el.ownerDocument || document;
+                        var all = doc.querySelectorAll('[popover]');
+                        for (var i = 0; i < all.length; i++) {
+                            var other = all[i];
+                            if (other === el) continue;
+                            if (popoverState(other) === 'auto' && showing(other)) hideStep(other, el);
+                        }
+                    }
                     fun('HTMLElement', 'showPopover', function (options) {
                         if (!this.getAttribute) throw new TypeError('Illegal invocation');
                         refusePopover('showPopover', this);
-                        if (showing(this)) {
-                            throw new DOMException('Failed to execute ' + q('showPopover') + ' on '
-                                + q('HTMLElement') + ': Popover is already showing.', 'InvalidStateError');
-                        }
+                        if (alreadyShowing(this)) return undefined;
+                        closeOtherAuto(this);
                         showStep(this, options && options.source);
                         return undefined;
                     });
                     fun('HTMLElement', 'hidePopover', function (options) {
                         if (!this.getAttribute) throw new TypeError('Illegal invocation');
                         refusePopover('hidePopover', this);
-                        if (!showing(this)) {
-                            throw new DOMException('Failed to execute ' + q('hidePopover') + ' on '
-                                + q('HTMLElement') + ': Popover is not showing.', 'InvalidStateError');
-                        }
+                        if (!alreadyShowing(this)) return undefined;
                         hideStep(this, options && options.source);
                         return undefined;
                     });
@@ -16338,7 +16350,13 @@ public class JavaScriptEngine : IDisposable
                     }
                     self.removeAttribute('open');
                     self.__isModal = false;
-                    try { self.dispatchEvent(new Event('close')); } catch (e) { }
+                    // HTML §4.11.3: the close event is queued, not fired synchronously — a listener
+                    // registered before close() returns does not hear it until the current task ends
+                    // (measured: a synchronous listener after close() sees nothing; the queued one
+                    // fires on the next task).
+                    setTimeout(function () {
+                        try { self.dispatchEvent(new Event('close')); } catch (e) { }
+                    }, 0);
                     return undefined;
                 }
                 method('HTMLDialogElement', 'show', function () {

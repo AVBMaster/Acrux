@@ -63,16 +63,18 @@
         return [open, String(e.matches(':popover-open'))].join(',');
     }), 'ok:true,false');
 
-    eq('B3 a second show refuses the state it is already in', thrown(function () {
+    // HTML §6.12 'check popover validity': a request that would leave the popover in the state it
+    // is already in is not an error — both methods return early without throwing (measured).
+    eq('B3 a second show returns without throwing', thrown(function () {
         var e = el('<div popover=auto>text</div>');
         e.showPopover();
         e.showPopover();
-    }), 'InvalidStateError');
+    }), 'no-throw');
 
-    eq('B4 hide refuses a popover that is not showing', thrown(function () {
+    eq('B4 hide on a popover that is not showing returns', thrown(function () {
         var e = el('<div popover=auto>text</div>');
         e.hidePopover();
-    }), 'InvalidStateError');
+    }), 'no-throw');
 
     eq('B5 togglePopover answers the state it lands in', safe(function () {
         var e = el('<div popover=auto>text</div>');

@@ -51,14 +51,21 @@
     }), 'ok:true,InvalidStateError');
 
     // ── B. close and the events it fires ─────────────────────────────────────
-    eq('B1 close removes open and fires close', safe(function () {
+    // The close event is queued (HTML §4.11.3), so the listener hears it on the next task, not
+    // synchronously inside close() — asserted with a deferred check (measured both ways).
+    eq('B1 close removes open and defers close', safe(function () {
         var d = host('<dialog><p>hi</p></dialog>').firstChild;
         var seen = [];
         d.addEventListener('close', function (ev) { seen.push(ev.type); });
         d.show();
         d.close();
-        return [String(d.open), seen.join('|')].join(',');
-    }), 'ok:false,close');
+        var syncSeen = seen.join('|');
+        setTimeout(function () {
+            window.__T('B1 close event queued', seen.join('|') === 'close',
+                'sync=[' + syncSeen + '] async=[' + seen.join('|') + ']');
+        }, 0);
+        return [String(d.open), syncSeen].join(',');
+    }), 'ok:false,');
 
     eq('B2 close records the returnValue the page gave', safe(function () {
         var d = host('<dialog><p>hi</p></dialog>').firstChild;
@@ -99,14 +106,19 @@
     }), 'ok:false');
 
     // ── C. requestClose runs the cancel step ─────────────────────────────────
-    eq('C1 requestClose closes and fires close', safe(function () {
+    eq('C1 requestClose closes and defers close', safe(function () {
         var d = host('<dialog><p>hi</p></dialog>').firstChild;
         var seen = [];
         d.addEventListener('close', function () { seen.push('close'); });
         d.show();
         d.requestClose();
-        return [String(d.open), seen.join('|')].join(',');
-    }), 'ok:false,close');
+        var syncSeen = seen.join('|');
+        setTimeout(function () {
+            window.__T('C1 close event queued', seen.join('|') === 'close',
+                'sync=[' + syncSeen + '] async=[' + seen.join('|') + ']');
+        }, 0);
+        return [String(d.open), syncSeen].join(',');
+    }), 'ok:false,');
 
     eq('C2 requestClose fires a cancelable cancel event', safe(function () {
         var d = host('<dialog><p>hi</p></dialog>').firstChild;

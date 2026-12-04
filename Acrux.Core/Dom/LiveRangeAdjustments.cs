@@ -3,25 +3,52 @@ namespace Acrux.Core.Dom;
 using System.Runtime.CompilerServices;
 
 /// <summary>DOM §3.5: the live ranges each document holds, which the boundary-adjustment algorithms
-/// walk when the tree changes under them.</summary>
+/// walk when the tree changes under them. A range whose boundaries sit in a detached subtree — never
+/// adopted into a document — has no document to be bucketed under, so it is kept in an orphan list the
+/// every-adjustment walk also covers (measured: collapsing a range over a detached div's content when
+/// that content is removed answers the same as an attached one).</summary>
 internal static class LiveRangeRegistry
 {
     private static readonly ConditionalWeakTable<Document, List<WeakReference<Acrux.Core.JavaScript.RangeHost>>> _byDocument = new();
+    private static readonly List<WeakReference<Acrux.Core.JavaScript.RangeHost>> _orphans = new();
 
     public static void Register(Acrux.Core.JavaScript.RangeHost range)
     {
         var document = DocumentOf(range);
-        if (document == null) return;
-        var list = _byDocument.GetOrCreateValue(document);
-        // Occasional eviction of dead entries keeps the list bounded.
-        if (list.Count > 128)
-            list.RemoveAll(w => !w.TryGetTarget(out _));
-        list.Add(new WeakReference<Acrux.Core.JavaScript.RangeHost>(range));
+        if (document != null)
+        {
+            var list = _byDocument.GetOrCreateValue(document);
+            if (list.Count > 128)
+                list.RemoveAll(w => !w.TryGetTarget(out _));
+            list.Add(new WeakReference<Acrux.Core.JavaScript.RangeHost>(range));
+            return;
+        }
+        if (_orphans.Count > 128)
+            _orphans.RemoveAll(w => !w.TryGetTarget(out _));
+        _orphans.Add(new WeakReference<Acrux.Core.JavaScript.RangeHost>(range));
     }
 
     public static void ForEach(Document document, Action<Acrux.Core.JavaScript.RangeHost> action)
     {
-        if (!_byDocument.TryGetValue(document, out var list)) return;
+        // A range is bucketed when it is created, so one created inside a document keeps that bucket
+        // even after its boundaries move into a detached subtree (selectNodeContents on a detached
+        // div). A detached change therefore has to reach every bucket, not just the orphan one, or it
+        // misses ranges that were registered against the document they started in.
+        if (document == null)
+        {
+            foreach (var bucket in _byDocument)
+                Walk(bucket.Value, action);
+            Walk(_orphans, action);
+            return;
+        }
+        if (_byDocument.TryGetValue(document, out var list))
+            Walk(list, action);
+        Walk(_orphans, action);
+    }
+
+    private static void Walk(List<WeakReference<Acrux.Core.JavaScript.RangeHost>> list,
+        Action<Acrux.Core.JavaScript.RangeHost> action)
+    {
         for (var i = list.Count - 1; i >= 0; i--)
         {
             if (!list[i].TryGetTarget(out var range))
@@ -67,8 +94,10 @@ internal static class LiveRangeAdjustments
         if (Suppressed) return;
         var parent = node.ParentNode;
         if (parent == null) return;
+        // A detached subtree has no document: the adjustment still has to reach the ranges that sit
+        // in it, which the orphan list covers (measured: a range over a detached div's content
+        // collapses when that content is removed, the same as an attached one).
         var document = FindDocument(parent);
-        if (document == null) return;
         int index = parent.ChildNodes.IndexOf(node);
         if (index < 0) return;
 
