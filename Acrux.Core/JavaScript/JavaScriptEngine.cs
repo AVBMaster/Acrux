@@ -2350,15 +2350,36 @@ public class JavaScriptEngine : IDisposable
                 return kind === 'html' ? __acrux.parseHTML(text) : __acrux.parseXML(text, type);
             };
 
-            // XMLSerializer re-serialises a node; the engine already owns the HTML serialisation that
-            // outerHTML answers with, so that is what 'serializeToString' returns for an element, and
-            // the document element for a whole document.
+            // XMLSerializer re-serialises a node. XML serialisation carries namespace declarations,
+            // so an HTML element it owns is emitted with the xhtml xmlns added when the element itself
+            // does not already spell one (measured against the reference). The double quote the
+            // declaration needs is built with fromCharCode because a literal one would close the C#
+            // string this script lives in.
+            var XHTML_NS = 'http://www.w3.org/1999/xhtml';
+            var DQ = String.fromCharCode(34);
+            function xmlElementString(node) {
+                var html = node.outerHTML;
+                if (typeof html !== 'string') return html;
+                if (node.namespaceURI !== XHTML_NS || /\s+xmlns\s*=/.test(html)) return html;
+                var open = html.indexOf('>');
+                if (open < 0) return html;
+                var tag = html.slice(0, open);
+                var m = /^<[^<\s]+/.exec(tag);
+                if (!m) return html;
+                var nameEnd = m[0].length;
+                return '<' + tag.slice(1, nameEnd) + ' xmlns=' + DQ + XHTML_NS + DQ + tag.slice(nameEnd) + html.slice(open);
+            }
             function XMLSerializer() {}
             XMLSerializer.prototype.serializeToString = function (node) {
                 if (node === null || node === undefined) return '';
-                if (typeof node.outerHTML === 'string') return node.outerHTML;
-                if (node.documentElement && typeof node.documentElement.outerHTML === 'string')
-                    return node.documentElement.outerHTML;
+                if (typeof node.outerHTML === 'string') {
+                    var s = xmlElementString(node);
+                    if (typeof s === 'string') return s;
+                }
+                if (node.documentElement && typeof node.documentElement.outerHTML === 'string') {
+                    var ds = xmlElementString(node.documentElement);
+                    if (typeof ds === 'string') return ds;
+                }
                 if (typeof node.textContent === 'string') return node.textContent;
                 return String(node);
             };

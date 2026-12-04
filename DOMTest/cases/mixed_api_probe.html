@@ -1,0 +1,48 @@
+<!DOCTYPE html><html><body><div id="t"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. Blob / File ──────────────────────────────────────────────────────
+    eq('A1 blob type default empty', ev('new Blob(["x"]).type'), '');
+    eq('A2 blob size', ev('new Blob(["hello"]).size'), '5');
+    eq('A3 file name', ev('new File(["x"],"a.txt").name'), 'a.txt');
+    eq('A4 file lastModified is number', ev('typeof new File(["x"],"a.txt").lastModified'), 'number');
+    eq('A5 blob slice size', ev('new Blob(["abcde"]).slice(1,3).size'), '2');
+
+    // ── B. URLSearchParams ──────────────────────────────────────────────────
+    eq('B1 ctor string get', ev('new URLSearchParams("a=1&b=2").get("a")'), '1');
+    eq('B2 ctor object toString', ev('new URLSearchParams({a:"1"}).toString()'), 'a=1');
+    eq('B3 append keeps duplicates', ev('(function(){var u=new URLSearchParams();u.append("k","1");u.append("k","2");return u.getAll("k").join(",");})()'), '1,2');
+    eq('B4 delete removes', ev('(function(){var u=new URLSearchParams("a=1&b=2");u.delete("a");return u.toString();})()'), 'b=2');
+
+    // ── C. FormData ─────────────────────────────────────────────────────────
+    eq('C1 append then get', ev('(function(){var f=new FormData();f.append("k","v");return f.get("k");})()'), 'v');
+    eq('C2 getAll keeps duplicates', ev('(function(){var f=new FormData();f.append("k","1");f.append("k","2");return f.getAll("k").join(",");})()'), '1,2');
+    eq('C3 delete removes', ev('(function(){var f=new FormData();f.append("k","v");f.delete("k");return f.has("k");})()'), 'false');
+
+    // ── D. DOMParser / XMLSerializer ────────────────────────────────────────
+    eq('D1 parseFromString html body', ev('(function(){var d=new DOMParser().parseFromString("<p>hi</p>","text/html");return d.body.firstChild.textContent;})()'), 'hi');
+    eq('D2 parseFromString xml error doc',
+       ev('(function(){var d=new DOMParser().parseFromString("<a><b></a>","text/xml");return d.querySelector("parsererror")!==null;})()'), 'true');
+    eq('D3 XMLSerializer on element has xhtml ns',
+       ev('new XMLSerializer().serializeToString(document.createElement("div"))'), '<div xmlns="http://www.w3.org/1999/xhtml"></div>');
+
+    // ── E. History ──────────────────────────────────────────────────────────
+    eq('E1 length is number', ev('typeof history.length'), 'number');
+    eq('E2 state default null', ev('JSON.stringify(history.state)'), 'null');
+
+    // ── F. Canvas ───────────────────────────────────────────────────────────
+    eq('F1 toDataURL is string', ev('typeof document.createElement("canvas").toDataURL()'), 'string');
+    eq('F2 measureText width is number', ev('typeof document.createElement("canvas").getContext("2d").measureText("hi").width'), 'number');
+    eq('F3 3d context null', ev('String(document.createElement("canvas").getContext("3d"))'), 'null');
+
+    // ── G. structuredClone ──────────────────────────────────────────────────
+    eq('G1 array', ev('JSON.stringify(structuredClone([1,2,3]))'), '[1,2,3]');
+    eq('G2 map', ev('(function(){return structuredClone(new Map([["a",1]])).get("a");})()'), '1');
+    eq('G3 set', ev('structuredClone(new Set([1,2])).has(2)'), 'true');
+    eq('G4 date', ev('structuredClone(new Date(0)).getTime()'), '0');
+    eq('G5 regexp source', ev('structuredClone(/ab+/).source'), 'ab+');
+})();
+</script>
+</body></html>

@@ -319,7 +319,7 @@ public class RangeHost : IDomPrototypeHost
 
     public void deleteContents() => MoveContents(toFragment: false);
 
-    public object? extractContents() => MoveContents(toFragment: true);
+    public object? extractContents() => WrapFragment(MoveContents(toFragment: true) as Acrux.Core.Dom.DocumentFragment);
 
     public object? cloneContents()
     {
