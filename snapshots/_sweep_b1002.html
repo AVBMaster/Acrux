@@ -1,0 +1,29 @@
+<!doctype html><html><head><style>
+body{margin:8px;font:14px monospace}
+</style></head><body><pre id=out></pre><script>
+var o=[];
+function L(t,css,props){
+  var d=document.createElement("div");d.setAttribute("style",css);document.body.appendChild(d);
+  var s=getComputedStyle(d);
+  o.push(t+"~"+(props.split(",").map(function(p){return s.getPropertyValue(p.trim()).trim();}).join("|")));
+  d.remove();
+}
+// grid auto-flow
+L("gaf-row","display:grid;grid-auto-flow:row","grid-auto-flow");
+L("gaf-col","display:grid;grid-auto-flow:column","grid-auto-flow");
+L("gaf-dense","display:grid;grid-auto-flow:row dense","grid-auto-flow");
+// grid auto columns/rows
+L("gac","display:grid;grid-auto-columns:50px","grid-auto-columns");
+L("gar","display:grid;grid-auto-rows:1fr","grid-auto-rows");
+// grid template
+L("gtc","display:grid;grid-template-columns:100px 1fr","grid-template-columns");
+L("gtr","display:grid;grid-template-rows:50px auto","grid-template-rows");
+L("gta","display:grid;grid-template-areas:'a a' 'b c'","grid-template-areas");
+// alignment
+L("justify-self","display:grid;justify-self:end","justify-self");
+L("align-self","display:grid;align-self:start","align-self");
+L("place-self","display:grid;place-self:center end","place-self");
+L("row-gap","display:grid;row-gap:10px","row-gap");
+L("col-gap","display:grid;column-gap:20px","column-gap");
+document.getElementById('out').textContent=o.join("\n");
+</script></body></html>
