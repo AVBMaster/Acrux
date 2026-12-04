@@ -1,0 +1,44 @@
+<!DOCTYPE html><html><body>
+<div id="ce" contenteditable="true">hello world</div>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    var ce = document.getElementById('ce');
+
+    // ── A. execCommand return value / arity tolerance ────────────────────────
+    eq('A1 execCommand is function', ev('typeof document.execCommand'), 'function');
+    eq('A2 known command returns boolean', ev('typeof document.execCommand("bold",false,null)'), 'boolean');
+    eq('A3 unknown command returns false', ev('document.execCommand("nosuchcmd123")'), 'false');
+    eq('A4 styleWithCSS returns boolean', ev('typeof document.execCommand("styleWithCSS",false,true)'), 'boolean');
+    eq('A5 defaultParagraphSeparator boolean', ev('typeof document.execCommand("defaultParagraphSeparator",false,"div")'), 'boolean');
+
+    // ── B. queryCommandSupported ────────────────────────────────────────────
+    eq('B1 queryCommandSupported fn', ev('typeof document.queryCommandSupported'), 'function');
+    eq('B2 supported bold', ev('document.queryCommandSupported("bold")'), 'true');
+    eq('B3 supported italic', ev('document.queryCommandSupported("italic")'), 'true');
+    eq('B4 unsupported bogus false', ev('document.queryCommandSupported("nosuchcmd")'), 'false');
+    eq('B5 case-insensitive BOLD', ev('document.queryCommandSupported("BOLD")'), 'true');
+
+    // ── C. queryCommandState / Value ────────────────────────────────────────
+    eq('C1 queryCommandState fn', ev('typeof document.queryCommandState'), 'function');
+    eq('C2 state unknown command false', ev('document.queryCommandState("nosuchcmd")'), 'false');
+    eq('C3 queryCommandValue fn', ev('typeof document.queryCommandValue'), 'function');
+    eq('C4 queryCommandEnabled fn', ev('typeof document.queryCommandEnabled'), 'function');
+
+    // ── D. execCommand applies on a selection ───────────────────────────────
+    eq('D1 bold wraps selection',
+       ev('(function(){var c=document.getElementById("ce");c.innerHTML="hello world";c.focus();var r=document.createRange();r.setStart(c.firstChild,6);r.setEnd(c.firstChild,11);var s=window.getSelection();s.removeAllRanges();s.addRange(r);var ok=document.execCommand("bold");var html=c.innerHTML;s.removeAllRanges();return ok+":"+html;})()'),
+       'true:hello <b>world</b>');
+    eq('D2 insertText at caret',
+       ev('(function(){var c=document.getElementById("ce");c.innerHTML="xy";c.focus();var r=document.createRange();r.setStart(c.firstChild,1);r.setEnd(c.firstChild,1);var s=window.getSelection();s.removeAllRanges();s.addRange(r);var ret=document.execCommand("insertText",false,"Z");var txt=c.textContent;s.removeAllRanges();return ret+":"+txt;})()'),
+       'true:xZy');
+    eq('D3 bold over non-editable body is false',
+       ev('(function(){var s=window.getSelection();var r=document.createRange();r.selectNodeContents(document.body);s.removeAllRanges();s.addRange(r);var v=document.execCommand("bold");s.removeAllRanges();return v;})()'), 'false');
+    eq('D4 queryCommandValue fontName empty (value command)',
+       ev('document.queryCommandValue("fontName")'), '');
+    eq('D5 queryCommandValue bold false when no selection',
+       ev('(function(){window.getSelection().removeAllRanges();return document.queryCommandValue("bold");})()'), 'false');
+})();
+</script>
+</body></html>

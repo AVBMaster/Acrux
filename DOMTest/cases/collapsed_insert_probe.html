@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><body><div id="a"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    var a = document.getElementById('a');
+
+    eq('1 direct insertNode collapsed',
+       ev('(function(){a.innerHTML="xy";var r=document.createRange();r.setStart(a.firstChild,1);r.setEnd(a.firstChild,1);r.insertNode(document.createTextNode("Z"));return a.textContent;})()'), 'xZy');
+    eq('2 collapsed insertNode via selection',
+       ev('(function(){a.innerHTML="xy";var r=document.createRange();r.setStart(a.firstChild,1);r.setEnd(a.firstChild,1);var s=window.getSelection();s.removeAllRanges();s.addRange(r);var g=s.getRangeAt(0);g.insertNode(document.createTextNode("Z"));return a.textContent;})()'), 'xZy');
+    eq('3 deleteContents collapsed',
+       ev('(function(){a.innerHTML="xy";var r=document.createRange();r.setStart(a.firstChild,1);r.setEnd(a.firstChild,1);r.deleteContents();return a.textContent+"|"+r.collapsed;})()'), 'xy|true');
+    eq('4 execInsertText path',
+       ev('(function(){a.innerHTML="xy";var r=document.createRange();r.setStart(a.firstChild,1);r.setEnd(a.firstChild,1);r.deleteContents();if("Z"!=="")r.insertNode(document.createTextNode("Z"));return a.textContent;})()'), 'xZy');
+})();
+</script>
+</body></html>

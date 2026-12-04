@@ -8558,7 +8558,7 @@ public class JavaScriptEngine : IDisposable
                     'defaultstyle', 'delete', 'deletetablecolumn', 'deletetablerow', 'execselect',
                     'fontname', 'fontsize', 'forecolor', 'formatblock', 'heading', 'indent',
                     'insertimage', 'insertlinebreak', 'insertorderedlist', 'insertparagraph',
-                    'inserthorizontalrule', 'insertunorderedlist', 'italic', 'justifycenter',
+                    'inserthorizontalrule', 'inserttext', 'insertunorderedlist', 'italic', 'justifycenter',
                     'justifyfull', 'justifyleft', 'justifyright', 'nodeforecolor', 'outdent', 'paste',
                     'redo', 'removeformat', 'selectall', 'strikethrough', 'stylewithcss', 'subscript',
                     'superscript', 'underline', 'undo', 'unlink', 'usequestionnaireblock'];
@@ -8576,13 +8576,65 @@ public class JavaScriptEngine : IDisposable
                         });
                     } catch (e) { level[name] = body; }
                 }
+                // The wrapper commands surround the selection with a tag (bold/italic/underline);
+                // insertText replaces it with a text node. Both read the selection's live range and
+                // only take effect when it lies in an editing host — a selection over non-editable
+                // content makes them answer false, which is what the reference does (measured: bold
+                // over a plain-text body is false, over a contenteditable selection true).
+                function selectionEditable(range) {
+                    var node = range.startContainer;
+                    while (node) {
+                        if (node.nodeType === 1) {
+                            var a = node.getAttribute && node.getAttribute('contenteditable');
+                            if (a === 'true' || a === '') return true;
+                        }
+                        node = node.parentNode;
+                    }
+                    return false;
+                }
+                function execWrap(range, tag) {
+                    if (range.collapsed || !selectionEditable(range)) return false;
+                    var frag = range.extractContents();
+                    var wrap = document.createElement(tag);
+                    wrap.appendChild(frag);
+                    range.insertNode(wrap);
+                    return true;
+                }
+                function execInsertText(range, text) {
+                    if (!selectionEditable(range)) return false;
+                    range.deleteContents();
+                    if (text !== '') range.insertNode(document.createTextNode(String(text)));
+                    return true;
+                }
                 defineDocumentMethod(documentLevel, 'execCommand', function (commandId, showUI, value) {
                     if (arguments.length < 1) throw argumentRefused('execCommand', 'Document', 1, arguments.length);
-                    if (!commandKnown(commandId)) return false;
+                    var name = String(commandId === undefined ? '' : commandId).toLowerCase();
+                    if (!commandKnown(name)) return false;
+                    var sel = document.getSelection();
+                    if (!sel || !sel.rangeCount) return false;
+                    var range = sel.getRangeAt(0);
+                    if (name === 'bold') return execWrap(range, 'b');
+                    if (name === 'italic') return execWrap(range, 'i');
+                    if (name === 'underline') return execWrap(range, 'u');
+                    if (name === 'strikethrough') return execWrap(range, 's');
+                    if (name === 'inserttext') return execInsertText(range, value === undefined ? '' : value);
                     return false;
                 });
                 defineDocumentMethod(documentLevel, 'queryCommandState', function (name) {
                     if (arguments.length < 1) throw argumentRefused('queryCommandState', 'Document', 1, arguments.length);
+                    var sel = document.getSelection();
+                    if (!sel || !sel.rangeCount) return false;
+                    var range = sel.getRangeAt(0);
+                    var wrap = String(name === undefined ? '' : name).toLowerCase();
+                    var tag = wrap === 'bold' ? 'b' : wrap === 'italic' ? 'i' : wrap === 'underline' ? 'u' : null;
+                    if (!tag) return false;
+                    // A selection is in the state when a wrapping element of that kind encloses it
+                    // (measured: an all-<b> selection answers true).
+                    var node = range.startContainer;
+                    while (node) {
+                        if (node.nodeType === 1 && node.tagName === tag) return true;
+                        node = node.parentNode;
+                    }
                     return false;
                 });
                 defineDocumentMethod(documentLevel, 'queryCommandSupported', function (name) {
@@ -8595,7 +8647,14 @@ public class JavaScriptEngine : IDisposable
                 });
                 defineDocumentMethod(documentLevel, 'queryCommandValue', function (name) {
                     if (arguments.length < 1) throw argumentRefused('queryCommandValue', 'Document', 1, arguments.length);
-                    return '';
+                    // A boolean-state command mirrors its state as a string (measured: bold with no
+                    // selection answers 'false', over an all-bold selection 'true'); a value command
+                    // the page has not set answers the empty string (measured: fontName -> '').
+                    var lower = String(name === undefined ? '' : name).toLowerCase();
+                    if (lower === 'fontname' || lower === 'fontsize' || lower === 'forecolor'
+                        || lower === 'backcolor' || lower === 'formatblock' || lower === 'createlink')
+                        return '';
+                    return document.queryCommandState(name) ? 'true' : 'false';
                 });
 
                 // ── The highlight a page registers (CSS Highlight API 1 §2, §3) ─────
