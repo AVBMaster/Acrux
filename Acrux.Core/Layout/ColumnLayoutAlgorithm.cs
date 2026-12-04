@@ -330,6 +330,8 @@ public class ColumnLayoutAlgorithm : LayoutAlgorithm
         float flowBlock = 0;
         float flowContent = 0;
         List<float> leadingMargins = new();
+        List<BoxFragment?> flowLineOwner = new();
+        Dictionary<BoxFragment, float> flowChildTop = new();
         try
         {
             if (Node.IsInlineFormattingContextRoot())
@@ -353,7 +355,7 @@ public class ColumnLayoutAlgorithm : LayoutAlgorithm
                 // given), which puts every line at the container width and makes
                 // the columns paint on top of each other.
                 allLines = LayoutFlowRun(columnFlow, 0, columnFlow.Count, colInlineSize,
-                    out flowContent, out flowBlock, out leadingMargins);
+                    out flowContent, out flowBlock, out leadingMargins, out flowLineOwner, out flowChildTop);
             }
         }
         catch
@@ -374,8 +376,12 @@ public class ColumnLayoutAlgorithm : LayoutAlgorithm
             : BalancedColumnBlockSize(allLines, colCount,
                 orphansFloor: Node.IsInlineFormattingContextRoot() ? Style.Orphans : 0);
 
+        // Collect the block children to hang on the CONTAINER fragment (in content-box
+        // coordinates), then let the distributor record their flow positions.
+        var columnChildBoxes = new List<(BoxFragment Owner, float Inline, float Block)>();
         var columnFragments = DistributeLinesToColumns(allLines, columnBlockSize, colInlineSize, colProgression,
-            colCount, bp, blockOffsetBase: 0, flowTotalBlock: flowBlock);
+            colCount, bp, blockOffsetBase: 0, flowTotalBlock: flowBlock,
+            lineOwner: flowLineOwner, childFlowTop: flowChildTop, columnChildBoxes: columnChildBoxes);
 
         float usedColumnBlockSize = 0;
         foreach (var col in columnFragments)
@@ -400,6 +406,16 @@ public class ColumnLayoutAlgorithm : LayoutAlgorithm
         Builder.ColumnProgression = colProgression;
 
         var fragment = Builder.ToBoxFragment();
+        // The hung block children are real elements with their own background/border; the
+        // converter descends into the container fragment's Children and builds a box for
+        // each (AssignLayoutBox walks it), so attach them here in content-box coordinates
+        // — the same convention the spanner path uses (CSS Multi-Column 1 §3).
+        foreach (var (owner, inline, block) in columnChildBoxes)
+        {
+            owner.InlineOffset = inline;
+            owner.BlockOffset = block;
+            fragment.Children.Add(owner);
+        }
 
         // Unit-resolution context: flatten the column fragmentainers into the container's own line
         // list. The legacy painting pipeline walks Dom.LayoutBox.Lines of REAL
@@ -465,7 +481,23 @@ public class ColumnLayoutAlgorithm : LayoutAlgorithm
         float colInlineSize, out float flowContentEnd, out float flowBlockSize,
         out List<float> leadingMargins)
     {
+        return LayoutFlowRun(children, start, count, colInlineSize, out flowContentEnd, out flowBlockSize,
+            out leadingMargins, out _, out _);
+    }
+
+    /// <summary>Overload that also reports, per emitted line, the top-level child fragment it
+    /// came from and each such fragment's flow-top. The column distributor uses both to hang a
+    /// real box for every block child on the column that holds its first line, so the child's
+    /// background/border paint (CSS Multi-Column 1 §3 — a multicol child is a real box, only its
+    /// line boxes are split across the fragmentainers).</summary>
+    private List<BoxLine> LayoutFlowRun(List<Element> children, int start, int count,
+        float colInlineSize, out float flowContentEnd, out float flowBlockSize,
+        out List<float> leadingMargins, out List<BoxFragment?> lineOwner,
+        out Dictionary<BoxFragment, float> childFlowTop)
+    {
         var lines = new List<BoxLine>();
+        lineOwner = new List<BoxFragment?>();
+        childFlowTop = new Dictionary<BoxFragment, float>();
         leadingMargins = new List<float>();
         flowContentEnd = 0;
         flowBlockSize = 0;
@@ -488,6 +520,9 @@ public class ColumnLayoutAlgorithm : LayoutAlgorithm
             var childFragment = childResult.Fragment;
             var childLines = new List<BoxLine>(childFragment.Lines);
             CollectChildLines(childFragment, childLines);
+            // The child's border-box top in flow coordinates is where its lines were
+            // just anchored (|flowBlock| already carries its block-start margin).
+            childFlowTop[childFragment] = flowBlock;
             foreach (var line in childLines)
             {
                 line.BlockOffset += flowBlock;
@@ -506,6 +541,8 @@ public class ColumnLayoutAlgorithm : LayoutAlgorithm
             for (int l = 0; l < childLines.Count; l++)
                 leadingMargins.Add(marginBefore);
             lines.AddRange(childLines);
+            for (int l = 0; l < childLines.Count; l++)
+                lineOwner.Add(childFragment);
             flowBlock += childFragment.BlockSize;
             flowContentEnd = flowBlock;
             trailingMargin = ResolveBlockMargin(child, blockStart: false);
@@ -815,7 +852,9 @@ public class ColumnLayoutAlgorithm : LayoutAlgorithm
 
     private List<BoxFragment> DistributeLinesToColumns(List<BoxLine> allLines, float columnBlockSize,
         float colInlineSize, float colProgression, int colCount, BoxStrut bp, float blockOffsetBase = 0,
-        float flowTotalBlock = 0, List<float>? leadingMargins = null)
+        float flowTotalBlock = 0, List<float>? leadingMargins = null,
+        List<BoxFragment?>? lineOwner = null, Dictionary<BoxFragment, float>? childFlowTop = null,
+        List<(BoxFragment Owner, float Inline, float Block)>? columnChildBoxes = null)
     {
         var columns = new List<BoxFragment>();
         if (allLines.Count == 0)
@@ -823,6 +862,10 @@ public class ColumnLayoutAlgorithm : LayoutAlgorithm
 
         const float epsilon = 0.5f;
         int idx = 0;
+        // Block children already hung on an earlier column: a child whose box spans
+        // several fragmentainers is painted once from the column holding its first
+        // line, so a later continuation column must not hang it again.
+        var hungChildren = new HashSet<BoxFragment>();
         // Where the previous fragmentainer stopped consuming the flow. Measuring a
         // column's fill from the first line placed in it (the old behaviour) hid the
         // flow's leading margin, so a fixed-height multicol over-filled its first
@@ -873,6 +916,33 @@ public class ColumnLayoutAlgorithm : LayoutAlgorithm
                     run.BlockOffset += delta;
 
                 colFragment.Lines.Add(line);
+                // Hang the block child that owns this line, so it gets a real Dom.LayoutBox
+                // and paints its own background/border (CSS Multi-Column 1 §3 — the box is
+                // split across the fragmentainers but is still one box). Its lines stay
+                // merged into the container (ShiftLineToColumn below), so the child box
+                // carries none: the text would otherwise be painted twice. Only the
+                // first-line column hangs the child; a continuation column never repeats it.
+                // The child is returned to the caller in CONTAINER content-box coordinates
+                // (the flow starts at the container's content box and the border-box top is
+                // |tops[owner]| in that flow space), to be attached to the CONTAINER fragment
+                // — not the anonymous column, which the converter never descends into (it has
+                // no Element), which is why the first attempt left the child without a box.
+                if (lineOwner is { Count: > 0 } owners && childFlowTop is { } tops &&
+                    idx < owners.Count && owners[idx] is { } owner && hungChildren.Add(owner))
+                {
+                    // Match where the container's merged lines for this child sit. A line at flow
+                    // position F in this fragmentainer is shifted by (blockOffsetBase - colOrigin)
+                    // inside the fill loop and then by bp.Top + blockOffsetBase in
+                    // ShiftLineToColumn, so it paints at F + (blockOffsetBase - colOrigin) + bp.Top
+                    // + blockOffsetBase. The child's border-box top in flow space is |tops[owner]|
+                    // (its block-start margin already folded in), so the same expression places the
+                    // background flush under its own text (CSS Multi-Column 1 §3).
+                    columnChildBoxes?.Add((owner,
+                        Math.Max(0, c * colProgression),
+                        tops[owner] - colOrigin));
+                    owner.Lines.Clear();
+                    owner.Lines.Clear();
+                }
                 // Measured from the fragmentainer's own top, which sits at
                 // |blockOffsetBase| when a column set follows a spanner.
                 maxBottom = Math.Max(maxBottom, rel);

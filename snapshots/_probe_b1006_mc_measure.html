@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+body{font-family:Arial;font-size:14px;margin:8px}
+.mc{column-count:2;column-gap:20px;width:220px;background:#eef;padding:9px;margin-bottom:6px}
+.mc p{margin:0;background:#ffd}
+.mc .blk{background:#8df}
+</style></head><body>
+<div class="mc" id="m1"><p id="p1">p1 block child fills column width</p></div>
+<div class="mc" id="m2"><div class="blk" id="b1">div block child fills column width too</div></div>
+<pre id="out"></pre>
+<script>
+var out=[];
+['p1','b1'].forEach(function(id){
+  var e=document.getElementById(id);
+  var r=e.getBoundingClientRect();
+  out.push(id+' w='+e.offsetWidth+' rect='+Math.round(r.width)+'x'+Math.round(r.height)+'@'+Math.round(r.left)+','+Math.round(r.top)+' bg='+getComputedStyle(e).backgroundColor);
+});
+['m1','m2'].forEach(function(id){
+  var e=document.getElementById(id);
+  out.push(id+' sw='+e.scrollWidth+' cols='+getComputedStyle(e).columnCount+' colw='+getComputedStyle(e).columnWidth);
+});
+document.getElementById('out').textContent=out.join('\n');
+</script>
+</body></html>

@@ -2528,7 +2528,16 @@ private static SKBlendMode MixBlendModeToSkBlendMode(MixBlendModeType mode) => m
         foreach (var child in element.Children)
         {
             if (child is TextNode textNode)
+            {
+                // A multicol block child's text lives in the container's anonymous column boxes
+                // (the child's line boxes were merged into the container so the columns could
+                // distribute them), so this box carries none of its own. Its raw-text fallback
+                // would redraw the same text full-width on top of the column layout — skip it
+                // (CSS Multi-Column 1 §3: the box is split across the columns but is one box).
+                if (box.Parent?.IsMultiColumn == true)
+                    continue;
                 DrawTextNode(textNode, box, style);
+            }
         }
     }
 
