@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><body>
+<style>table{border-collapse:collapse;margin-bottom:8px}td{border:1px solid #333;padding:4px}</style>
+<table id="t2">bare text directly in table</table>
+<table id="t3"><tr><td>cell1</td></tr>div directly in table</table>
+<pre id="o">PENDING</pre>
+<script>
+var o=[];
+var t2=document.getElementById('t2');
+o.push('t2 rect='+JSON.stringify(t2.getBoundingClientRect()));
+// the anonymous cell wrapping bare text
+var kids=t2.children;
+o.push('t2 children='+kids.length);
+for(var i=0;i<kids.length;i++) o.push('  child['+i+']='+kids[i].tagName+' rect='+JSON.stringify(kids[i].getBoundingClientRect()));
+// text node's parent chain via Range
+var r=document.createRange(); r.selectNodeContents(t2);
+var rects=r.getClientRects();
+o.push('t2 text rects='+rects.length+(rects.length?' first='+JSON.stringify(rects[0]):''));
+document.getElementById('o').textContent=o.join('\n');
+</script></body></html>
