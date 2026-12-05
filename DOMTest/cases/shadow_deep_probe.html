@@ -1,0 +1,37 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. composedPath ───────────────────────────────────────────────────
+    eq('A1 composedPath includes the host element',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<button id=\'b\'>x</button>";var root=document.getElementById("host");root.appendChild(d);var btn=sr.querySelector("#b");var hasHost=false;btn.addEventListener("click",function(e){hasHost=e.composedPath().indexOf(d)>=0;});btn.click();var r=hasHost;root.innerHTML="";return r;})()'), 'true');
+    eq('A2 composedPath has multiple entries for a nested shadow',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<button id=\'b\'>x</button>";var root=document.getElementById("host");root.appendChild(d);var btn=sr.querySelector("#b");var len=0;btn.addEventListener("click",function(e){len=e.composedPath().length;});btn.click();var r=len>1;root.innerHTML="";return r;})()'), 'true');
+
+    // ── B. named slots ────────────────────────────────────────────────────
+    eq('B1 slot name matches slot attribute',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<slot name=\'a\'></slot><slot name=\'b\'></slot>";d.innerHTML="<span slot=\'b\'>to-b</span><span slot=\'a\'>to-a</span>";document.getElementById("host").appendChild(d);var sa=sr.querySelectorAll("slot")[0],sb=sr.querySelectorAll("slot")[1];var r=sa.assignedNodes().length+"/"+sb.assignedNodes().length;d.remove();return r;})()'), '1/1');
+    eq('B2 assignedElements counts slotted children',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<slot name=\'x\'></slot>";d.innerHTML="<div slot=\'x\'>one</div><div slot=\'x\'>two</div>";document.getElementById("host").appendChild(d);var n=sr.querySelector("slot").assignedElements();var r=n.length;d.remove();return r;})()'), '2');
+
+    // ── C. delegatesFocus / shadow root mode ──────────────────────────────
+    eq('C1 delegatesFocus is reflected on the shadow root',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open",delegatesFocus:true});return sr.delegatesFocus;})()'), 'true');
+    eq('C2 shadow root mode reads back',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});return sr.mode;})()'), 'open');
+    eq('C3 a closed shadow root is null from outside',
+       ev('(function(){var d=document.createElement("div");d.attachShadow({mode:"closed"});return d.shadowRoot;})()'), 'null');
+
+    // ── D. slotchange ─────────────────────────────────────────────────────
+    // Chrome fires slotchange asynchronously (queued task) when slotted content is added.
+    // Documents a real gap: the engine does not dispatch slotchange at all yet.
+    eq('D1 slotchange fires when slotted content is added',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<slot></slot>";document.getElementById("host").appendChild(d);var fired=false;sr.querySelector("slot").addEventListener("slotchange",function(){fired=true;});d.innerHTML="<p>new</p>";return new Promise(function(res){setTimeout(function(){res(fired);d.remove();},0);});})()'), 'true');
+
+    // ── E. assignedNodes options ──────────────────────────────────────────
+    eq('E1 assignedNodes({flatten:false}) returns the slotted nodes',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<slot></slot>";d.innerHTML="<p>light</p>";document.getElementById("host").appendChild(d);var n=sr.querySelector("slot").assignedNodes({flatten:false});var r=n.length;d.remove();return r;})()'), '1');
+})();
+</script>
+</body></html>
