@@ -727,8 +727,10 @@ public partial class ElementHost : IDomPrototypeHost
     public void click()
     {
         // HTML §4.11.4 / §4.10.6: the invoker's activation behavior is the click's default action —
-        // it runs after the listeners, and a canceled click does not run it.
-        if (DispatchEvent(new ScriptEvent("click", this)))
+        // it runs after the listeners, and a canceled click does not run it. The click event is
+        // composed (UI Events §3.1), so it crosses a shadow boundary.
+        var evt = new ScriptEvent("click", this) { composed = true };
+        if (DispatchEvent(evt))
         {
             RunInvokerActivation();
             RunSummaryActivation();

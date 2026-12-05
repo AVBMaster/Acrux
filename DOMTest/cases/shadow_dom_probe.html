@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. Shadow DOM creation ────────────────────────────────────────────
+    eq('A1 attachShadow open mode returns the root',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});return sr.mode;})()'), 'open');
+    eq('A2 attachShadow closed mode makes shadowRoot null',
+       ev('(function(){var d=document.createElement("div");d.attachShadow({mode:"closed"});return String(d.shadowRoot);})()'), 'null');
+    eq('A3 attachShadow twice throws NotSupportedError',
+       ev('(function(){var d=document.createElement("div");d.attachShadow({mode:"open"});try{d.attachShadow({mode:"open"});return "no-throw";}catch(e){return e.name;}})()'), 'NotSupportedError');
+
+    // ── B. shadow root content ────────────────────────────────────────────
+    eq('B1 shadow root innerHTML creates children',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<p>shadow content</p>";return sr.children.length;})()'), '1');
+    eq('B2 shadowRoot.host points back to the host element',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});return sr.host===d;})()'), 'true');
+
+    // ── C. shadow DOM isolation ───────────────────────────────────────────
+    eq('C1 shadow DOM ids are isolated from the document',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<span id=\'shadow-id\'>shadow</span>";var found=document.getElementById("shadow-id");var r=found===null;d.remove();return r;})()'), 'true');
+    eq('C2 composed events cross the shadow boundary',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<button id=\'btn\'>click</button>";var root=document.getElementById("host");root.appendChild(d);var target=null;root.addEventListener("click",function(e){target=e.target.tagName;});sr.querySelector("#btn").click();var r=target;root.innerHTML="";return r;})()'), 'DIV');
+
+    // ── D. slots ──────────────────────────────────────────────────────────
+    eq('D1 a default slot collects the light DOM children',
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<slot></slot>";d.innerHTML="<p>light DOM</p>";document.getElementById("host").appendChild(d);var n=sr.querySelector("slot").assignedNodes().length;d.remove();return n;})()'), '1');
+
+    // ── E. custom elements ────────────────────────────────────────────────
+    eq('E1 customElements.get returns the defined class',
+       ev('(function(){class MyEl extends HTMLElement{}customElements.define("ce-probe-a",MyEl);return customElements.get("ce-probe-a")===MyEl;})()'), 'true');
+    eq('E2 createElement on a custom element uppercases the tag',
+       ev('(function(){class MyEl extends HTMLElement{}customElements.define("ce-probe-b",MyEl);return document.createElement("ce-probe-b").tagName;})()'), 'CE-PROBE-B');
+    eq('E3 connectedCallback fires when inserted',
+       ev('(function(){var log=[];class C extends HTMLElement{connectedCallback(){log.push("connected");}}customElements.define("ce-probe-c",C);var el=document.createElement("ce-probe-c");document.getElementById("host").appendChild(el);var r=log.join(",");el.remove();return r;})()'), 'connected');
+
+    // ── F. template element ───────────────────────────────────────────────
+    eq('F1 template.content holds the parsed children',
+       ev('(function(){var t=document.createElement("template");t.innerHTML="<p>template content</p>";return t.content.children.length;})()'), '1');
+    eq('F2 cloning template.content yields the children',
+       ev('(function(){var t=document.createElement("template");t.innerHTML="<p>template</p>";return t.content.cloneNode(true).children.length;})()'), '1');
+})();
+</script>
+</body></html>
