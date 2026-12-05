@@ -1,0 +1,61 @@
+<!DOCTYPE html><html><body><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. Headers ─────────────────────────────────────────────────────────
+    eq('A1 Headers.get is case-insensitive',
+       ev('(function(){var h=new Headers();h.set("Content-Type","text/plain");return h.get("content-type");})()'), 'text/plain');
+    eq('A2 Headers.append joins duplicates with a comma-space',
+       ev('(function(){var h=new Headers();h.append("x","1");h.append("x","2");return h.get("x");})()'), '1, 2');
+    eq('A3 Headers.has is case-insensitive',
+       ev('(function(){var h=new Headers();h.set("X-A","1");return h.has("x-a");})()'), 'true');
+    eq('A4 Headers.delete removes the header',
+       ev('(function(){var h=new Headers();h.set("X-A","1");h.delete("x-a");return h.has("X-A");})()'), 'false');
+    eq('A5 Headers.forEach walks name=value pairs',
+       ev('(function(){var h=new Headers();h.append("a","1");h.append("b","2");var out=[];h.forEach(function(v,k){out.push(k+"="+v);});return out.join(",");})()'), 'a=1,b=2');
+    eq('A6 Headers from an object literal',
+       ev('(function(){var h=new Headers({"X-A":"1"});return h.get("x-a");})()'), '1');
+
+    // ── B. URL manipulation ────────────────────────────────────────────────
+    eq('B1 searchParams.set rewrites the query',
+       ev('(function(){var u=new URL("http://x.com/p?a=1&b=2");u.searchParams.set("a","9");return u.search;})()'), '?a=9&b=2');
+    eq('B2 searchParams.delete removes a param',
+       ev('(function(){var u=new URL("http://x.com/p?a=1&b=2");u.searchParams.delete("a");return u.search;})()'), '?b=2');
+    eq('B3 setting hash rewrites the href',
+       ev('(function(){var u=new URL("http://x.com/p#old");u.hash="new";return u.href;})()'), 'http://x.com/p#new');
+    eq('B4 setting hostname rewrites the href',
+       ev('(function(){var u=new URL("http://old.com/p");u.hostname="new.com";return u.href;})()'), 'http://new.com/p');
+    eq('B5 toString returns the full URL',
+       ev('new URL("http://x.com/p?q=1").toString()'), 'http://x.com/p?q=1');
+    eq('B6 origin omits the default port',
+       ev('new URL("https://x.com:443/p").origin'), 'https://x.com');
+
+    // ── C. Promise combinators surface ─────────────────────────────────────
+    eq('C1 Promise.all returns a Promise', ev('Promise.all([Promise.resolve(1)]) instanceof Promise'), 'true');
+    eq('C2 Promise.race is a function', ev('typeof Promise.race'), 'function');
+    eq('C3 Promise.allSettled is a function', ev('typeof Promise.allSettled'), 'function');
+    eq('C4 Promise.any is a function', ev('typeof Promise.any'), 'function');
+    eq('C5 then returns a new promise', ev('(function(){var p=Promise.resolve(1);var q=p.then(function(v){return v+1;});return p!==q;})()'), 'true');
+    eq('C6 catch returns a Promise', ev('Promise.reject(new Error("e")).catch(function(){}) instanceof Promise'), 'true');
+
+    // ── D. structuredClone ─────────────────────────────────────────────────
+    eq('D1 structuredClone copies nested arrays', ev('JSON.stringify(structuredClone([1,[2,3]]))'), '[1,[2,3]]');
+    eq('D2 structuredClone copies a Map', ev('(function(){var m=new Map([["a",1]]);return structuredClone(m).get("a");})()'), '1');
+    eq('D3 structuredClone copies a Set', ev('structuredClone(new Set([1,2,3])).size'), '3');
+    eq('D4 structuredClone copies a Date by value', ev('structuredClone(new Date(1000)).getTime()'), '1000');
+    eq('D5 structuredClone throws DataCloneError on a function',
+       ev('(function(){try{structuredClone(function(){});return "no-throw";}catch(e){return e.name;}})()'), 'DataCloneError');
+
+    // ── E. AbortController / AbortSignal ───────────────────────────────────
+    eq('E1 abort carries the reason', ev('(function(){var c=new AbortController();c.abort("reason");return c.signal.reason;})()'), 'reason');
+    eq('E2 abort sets signal.aborted', ev('(function(){var c=new AbortController();c.abort();return c.signal.aborted;})()'), 'true');
+    eq('E3 throwIfAborted throws the raw reason when aborted with one',
+       ev('(function(){var c=new AbortController();c.abort("x");try{c.signal.throwIfAborted();return "no-throw";}catch(e){return e.name;}})()'), 'undefined');
+    eq('E4 throwIfAborted throws AbortError when aborted without a reason',
+       ev('(function(){var c=new AbortController();c.abort();try{c.signal.throwIfAborted();return "no-throw";}catch(e){return e.name;}})()'), 'AbortError');
+    eq('E5 throwIfAborted returns undefined before abort',
+       ev('(function(){var c=new AbortController();return String(c.signal.throwIfAborted());})()'), 'undefined');
+})();
+</script>
+</body></html>
