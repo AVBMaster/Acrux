@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body><div id="t">
+<span id="a" style="color:color-mix(in srgb,red,blue)">x</span>
+<span id="b" style="color:rgb(0 128 255 / 0.5)">x</span>
+<span id="c" style="color:hsl(120 50% 50%)">x</span>
+<span id="d" style="color:lab(50% 40 0)">x</span>
+<span id="e" style="background:linear-gradient(to right,red,green)">x</span>
+<span id="f" style="background:radial-gradient(circle,red,blue)">x</span>
+<span id="g" style="background:conic-gradient(red,yellow,green)">x</span>
+<span id="h" style="color:oklch(0.7 0.1 200)">x</span>
+<span id="i" style="color:light-dark(red,blue)">x</span>
+<span id="j" style="color:currentColor">x</span>
+</div><pre id="o">PENDING</pre>
+<script>
+var P=['color','backgroundColor','backgroundImage'];
+var ids=['a','b','c','d','e','f','g','h','i','j'];
+var out=[];
+ids.forEach(function(id){
+  var cs=getComputedStyle(document.getElementById(id));
+  out.push(id+':color='+cs.color+' | bgImg='+cs.backgroundImage);
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
