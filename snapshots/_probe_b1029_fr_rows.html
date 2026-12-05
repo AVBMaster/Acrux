@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><body><div id="t" style="width:200px">
+<div id="a" style="display:grid;grid-template-rows:1fr 2fr">x</div>
+<div id="b" style="display:grid;grid-template-rows:1fr 1fr">x</div>
+<div id="c" style="display:grid;grid-template-rows:2fr 1fr">x</div>
+<div id="d" style="display:grid;grid-template-rows:1fr">x</div>
+<div id="e" style="display:grid;grid-template-rows:1fr 2fr;grid-template-columns:1fr 1fr"><i>a</i><i>b</i></div>
+<div id="f" style="height:60px;display:grid;grid-template-rows:1fr 2fr">x</div>
+</div><pre id="o">PENDING</pre>
+<script>
+var ids=['a','b','c','d','e','f'];
+var out=[];
+ids.forEach(function(id){
+  var cs=getComputedStyle(document.getElementById(id));
+  out.push(id+':'+cs.gridTemplateRows+' | h='+document.getElementById(id).offsetHeight);
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>

@@ -1,0 +1,54 @@
+<!DOCTYPE html><html><head><style>
+body { font: 13px sans-serif; }
+#a { filter: blur(2px); }
+#b { backdrop-filter: brightness(1.2); }
+#c { mask-image: linear-gradient(black, transparent); }
+#d { shape-outside: circle(); }
+#e { clip-path: inset(10px); }
+#f { mix-blend-mode: multiply; }
+#g { will-change: transform; }
+#h { contain: content; }
+#i { isolation: isolate; }
+#j { text-decoration-skip-ink: auto; }
+#k { text-underline-offset: 3px; }
+#l { text-decoration-thickness: auto; }
+#m { paint-order: fill stroke; }
+#n { text-emphasis: dot; }
+#o { white-space: pre-line; }
+#p { text-align-last: center; }
+#q { letter-spacing: normal; }
+#r { word-spacing: 2px; }
+#s { font-kerning: auto; }
+#t { font-feature-settings: "liga"; }
+</style></head><body>
+<div id="a">blur</div>
+<div id="b">backdrop</div>
+<div id="c">mask</div>
+<div id="d">shape</div>
+<div id="e">clip</div>
+<div id="f">blend</div>
+<div id="g">will-change</div>
+<div id="h">contain</div>
+<div id="i">isolation</div>
+<div id="j">skip-ink</div>
+<div id="k">underline-offset</div>
+<div id="l">deco-thickness</div>
+<div id="m">paint-order</div>
+<div id="n">emphasis</div>
+<div id="o">pre-line</div>
+<div id="p">last-center</div>
+<div id="q">letter-norm</div>
+<div id="r">word-2px</div>
+<div id="s">kerning</div>
+<div id="t">feature-liga</div>
+<pre id="out">PENDING</pre>
+<script>
+var props = ['filter','backdrop-filter','mask-image','shape-outside','clip-path','mix-blend-mode','will-change','contain','isolation','text-decoration-skip-ink','text-underline-offset','text-decoration-thickness','paint-order','text-emphasis','white-space','text-align-last','letter-spacing','word-spacing','font-kerning','font-feature-settings'];
+var ids = ['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','t'];
+var lines = [];
+for (var i = 0; i < ids.length; i++) {
+    var cs = getComputedStyle(document.getElementById(ids[i]));
+    lines.push(ids[i] + ': ' + cs.getPropertyValue(props[i]));
+}
+document.getElementById('out').textContent = lines.join('\n');
+</script></body></html>

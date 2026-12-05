@@ -116,7 +116,7 @@ public class GridLayoutAlgorithm
         // PositionItems reuses these boxes instead of laying out a second time.
         MeasureItems(items, explicitColumns, columnGap, containerBox);
 
-        ResolveTracks(explicitRows, items, _containerHeight, rowGap, isColumn: false, _containerStyle.AlignContent.ToString());
+        ResolveTracks(explicitRows, items, _containerHeight, rowGap, isColumn: false, _containerStyle.AlignContent.ToString(), _containerHeightAuto);
 
         PositionItems(items, explicitColumns, explicitRows, containerBox, columnGap, rowGap);
 
@@ -1009,7 +1009,7 @@ public class GridLayoutAlgorithm
         _ => Math.Max(baseMin, maxContrib),
     };
 
-    private void ResolveTracks(List<GridTrack> tracks, List<GridItem> items, float containerSize, float gap, bool isColumn, string contentAlignment = "normal")
+    private void ResolveTracks(List<GridTrack> tracks, List<GridItem> items, float containerSize, float gap, bool isColumn, string contentAlignment = "normal", bool containerIndefinite = false)
     {
         if (tracks.Count == 0) return;
 
@@ -1194,7 +1194,7 @@ public class GridLayoutAlgorithm
         // Step 5: Expand flexible (fr) tracks
         if (freeSpace > 0 || tracks.Any(t => t.SizeType == TrackSizeType.Fraction))
         {
-            ExpandFlexibleTracks(tracks, containerSize, freeSpace, totalGap);
+            ExpandFlexibleTracks(tracks, containerSize, freeSpace, totalGap, containerIndefinite);
         }
 
         // Clamp
@@ -1223,12 +1223,34 @@ public class GridLayoutAlgorithm
     /// automatic minimum sizes), so such a track is frozen at that base size and the
     /// remaining space is divided again.
     /// </summary>
-    private static void ExpandFlexibleTracks(List<GridTrack> tracks, float containerSize, float freeSpace, float totalGap)
+    private static void ExpandFlexibleTracks(List<GridTrack> tracks, float containerSize, float freeSpace, float totalGap, bool containerIndefinite = false)
     {
-        // Under an indefinite (max-content) container there is no free space to
-        // distribute, so flexible tracks keep their base size (their content
-        // contribution) rather than expanding to infinity.
-        if (float.IsInfinity(containerSize)) return;
+        // Under an indefinite container (an auto-height grid) there is no free space to
+        // distribute. §12.7 still resolves the fr unit as the largest baseᵢ / factorᵢ
+        // (the base each item set), and every fr track takes factorᵢ × unit — so
+        // '1fr 2fr' on an auto-height grid gives the content height to both tracks,
+        // not '0px 0px' (measured against Edge b1029).
+        if (containerIndefinite)
+        {
+            float frUnit = 0;
+            for (int i = 0; i < tracks.Count; i++)
+            {
+                if (!IsFlexible(tracks[i])) continue;
+                float f = FrFactor(tracks[i]);
+                if (f > 0)
+                    frUnit = Math.Max(frUnit, tracks[i].BaseSize / f);
+            }
+            if (frUnit > 0)
+            {
+                for (int i = 0; i < tracks.Count; i++)
+                {
+                    if (!IsFlexible(tracks[i])) continue;
+                    float f = FrFactor(tracks[i]);
+                    tracks[i].BaseSize = Math.Max(tracks[i].BaseSize, f * frUnit);
+                }
+            }
+            return;
+        }
         var flexible = new bool[tracks.Count];
         float totalFr = 0;
         float nonFrUsed = 0;
@@ -1365,6 +1387,13 @@ public class GridLayoutAlgorithm
                 break;
             case TrackSizeType.MinMax:
                 track.BaseSize = Math.Clamp(contribution, track.BaseSize, track.GrowLimit);
+                break;
+            case TrackSizeType.Fraction:
+                // An fr track's base is the floor its item's content sets (§12.4): under a
+                // definite container the fr expansion distributes free space on top of it,
+                // and under an indefinite one (an auto-height grid) that base is the only
+                // size the track gets, so '1fr 2fr' reads the item height, not 0.
+                track.BaseSize = Math.Max(track.BaseSize, contribution);
                 break;
         }
     }
