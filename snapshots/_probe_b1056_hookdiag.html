@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><body><div id="host"></div><pre id="o">PENDING</pre><script>
+var d=document.createElement("div");
+var sr=d.attachShadow({mode:"open"});
+sr.innerHTML="<slot></slot>";
+document.getElementById("host").appendChild(d);
+var slot=sr.querySelector("slot");
+var fired=false;
+slot.addEventListener("slotchange",function(){fired=true;});
+// 关键：把 d 挂到 host（有 shadow host 的祖先链）之前 vs 之后设 innerHTML
+d.innerHTML="<p>new</p>";
+setTimeout(function(){
+  // 复检：现在 d 在 host 下，host 无 shadow。slot 的 getRootNode().host 是 d。
+  // 若我的 hook 触发，fired 应为 true。再手动触发一次确认 listener 仍活着。
+  var manual=false;
+  slot.addEventListener("slotchange",function(){manual=true;});
+  slot.dispatchEvent(new Event("slotchange"));
+  document.getElementById("o").textContent="asyncFired="+fired+"|manual="+manual+"|hostShadow="+(document.getElementById("host").shadowRoot!==null)+"|dShadow="+(d.shadowRoot!==null);
+},60);
+</script></body></html>

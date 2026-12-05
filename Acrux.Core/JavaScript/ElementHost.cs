@@ -146,6 +146,10 @@ public partial class ElementHost : IDomPrototypeHost
             _element.Children.Clear();
             foreach (var child in parsed)
                 _element.AppendChild(child);
+            // The clear above bypasses RemoveChild, so the slot-change watcher has to be told about
+            // the host's new child list here too (HTML §13.4 / DOM §4.3.11: a slot fires slotchange
+            // when the nodes assigned to it change).
+            Acrux.Core.Dom.SlotChangeTracker.NoteChildList(_element);
         }
     }
 

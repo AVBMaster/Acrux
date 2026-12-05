@@ -351,6 +351,7 @@ public abstract class Node : EventTarget
         CustomElements.Inserted(child, previousOwner);
         DomMutationTracker.NoteChildList(this, new[] { child }, EmptyChildren, frame, null);
         DomMutationTracker.Notify();
+        SlotChangeTracker.NoteChildList(this);
         return child;
     }
 
@@ -389,6 +390,7 @@ public abstract class Node : EventTarget
         CustomElements.Inserted(newChild, previousOwner);
         DomMutationTracker.NoteChildList(this, new[] { newChild }, EmptyChildren, frame, refChild);
         DomMutationTracker.Notify();
+        SlotChangeTracker.NoteChildList(this);
         return newChild;
     }
 
@@ -404,6 +406,7 @@ public abstract class Node : EventTarget
         CustomElements.Removed(child);
         DomMutationTracker.NoteChildList(this, EmptyChildren, new[] { child }, frame.Item1, frame.Item2);
         DomMutationTracker.Notify();
+        SlotChangeTracker.NoteChildList(this);
         return child;
     }
 
@@ -441,6 +444,7 @@ public abstract class Node : EventTarget
         DomMutationTracker.NoteChildList(this, new[] { newChild }, new[] { oldChild },
             frame.Item1, frame.Item2);
         DomMutationTracker.Notify();
+        SlotChangeTracker.NoteChildList(this);
         return oldChild;
     }
 
@@ -487,6 +491,7 @@ public abstract class Node : EventTarget
             MarkParentLayoutDirty();
             DomMutationTracker.NoteChildList(this, added, removed, null, null);
             DomMutationTracker.Notify();
+            SlotChangeTracker.NoteChildList(this);
         }
     }
 

@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><body><div id="host"></div><pre id="o">PENDING</pre><script>
+var d=document.createElement("div");
+var sr=d.attachShadow({mode:"open"});
+sr.innerHTML="<slot></slot>";
+document.getElementById("host").appendChild(d);
+var log=[];
+sr.querySelector("slot").addEventListener("slotchange",function(){log.push("add");});
+d.innerHTML="<p>new</p>";
+setTimeout(function(){
+  d.innerHTML="";
+  sr.querySelector("slot").addEventListener("slotchange",function(){log.push("remove");});
+  setTimeout(function(){
+    document.getElementById("o").textContent="fired="+log.join(",")+"|count="+log.length;
+  },30);
+},30);
+</script></body></html>
