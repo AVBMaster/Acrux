@@ -42,6 +42,14 @@ public static class LengthUtils
 
         if (length is PixelLength pl)
         {
+            // During a min-content measurement a definite width does not answer the
+            // minimum: the minimum is what the content cannot break below, and an
+            // explicit width must not override the shrunk constraint space. Returning
+            // indefinite here makes the caller fall back to the (1px) available size,
+            // which is what lets an empty item's min-content be 0 and so lets a flex
+            // item with 'width:200px;flex-shrink:1' shrink (measured against Chrome).
+            if (InlineLayoutAlgorithm.InMinContentProbe)
+                return IndefiniteSize;
             float value = pl.Value;
             if (style.BoxSizing == BoxSizingType.BorderBox)
                 value = Math.Max(borderPadding.HorizontalSum, value);
