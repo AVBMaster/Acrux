@@ -1,0 +1,41 @@
+<!DOCTYPE html><html><body><div id="host" style="margin:0;position:relative;"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. grid-column:span ───────────────────────────────────────────────
+    eq('A1 grid-column:span 2 makes an item two columns wide',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-columns:100px 100px 100px;");p.innerHTML="<div id=\'a\' style=\'grid-column:span 2;height:20px\'>A</div><div id=\'b\' style=\'height:20px\'>B</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=a.offsetWidth+"/"+(b.getBoundingClientRect().left-a.getBoundingClientRect().left);p.remove();return r;})()'), '200/200');
+
+    // ── B. grid-row:span ──────────────────────────────────────────────────
+    eq('B1 grid-row:span 2 makes an item two rows tall',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-columns:100px 100px;grid-auto-rows:30px;");p.innerHTML="<div id=\'a\' style=\'grid-row:span 2\'>A</div><div id=\'b\'>B</div><div id=\'c\'>C</div><div id=\'d\'>D</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),d=p.querySelector("#d");var r=a.offsetHeight+"/"+(d.getBoundingClientRect().top-a.getBoundingClientRect().top);p.remove();return r;})()'), '60/60');
+
+    // ── C. grid-template-rows ─────────────────────────────────────────────
+    eq('C1 grid-template-rows sets explicit row heights',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-rows:50px 100px;");p.innerHTML="<div id=\'a\'>A</div><div id=\'b\'>B</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=a.offsetHeight+"/"+b.offsetHeight;p.remove();return r;})()'), '50/100');
+
+    // ── D. justify-items / align-items ────────────────────────────────────
+    eq('D1 justify-items:center centers an item in its column',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-columns:200px;justify-items:center;");p.innerHTML="<div id=\'a\' style=\'width:50px;height:20px\'>A</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a");var l=a.getBoundingClientRect().left-p.getBoundingClientRect().left;p.remove();return l;})()'), '75');
+    eq('D2 align-items:center centers an item in its row',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-rows:100px;align-items:center;");p.innerHTML="<div id=\'a\' style=\'height:40px\'>A</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a");var t=a.getBoundingClientRect().top-p.getBoundingClientRect().top;p.remove();return t;})()'), '30');
+
+    // ── E. column-gap ─────────────────────────────────────────────────────
+    eq('E1 column-gap puts space between grid columns',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-columns:100px 100px;column-gap:30px;");p.innerHTML="<div id=\'a\'>A</div><div id=\'b\'>B</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var g=b.getBoundingClientRect().left-a.getBoundingClientRect().right;p.remove();return g;})()'), '30');
+
+    // ── F. fr units ───────────────────────────────────────────────────────
+    eq('F1 1fr 1fr splits the container equally',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-columns:1fr 1fr;width:400px;");p.innerHTML="<div id=\'a\'>A</div><div id=\'b\'>B</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=a.offsetWidth+"/"+b.offsetWidth;p.remove();return r;})()'), '200/200');
+
+    // ── G. minmax ─────────────────────────────────────────────────────────
+    eq('G1 minmax(50px,200px) resolves to the max when the track is free',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-columns:minmax(50px,200px);width:400px;");p.innerHTML="<div id=\'a\'>A</div>";document.getElementById("host").appendChild(p);var w=p.querySelector("#a").offsetWidth;p.remove();return w;})()'), '200');
+
+    // ── H. implicit rows from grid-auto-rows ──────────────────────────────
+    eq('H1 grid-auto-rows sizes implicitly-created rows',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-columns:100px 100px;grid-auto-rows:40px;");p.innerHTML="<div id=\'a\'>A</div><div id=\'b\'>B</div><div id=\'c\'>C</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),c=p.querySelector("#c");var r=c.getBoundingClientRect().top-a.getBoundingClientRect().top;p.remove();return r;})()'), '40');
+})();
+</script>
+</body></html>
