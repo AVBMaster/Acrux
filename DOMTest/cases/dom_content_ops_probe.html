@@ -1,0 +1,63 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. textContent vs innerText ───────────────────────────────────────
+    eq('A1 textContent includes hidden text',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<span style=\'display:none\'>hidden</span><span>visible</span>";document.getElementById("host").appendChild(d);var r=d.textContent;d.remove();return r;})()'), 'hiddenvisible');
+    eq('A2 innerText excludes display:none text',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<span style=\'display:none\'>hidden</span><span>visible</span>";document.getElementById("host").appendChild(d);var r=d.innerText;d.remove();return r;})()'), 'visible');
+
+    // ── B. innerHTML edge cases ───────────────────────────────────────────
+    eq('B1 innerHTML decodes HTML entities',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="&lt;p&gt;";return d.textContent;})()'), '<p>');
+    eq('B2 innerHTML does not execute scripts',
+       ev('(function(){window.__executed=undefined;var d=document.createElement("div");d.innerHTML="<script>window.__executed=true;<\/script>";document.getElementById("host").appendChild(d);var r=window.__executed;d.remove();return r;})()'), 'undefined');
+    eq('B3 innerHTML creates a style element and a p',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<style>.x{color:red}</style><p>text</p>";return d.children.length;})()'), '2');
+
+    // ── C. outerHTML ──────────────────────────────────────────────────────
+    eq('C1 setting outerHTML replaces the element',
+       ev('(function(){var host=document.getElementById("host");var d=document.createElement("span");d.id="repl";host.appendChild(d);d.outerHTML="<p id=\'repl2\'>replaced</p>";var r=host.querySelector("#repl2").tagName;host.innerHTML="";return r;})()'), 'P');
+
+    // ── D. insertAdjacentHTML positions ───────────────────────────────────
+    eq('D1 beforeend appends inside the element',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>existing</p>";document.getElementById("host").appendChild(d);d.insertAdjacentHTML("beforeend","<span>appended</span>");var r=d.children.length;d.remove();return r;})()'), '2');
+    eq('D2 afterbegin prepends inside the element',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>existing</p>";document.getElementById("host").appendChild(d);d.insertAdjacentHTML("afterbegin","<span>prepended</span>");var r=d.children[0].tagName;d.remove();return r;})()'), 'SPAN');
+
+    // ── E. attributes ─────────────────────────────────────────────────────
+    eq('E1 setAttribute/getAttribute are case-insensitive on the name',
+       ev('(function(){var d=document.createElement("div");d.setAttribute("DATA-Foo","bar");return d.getAttribute("data-foo");})()'), 'bar');
+    eq('E2 removeAttribute on a missing attribute is a no-op',
+       ev('(function(){var d=document.createElement("div");d.removeAttribute("nonexistent");return d.hasAttribute("nonexistent");})()'), 'false');
+    eq('E3 an empty attribute value reads as an empty string',
+       ev('(function(){var d=document.createElement("input");d.setAttribute("disabled","");return d.hasAttribute("disabled")+"/"+d.getAttribute("disabled");})()'), 'true/');
+
+    // ── F. dataset ────────────────────────────────────────────────────────
+    eq('F1 dataset.foo maps to data-foo',
+       ev('(function(){var d=document.createElement("div");d.dataset.foo="bar";return d.getAttribute("data-foo");})()'), 'bar');
+    eq('F2 delete dataset.foo removes the attribute',
+       ev('(function(){var d=document.createElement("div");d.dataset.foo="bar";delete d.dataset.foo;return "foo" in d.dataset;})()'), 'false');
+    eq('F3 dataset reads dashed attribute names in camelCase',
+       ev('(function(){var d=document.createElement("div");d.setAttribute("data-my-value","42");return d.dataset.myValue;})()'), '42');
+
+    // ── G. classList ──────────────────────────────────────────────────────
+    eq('G1 classList.add takes multiple names, remove drops one',
+       ev('(function(){var d=document.createElement("div");d.classList.add("a","b");d.classList.remove("a");return d.className;})()'), 'b');
+    eq('G2 classList.toggle adds then removes',
+       ev('(function(){var d=document.createElement("div");d.classList.toggle("x");var afterAdd=d.classList.contains("x");d.classList.toggle("x");var afterRemove=d.classList.contains("x");return afterAdd+"/"+afterRemove;})()'), 'true/false');
+    eq('G3 classList.replace swaps a class',
+       ev('(function(){var d=document.createElement("div");d.classList.add("a");d.classList.replace("a","b");return d.className;})()'), 'b');
+
+    // ── H. createElement / createElementNS ────────────────────────────────
+    eq('H1 createElementNS returns the SVG namespace',
+       ev('document.createElementNS("http://www.w3.org/2000/svg","svg").namespaceURI'), 'http://www.w3.org/2000/svg');
+    eq('H2 createElement uppercases the tag name',
+       ev('document.createElement("DIV").tagName'), 'DIV');
+    eq('H3 createElement rejects an invalid name',
+       ev('(function(){try{document.createElement("<script>");return "no-throw";}catch(e){return e.name;}})()'), 'InvalidCharacterError');
+})();
+</script>
+</body></html>

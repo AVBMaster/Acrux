@@ -911,6 +911,10 @@ public abstract class Element : Node
         else if (node is Element el)
         {
             var display = el.ComputedStyle?.Display;
+            // HTML §4.4: 'innerText' reflects only what is rendered, so a 'display: none' subtree
+            // contributes nothing at all (measured: 'hidden' inside display:none is not in innerText).
+            if (display == DisplayType.None)
+                return;
             if (display is DisplayType.Block or DisplayType.Flex or DisplayType.Grid or DisplayType.Table)
             {
                 if (sb.Length > 0 && sb[^1] != '\n')

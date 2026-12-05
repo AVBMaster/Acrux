@@ -13847,6 +13847,11 @@ public class JavaScriptEngine : IDisposable
                     for (var i = 0; i < children.length; i++) {
                         var child = children[i];
                         if (child.nodeType === 1) {
+                            // HTML §4.4: 'innerText' reflects only what is rendered, so a
+                            // 'display: none' subtree contributes nothing at all (measured:
+                            // 'hidden' inside display:none is not in innerText).
+                            var cstyle = child.style;
+                            if (cstyle && cstyle.display === 'none') continue;
                             var tag = String(child.tagName || '').toUpperCase();
                             if (tag === 'BR') { out += '\n'; continue; }
                             if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'NOSCRIPT') continue;
