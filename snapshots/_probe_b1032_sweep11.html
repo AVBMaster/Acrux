@@ -1,0 +1,33 @@
+<!DOCTYPE html><html><body><div id="t" style="width:200px">
+<div id="a" style="overflow-anchor:auto"></div>
+<div id="b" style="overscroll-behavior:contain"></div>
+<div id="c" style="scroll-behavior:smooth"></div>
+<div id="d" style="text-rendering:optimizeLegibility"></div>
+<div id="e" style="font-smooth:antialiased"></div>
+<div id="f" style="color-scheme:dark light"></div>
+<div id="g" style="forced-color-adjust:none"></div>
+<div id="h" style="print-color-adjust:exact"></div>
+<div id="i" style="touch-action:pan-y"></div>
+<div id="j" style="user-select:none"></div>
+<div id="k" style="caret-color:transparent"></div>
+<div id="l" style="outline-style:auto"></div>
+<div id="m" style="resize:both"></div>
+<div id="n" style="pointer-events:visiblePainted"></div>
+<div id="o" style="cursor:grab"></div>
+<div id="p" style="accent-color:rebeccapurple"></div>
+<div id="q" style="appearance:auto"></div>
+<div id="r" style="input-security:disc"></div>
+<div id="s" style="ruby-position:over"></div>
+<div id="u" style="ruby-align:center"></div>
+<div id="v" style="ruby-merge:collapse"></div>
+</div><pre id="o">PENDING</pre>
+<script>
+var P=['overflowAnchor','overscrollBehavior','scrollBehavior','textRendering','fontSmooth','colorScheme','forcedColorAdjust','printColorAdjust','touchAction','userSelect','caretColor','outlineStyle','resize','pointerEvents','cursor','accentColor','appearance','inputSecurity','rubyPosition','rubyAlign','rubyMerge'];
+var ids=['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','u','v'];
+var out=[];
+ids.forEach(function(id){
+  var cs=getComputedStyle(document.getElementById(id));
+  out.push(id+':'+P.map(function(p){return cs[p];}).join(','));
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
