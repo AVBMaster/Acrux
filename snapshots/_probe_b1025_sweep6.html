@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body><div id="t" style="width:200px;height:100px">
+<div id="a" style="position:absolute;inset:5px 10px">x</div>
+<div id="b" style="inset-block-start:3px">x</div>
+<div id="c" style="margin-block:4px">x</div>
+<div id="d" style="padding-inline:6px">x</div>
+<div id="e" style="border-block-width:2px">x</div>
+<div id="f" style="gap:5px 7px">x</div>
+<div id="g" style="place-items:center">x</div>
+<div id="h" style="place-content:space-around">x</div>
+<div id="i" style="place-self:end">x</div>
+<div id="j" style="flex-flow:row wrap">x</div>
+</div><pre id="o">PENDING</pre>
+<script>
+var P=['top','right','bottom','left','insetBlockStart','marginBlockStart','paddingInlineStart','borderBlockStartWidth','rowGap','columnGap','alignItems','justifyContent','alignSelf','flexDirection','flexWrap'];
+var ids=['a','b','c','d','e','f','g','h','i','j'];
+var out=[];
+ids.forEach(function(id){
+  var cs=getComputedStyle(document.getElementById(id));
+  out.push(id+':'+P.map(function(p){return cs[p];}).join(','));
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
