@@ -1,0 +1,47 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. Event delegation through a shared ancestor ──────────────────────
+    eq('A1 bubble listener on ancestor catches child click',
+       ev('(function(){var p=document.createElement("div");var c=document.createElement("button");p.appendChild(c);document.getElementById("host").appendChild(p);var hit=false;p.addEventListener("click",function(){hit=true;});c.click();var r=hit;p.remove();return r;})()'), 'true');
+    eq('A2 capture listener on ancestor catches child dispatch',
+       ev('(function(){var p=document.createElement("div");var c=document.createElement("button");p.appendChild(c);document.getElementById("host").appendChild(p);var hit=false;p.addEventListener("click",function(){hit=true;},{capture:true});c.dispatchEvent(new MouseEvent("click",{bubbles:true}));var r=hit;p.remove();return r;})()'), 'true');
+    eq('A3 non-bubbling custom event does not reach ancestor',
+       ev('(function(){var p=document.createElement("div");var c=document.createElement("button");p.appendChild(c);document.getElementById("host").appendChild(p);var hit=false;p.addEventListener("custom",function(){hit=true;});c.dispatchEvent(new Event("custom"));var r=hit;p.remove();return r;})()'), 'false');
+
+    // ── B. dispatchEvent return value ──────────────────────────────────────
+    eq('B1 returns true with no listener',
+       ev('document.createElement("div").dispatchEvent(new Event("x",{cancelable:true}))'), 'true');
+    eq('B2 returns false when a listener prevents default',
+       ev('(function(){var d=document.createElement("div");d.addEventListener("x",function(e){e.preventDefault();});return d.dispatchEvent(new Event("x",{cancelable:true}));})()'), 'false');
+
+    // ── C. composed flag at the shadow boundary ────────────────────────────
+    eq('C1 composed event reaches the light-DOM ancestor',
+       ev('(function(){var host=document.createElement("div");document.getElementById("host").appendChild(host);var sr=host.attachShadow({mode:"open"});var inner=document.createElement("button");sr.appendChild(inner);var reached=false;document.getElementById("host").addEventListener("click",function(){reached=true;});inner.dispatchEvent(new MouseEvent("click",{bubbles:true,composed:true}));host.remove();return reached;})()'), 'true');
+    eq('C2 non-composed event stops at the shadow boundary',
+       ev('(function(){var host=document.createElement("div");document.getElementById("host").appendChild(host);var sr=host.attachShadow({mode:"open"});var inner=document.createElement("button");sr.appendChild(inner);var reached=false;document.getElementById("host").addEventListener("custom",function(){reached=true;});inner.dispatchEvent(new Event("custom",{bubbles:true,composed:false}));host.remove();return reached;})()'), 'false');
+
+    // ── D. target vs currentTarget across the walk ─────────────────────────
+    eq('D1 capture-phase target is the dispatch origin',
+       ev('(function(){var p=document.createElement("div");var c=document.createElement("button");p.appendChild(c);document.getElementById("host").appendChild(p);var tgt=null;p.addEventListener("click",function(e){tgt=e.target;},{capture:true});c.dispatchEvent(new MouseEvent("click",{bubbles:true}));var r=tgt===c;p.remove();return r;})()'), 'true');
+    eq('D2 bubble currentTarget is the listener node',
+       ev('(function(){var p=document.createElement("div");var c=document.createElement("button");p.appendChild(c);document.getElementById("host").appendChild(p);var ct=null;p.addEventListener("click",function(e){ct=e.currentTarget;});c.dispatchEvent(new MouseEvent("click",{bubbles:true}));var r=ct===p;p.remove();return r;})()'), 'true');
+
+    // ── E. preventDefault semantics ────────────────────────────────────────
+    eq('E1 preventDefault suppresses the default submit',
+       ev('(function(){var f=document.createElement("form");document.getElementById("host").appendChild(f);var submitted=false;f.addEventListener("submit",function(e){e.preventDefault();});f.addEventListener("submit",function(){submitted=true;});f.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));var r=submitted;f.remove();return r;})()'), 'true');
+    eq('E2 defaultPrevented visible in a later listener',
+       ev('(function(){var d=document.createElement("div");var seen=null;d.addEventListener("x",function(e){e.preventDefault();});d.addEventListener("x",function(e){seen=e.defaultPrevented;});d.dispatchEvent(new Event("x",{cancelable:true}));return seen;})()'), 'true');
+
+    // ── F. capture as a bare boolean ───────────────────────────────────────
+    eq('F1 capture:true as a bare boolean registers the capture leg',
+       ev('(function(){var p=document.createElement("div");var c=document.createElement("button");p.appendChild(c);document.getElementById("host").appendChild(p);var o=[];p.addEventListener("x",function(){o.push("cap");},true);c.dispatchEvent(new Event("x",{bubbles:true}));var r=o.join(",");p.remove();return r;})()'), 'cap');
+
+    // ── G. nested dispatch re-entrancy ────────────────────────────────────
+    eq('G1 dispatching the same event type from inside its own listener',
+       ev('(function(){var d=document.createElement("div");document.getElementById("host").appendChild(d);var count=0;function handler(){count++;if(count===1)d.dispatchEvent(new Event("x"));}d.addEventListener("x",handler);d.dispatchEvent(new Event("x"));var r=count;d.remove();return r;})()'), '2');
+})();
+</script>
+</body></html>
