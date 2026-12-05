@@ -1,0 +1,47 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. input value / defaultValue ──────────────────────────────────────
+    eq('A1 defaultValue tracks the value attribute',
+       ev('(function(){var i=document.createElement("input");i.value="set";i.setAttribute("value","attr");return i.defaultValue;})()'), 'attr');
+    eq('A2 value and defaultValue diverge after a value write',
+       ev('(function(){var i=document.createElement("input");i.setAttribute("value","d");i.value="v";return i.value+"/"+i.defaultValue;})()'), 'v/d');
+
+    // ── B. checkbox checked vs defaultChecked ──────────────────────────────
+    eq('B1 programmatic checked=true does not write the checked attribute',
+       ev('(function(){var i=document.createElement("input");i.type="checkbox";i.checked=true;return i.checked+"/"+i.getAttribute("checked");})()'), 'true/null');
+    eq('B2 checked attribute seeds both checked and defaultChecked',
+       ev('(function(){var i=document.createElement("input");i.type="checkbox";i.setAttribute("checked","");return i.checked+"/"+i.defaultChecked;})()'), 'true/true');
+
+    // ── C. radio group exclusivity ─────────────────────────────────────────
+    eq('C1 checking one radio unchecks its group sibling',
+       ev('(function(){var host=document.getElementById("host");var a=document.createElement("input");a.type="radio";a.name="rg";a.checked=true;var b=document.createElement("input");b.type="radio";b.name="rg";host.appendChild(a);host.appendChild(b);b.checked=true;var r=a.checked+"/"+b.checked;a.remove();b.remove();return r;})()'), 'false/true');
+
+    // ── D. select ──────────────────────────────────────────────────────────
+    eq('D1 a select defaults to the first option value',
+       ev('(function(){var s=document.createElement("select");s.innerHTML="<option value=\'a\'>A</option><option value=\'b\'>B</option>";document.getElementById("host").appendChild(s);var r=s.value;s.remove();return r;})()'), 'a');
+    eq('D2 setting value moves selectedIndex',
+       ev('(function(){var s=document.createElement("select");s.innerHTML="<option value=\'a\'>A</option><option value=\'b\'>B</option>";document.getElementById("host").appendChild(s);s.value="b";var r=s.value+"/"+s.selectedIndex;s.remove();return r;})()'), 'b/1');
+    eq('D3 an out-of-range selectedIndex clamps to -1',
+       ev('(function(){var s=document.createElement("select");s.innerHTML="<option value=\'a\'>A</option>";document.getElementById("host").appendChild(s);s.selectedIndex=5;var r=s.selectedIndex;s.remove();return r;})()'), '-1');
+    eq('D4 a multiple select collects every selected option',
+       ev('(function(){var s=document.createElement("select");s.multiple=true;s.innerHTML="<option value=\'a\'>A</option><option value=\'b\'>B</option><option value=\'c\'>C</option>";document.getElementById("host").appendChild(s);s.options[0].selected=true;s.options[2].selected=true;var r=Array.from(s.selectedOptions).map(function(o){return o.value;}).join(",");s.remove();return r;})()'), 'a,c');
+
+    // ── E. textarea ────────────────────────────────────────────────────────
+    eq('E1 textarea defaultValue tracks its text content',
+       ev('(function(){var t=document.createElement("textarea");t.textContent="d";return t.value+"/"+t.defaultValue;})()'), 'd/d');
+    eq('E2 textarea.value write leaves defaultValue empty',
+       ev('(function(){var t=document.createElement("textarea");t.value="v";return t.value+"/"+t.defaultValue;})()'), 'v/');
+
+    // ── F. form.reset restores the default ─────────────────────────────────
+    eq('F1 form.reset restores the original value',
+       ev('(function(){var f=document.createElement("form");f.innerHTML="<input name=\'x\' value=\'orig\'>";document.getElementById("host").appendChild(f);var i=f.elements[0];i.value="changed";f.reset();var r=i.value;f.remove();return r;})()'), 'orig');
+
+    // ── G. label.htmlFor association ───────────────────────────────────────
+    eq('G1 label.control follows htmlFor',
+       ev('(function(){var l=document.createElement("label");l.htmlFor="ti";var i=document.createElement("input");i.id="ti";document.getElementById("host").appendChild(l);document.getElementById("host").appendChild(i);var r=l.control===i;l.remove();i.remove();return r;})()'), 'true');
+})();
+</script>
+</body></html>

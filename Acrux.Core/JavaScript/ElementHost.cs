@@ -2503,7 +2503,10 @@ public partial class ElementHost : IDomPrototypeHost
         set
         {
             var options = OptionElements();
-            if (value < 0)
+            // An out-of-range index (past the last option, or negative) selects nothing — the getter
+            // then answers -1 rather than falling back to the first option (measured: selectedIndex=5
+            // and =-5 on a two-option select both answer -1).
+            if (value < 0 || value >= options.Count)
             {
                 _explicitDeselect = true;
                 foreach (var opt in options) opt.RemoveAttribute("selected");
