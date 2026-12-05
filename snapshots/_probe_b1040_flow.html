@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><head><style>
+body{font:16px/1 sans-serif;margin:0}
+.w{width:220px;height:80px;background:#eee;position:relative;margin-bottom:6px}
+/* float 环绕 */
+#fl{width:200px;height:80px}
+#fl .f{float:left;width:60px;height:60px;background:rgb(255,128,0)}
+#fl .txt{font-size:14px}
+/* margin 塌陷 */
+#col{width:200px;height:80px;background:rgb(200,220,255)}
+#col .c1{height:20px;background:rgb(0,120,255);margin:10px 0}
+#col .c2{height:20px;background:rgb(0,180,0);margin:10px 0}
+/* inline 碎片 */
+#inl{width:200px;height:40px;font-size:16px;background:rgb(255,255,200)}
+#inl b{background:rgb(255,100,100)}
+</style></head><body>
+<div class="w" id="fl"><div class="f"></div><div class="txt">text wraps around the float here</div></div>
+<div class="w" id="col"><div class="c1"></div><div class="c2"></div></div>
+<div class="w" id="inl">some <b>bold inline</b> text</div>
+</body></html>
