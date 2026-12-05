@@ -1,0 +1,21 @@
+<!DOCTYPE html><html><body><div id="t" style="font:16px Arial">
+<span id="a" style="text-underline-offset:3px">x</span>
+<span id="b" style="text-decoration-thickness:2px">x</span>
+<span id="c" style="text-decoration-skip-ink:none">x</span>
+<span id="d" style="text-emphasis:dot">x</span>
+<span id="e" style="font-variant-numeric:tabular-nums">x</span>
+<span id="f" style="font-kerning:none">x</span>
+<span id="g" style="font-synthesis:weight">x</span>
+<span id="h" style="letter-spacing:0.5px">x</span>
+<span id="i" style="word-spacing:2px">x</span>
+</div><pre id="o">PENDING</pre>
+<script>
+var P=['textUnderlineOffset','textDecorationThickness','textDecorationSkipInk','textEmphasisStyle','fontVariantNumeric','fontKerning','fontSynthesisWeight','fontSynthesisStyle','fontSynthesisSmallCaps','letterSpacing','wordSpacing'];
+var ids=['a','b','c','d','e','f','g','h','i'];
+var out=[];
+ids.forEach(function(id){
+  var cs=getComputedStyle(document.getElementById(id));
+  out.push(id+':'+P.map(function(p){return cs[p];}).join(','));
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
