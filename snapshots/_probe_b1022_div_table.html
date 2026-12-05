@@ -1,0 +1,14 @@
+<!DOCTYPE html><html><body>
+<style>table{border-collapse:collapse;margin-bottom:8px}td{border:1px solid #333;padding:4px}</style>
+<table id="t3"><tr><td>cell1</td></tr><div id="dv">div directly in table</div></table>
+<pre id="o">PENDING</pre>
+<script>
+var t=document.getElementById('t3'); var dv=document.getElementById('dv');
+var o=[];
+o.push('t3 rect='+JSON.stringify(t.getBoundingClientRect()));
+o.push('dv rect='+JSON.stringify(dv.getBoundingClientRect()));
+o.push('dv offsetW='+dv.offsetWidth+' offsetH='+dv.offsetHeight+' parent='+dv.parentElement.tagName);
+o.push('t3 children='+t.children.length);
+for(var i=0;i<t.children.length;i++) o.push('  t3.child['+i+']='+t.children[i].tagName);
+document.getElementById('o').textContent=o.join('\n');
+</script></body></html>
