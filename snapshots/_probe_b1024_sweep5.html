@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body><div id="t" style="--x:10px;width:200px">
+<div id="a" style="width:var(--x)">x</div>
+<div id="b" style="counter-reset:c 3">x</div>
+<div id="c" style="counter-increment:c">x</div>
+<div id="d" style="column-count:2">x</div>
+<div id="e" style="tab-size:8">x</div>
+<div id="f" style="white-space:pre">x</div>
+<div id="g" style="text-align-last:right">x</div>
+<div id="h" style="scroll-behavior:smooth">x</div>
+<div id="i" style="overscroll-behavior:contain">x</div>
+<div id="j" style="font-size-adjust:0.5">x</div>
+</div><pre id="o">PENDING</pre>
+<script>
+var P=['width','counterReset','counterIncrement','columnCount','tabSize','whiteSpace','textAlignLast','scrollBehavior','overscrollBehavior','fontSizeAdjust'];
+var ids=['a','b','c','d','e','f','g','h','i','j'];
+var out=[];
+ids.forEach(function(id){
+  var cs=getComputedStyle(document.getElementById(id));
+  out.push(id+':'+P.map(function(p){return cs[p];}).join(','));
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
