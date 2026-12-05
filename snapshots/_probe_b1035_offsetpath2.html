@@ -1,0 +1,19 @@
+<!DOCTYPE html><html><body><div id="a"></div><pre id="o">PENDING</pre>
+<script>
+var el=document.getElementById('a');
+var log=[];
+function t(name, fn){ try{ var r=fn(); log.push(name+'=>'+r); }catch(e){ log.push(name+'!'+e.name+':'+e.message); } }
+// 1) inline style attribute set
+el.style.cssText="offset-path: path('M0,0 L10,10')";
+log.push('cssText='+JSON.stringify(el.style.cssText));
+log.push('offsetPath='+JSON.stringify(el.style.offsetPath));
+// 2) setProperty
+el.style.setProperty('offset-path','circle(50px at 10px 10px)');
+log.push('afterSetProperty offsetPath='+JSON.stringify(el.style.offsetPath));
+// 3) computed
+log.push('computed='+JSON.stringify(getComputedStyle(el).offsetPath));
+// 4) supports
+log.push('supports path='+CSS.supports('offset-path','path("M0 0")'));
+log.push('supports circle='+CSS.supports('offset-path','circle(50px)'));
+document.getElementById('o').textContent=log.join('\n');
+</script></body></html>

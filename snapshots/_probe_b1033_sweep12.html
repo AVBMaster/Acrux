@@ -1,0 +1,33 @@
+<!DOCTYPE html><html><body><div id="t" style="width:200px">
+<div id="a" style="filter:drop-shadow(2px 2px 2px red)"></div>
+<div id="b" style="filter:brightness(1.5) contrast(0.8)"></div>
+<div id="c" style="filter:saturate(2) hue-rotate(30deg)"></div>
+<div id="d" style="backdrop-filter:blur(3px)"></div>
+<div id="e" style="mask-image:url(x);mask-size:cover"></div>
+<div id="f" style="mask-composite:intersect"></div>
+<div id="g" style="mix-blend-mode:color"></div>
+<div id="h" style="background-blend-mode:multiply"></div>
+<div id="i" style="isolation:isolate"></div>
+<div id="j" style="transform:rotate(30deg) scale(2)"></div>
+<div id="k" style="transform:translate(10px,20px)"></div>
+<div id="l" style="perspective:500px"></div>
+<div id="m" style="transform-style:preserve-3d"></div>
+<div id="n" style="backface-visibility:hidden"></div>
+<div id="o" style="transition:all 0.3s ease-in"></div>
+<div id="p" style="animation:spin 1s linear infinite"></div>
+<div id="q" style="offset-path:path('M0,0 L10,10')"></div>
+<div id="r" style="offset-rotate:auto 30deg"></div>
+<div id="s" style="rotate:30deg"></div>
+<div id="u" style="translate:10px 20px"></div>
+<div id="v" style="scale:2 0.5"></div>
+</div><pre id="o">PENDING</pre>
+<script>
+var P=['filter','backdropFilter','maskImage','maskSize','maskComposite','mixBlendMode','backgroundBlendMode','isolation','transform','perspective','transformStyle','backfaceVisibility','transition','animation','offsetPath','offsetRotate','rotate','translate','scale'];
+var ids=['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','u','v'];
+var out=[];
+ids.forEach(function(id){
+  var cs=getComputedStyle(document.getElementById(id));
+  out.push(id+':'+P.map(function(p){return cs[p];}).join('|'));
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>

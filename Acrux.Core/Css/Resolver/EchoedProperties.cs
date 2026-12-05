@@ -2275,6 +2275,9 @@ public static class EchoedProperties
                     parts.Add(Number(value));
                     numbers++;
                 }
+                // A comma is a coordinate separator the engine echoes as the space it stands for
+                // (measured: 'path("M0,0 L10,10")' reads 'path("M 0 0 L 10 10")').
+                else if (data[i] == ',') { i++; }
                 else if (char.IsWhiteSpace(data[i])) { i++; }
                 else break;
             }
