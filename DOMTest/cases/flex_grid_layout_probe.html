@@ -1,0 +1,41 @@
+<!DOCTYPE html><html><body><div id="host" style="margin:0;position:relative;"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. Flex row layout ────────────────────────────────────────────────
+    eq('A1 flex row lays items out horizontally',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:flex;width:300px;");p.innerHTML="<div id=\'a\' style=\'width:100px;height:20px\'></div><div id=\'b\' style=\'width:100px;height:20px\'></div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=(b.getBoundingClientRect().left-a.getBoundingClientRect().left);p.remove();return r;})()'), '100');
+    eq('A2 flex align-items default stretches the cross axis',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:flex;width:300px;height:100px;");p.innerHTML="<div id=\'a\' style=\'width:100px\'></div>";document.getElementById("host").appendChild(p);var h=p.querySelector("#a").offsetHeight;p.remove();return h;})()'), '100');
+    eq('A3 flex gap puts space between items',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:flex;gap:10px;width:300px;");p.innerHTML="<div id=\'a\' style=\'width:50px;height:20px\'></div><div id=\'b\' style=\'width:50px;height:20px\'></div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var g=b.getBoundingClientRect().left-a.getBoundingClientRect().right;p.remove();return g;})()'), '10');
+
+    // ── B. Flex column layout ─────────────────────────────────────────────
+    eq('B1 flex column stacks items vertically',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:flex;flex-direction:column;height:300px;");p.innerHTML="<div id=\'a\' style=\'height:50px;width:20px\'></div><div id=\'b\' style=\'height:50px;width:20px\'></div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=(b.getBoundingClientRect().top-a.getBoundingClientRect().top);p.remove();return r;})()'), '50');
+
+    // ── C. Flex justify-content ───────────────────────────────────────────
+    eq('C1 justify-content:center centers a single item',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:flex;justify-content:center;width:300px;");p.innerHTML="<div id=\'a\' style=\'width:100px;height:20px\'></div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a");var off=a.getBoundingClientRect().left-p.getBoundingClientRect().left;p.remove();return off;})()'), '100');
+    eq('C2 justify-content:flex-end pushes to the right',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:flex;justify-content:flex-end;width:300px;");p.innerHTML="<div id=\'a\' style=\'width:100px;height:20px\'></div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a");var off=a.getBoundingClientRect().left-p.getBoundingClientRect().left;p.remove();return off;})()'), '200');
+
+    // ── D. Grid layout ────────────────────────────────────────────────────
+    eq('D1 grid-template-columns lays out two columns',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-columns:100px 100px;");p.innerHTML="<div id=\'a\' style=\'height:20px\'></div><div id=\'b\' style=\'height:20px\'></div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=(b.getBoundingClientRect().left-a.getBoundingClientRect().left);p.remove();return r;})()'), '100');
+    eq('D2 grid row-gap puts vertical space between rows',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-columns:100px 100px;row-gap:20px;");p.innerHTML="<div id=\'a\' style=\'height:20px\'></div><div id=\'b\' style=\'height:20px\'></div><div id=\'c\' style=\'height:20px\'></div><div id=\'d\' style=\'height:20px\'></div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),c=p.querySelector("#c");var g=(c.getBoundingClientRect().top-a.getBoundingClientRect().top)-20;p.remove();return g;})()'), '20');
+
+    // ── E. inline-block side by side ──────────────────────────────────────
+    eq('E1 inline-block spans sit side by side on the same line',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;width:500px;");p.innerHTML="<span id=\'a\' style=\'display:inline-block;width:50px;height:20px\'></span><span id=\'b\' style=\'display:inline-block;width:50px;height:20px\'></span>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var same=a.getBoundingClientRect().top===b.getBoundingClientRect().top;p.remove();return same;})()'), 'true');
+
+    // ── F. position:absolute within a relative parent ─────────────────────
+    eq('F1 absolute left:40px is measured from the relative parent',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;position:relative;width:500px;height:200px;");var a=document.createElement("div");a.setAttribute("style","position:absolute;left:40px;top:30px;");p.appendChild(a);document.getElementById("host").appendChild(p);var off=a.getBoundingClientRect().left-p.getBoundingClientRect().left;p.remove();return off;})()'), '40');
+    eq('F2 absolute top:30px is measured from the relative parent top',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;position:relative;width:500px;height:200px;");var a=document.createElement("div");a.setAttribute("style","position:absolute;left:40px;top:30px;");p.appendChild(a);document.getElementById("host").appendChild(p);var off=a.getBoundingClientRect().top-p.getBoundingClientRect().top;p.remove();return off;})()'), '30');
+})();
+</script>
+</body></html>
