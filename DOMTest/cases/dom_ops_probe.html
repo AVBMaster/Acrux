@@ -1,0 +1,58 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. appendChild moves an existing child ─────────────────────────────
+    eq('A1 appendChild moves a child between parents',
+       ev('(function(){var a=document.createElement("div");var b=document.createElement("div");var c=document.createElement("span");a.appendChild(c);b.appendChild(c);return a.children.length+"/"+b.children.length+"/"+(c.parentNode===b);})()'), '0/1/true');
+
+    // ── B. DocumentFragment batch insert ───────────────────────────────────
+    eq('B1 a fragment inserts all its children at once',
+       ev('(function(){var host=document.getElementById("host");var frag=document.createDocumentFragment();for(var i=0;i<3;i++)frag.appendChild(document.createElement("span"));host.appendChild(frag);var r=host.children.length;host.innerHTML="";return r;})()'), '3');
+    eq('B2 the fragment empties once its children are moved out',
+       ev('(function(){var frag=document.createDocumentFragment();frag.appendChild(document.createElement("span"));document.getElementById("host").appendChild(frag);return frag.childNodes.length;})()'), '0');
+
+    // ── C. replaceChild ────────────────────────────────────────────────────
+    eq('C1 replaceChild swaps the node and detaches the old one',
+       ev('(function(){var d=document.createElement("div");var old=document.createElement("span");var neu=document.createElement("em");d.appendChild(old);d.replaceChild(neu,old);return d.children[0].tagName+"/"+old.parentNode;})()'), 'EM/null');
+
+    // ── D. insertBefore position ───────────────────────────────────────────
+    eq('D1 insertBefore(node,null) appends',
+       ev('(function(){var d=document.createElement("div");d.appendChild(document.createElement("span"));var neu=document.createElement("em");d.insertBefore(neu,null);return Array.from(d.children).map(function(e){return e.tagName;}).join(",");})()'), 'SPAN,EM');
+    eq('D2 insertBefore(node,firstChild) prepends',
+       ev('(function(){var d=document.createElement("div");d.appendChild(document.createElement("span"));var neu=document.createElement("em");d.insertBefore(neu,d.firstChild);return Array.from(d.children).map(function(e){return e.tagName;}).join(",");})()'), 'EM,SPAN');
+
+    // ── E. removeChild ─────────────────────────────────────────────────────
+    eq('E1 removeChild returns the removed node',
+       ev('(function(){var d=document.createElement("div");var c=document.createElement("span");d.appendChild(c);var r=d.removeChild(c);return (r===c)+"/"+d.children.length;})()'), 'true/0');
+
+    // ── F. append with mixed strings and nodes ─────────────────────────────
+    eq('F1 append takes strings and nodes in order',
+       ev('(function(){var d=document.createElement("div");d.append("text",document.createElement("span"),"more");return d.childNodes.length+"/"+d.textContent;})()'), '3/textmore');
+
+    // ── G. prepend ─────────────────────────────────────────────────────────
+    eq('G1 prepend inserts before the existing content',
+       ev('(function(){var d=document.createElement("div");d.textContent="old";d.prepend(document.createElement("b"),"start");return d.textContent;})()'), 'startold');
+
+    // ── H. after / before ──────────────────────────────────────────────────
+    document.getElementById("host").innerHTML = "";
+    eq('H1 after inserts following siblings',
+       ev('(function(){var host=document.getElementById("host");var ref=document.createElement("span");host.appendChild(ref);ref.after("text",document.createElement("em"));var r=Array.from(host.childNodes).map(function(n){return n.nodeType===3?"text":n.tagName;}).join(",");host.innerHTML="";return r;})()'), 'SPAN,text,EM');
+    eq('H2 before inserts a preceding sibling',
+       ev('(function(){var host=document.getElementById("host");var ref=document.createElement("span");host.appendChild(ref);ref.before(document.createElement("em"));var r=host.firstChild.tagName;host.innerHTML="";return r;})()'), 'EM');
+
+    // ── I. replaceWith ─────────────────────────────────────────────────────
+    eq('I1 replaceWith swaps the node out and detaches it',
+       ev('(function(){var host=document.getElementById("host");var ref=document.createElement("span");host.appendChild(ref);ref.replaceWith(document.createElement("em"));var r=host.children[0].tagName+"/"+ref.parentNode;host.innerHTML="";return r;})()'), 'EM/null');
+
+    // ── J. element-only siblings skip text nodes ───────────────────────────
+    eq('J1 firstElementChild/lastElementChild skip text nodes',
+       ev('(function(){var d=document.createElement("div");d.appendChild(document.createTextNode("text"));d.appendChild(document.createElement("p"));return d.firstElementChild.tagName+"/"+d.lastElementChild.tagName;})()'), 'P/P');
+    eq('J2 nextElementSibling skips intervening text',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="text<a></a>text<b></b>text";return d.querySelector("a").nextElementSibling.tagName;})()'), 'B');
+    eq('J3 previousElementSibling skips intervening text',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="text<a></a>text<b></b>text";return d.querySelector("b").previousElementSibling.tagName;})()'), 'A');
+})();
+</script>
+</body></html>
