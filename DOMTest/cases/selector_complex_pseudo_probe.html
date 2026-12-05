@@ -1,0 +1,55 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. :is() and :where() ─────────────────────────────────────────────
+    eq('A1 :is() matches any of its arguments',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p class=\'a\'>1</p><span class=\'b\'>2</span><em>3</em>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll(":is(.a,.b)").length;d.remove();return r;})()'), '2');
+    eq('A2 :is() with a type selector still matches nested',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p><span class=\'x\'>s</span></p>";document.getElementById("host").appendChild(d);var r=d.querySelector(":is(p) span").textContent;d.remove();return r;})()'), 's');
+    eq('A3 :where() matches regardless of specificity',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p id=\'p1\' class=\'c\'>x</p>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll(":where(p)").length;d.remove();return r;})()'), '1');
+
+    // ── B. :not() ─────────────────────────────────────────────────────────
+    eq('B1 :not(single) excludes the named type',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>a</p><span>b</span>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll(":not(span)").length;d.remove();return r;})()'), '1');
+    eq('B2 :not() takes a selector list',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>a</p><span>b</span><em>c</em>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll(":not(p,span)").length;d.remove();return r;})()'), '1');
+    eq('B3 :not([attr=value]) filters by attribute',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<input type=\'text\'><input type=\'hidden\'>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll("input:not([type=\'hidden\'])").length;d.remove();return r;})()'), '1');
+
+    // ── C. attribute selectors ────────────────────────────────────────────
+    eq('C1 [attr=value] exact match',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<a href=\'http://x.com\'>x</a>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll("a[href=\'http://x.com\']").length;d.remove();return r;})()'), '1');
+    eq('C2 [attr^=value] prefix match',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<a href=\'https://x.com\'>x</a>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll("a[href^=\'https\']").length;d.remove();return r;})()'), '1');
+    eq('C3 [attr$=value] suffix match',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<a href=\'http://x.com/file.pdf\'>x</a>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll("a[href$=\'.pdf\']").length;d.remove();return r;})()'), '1');
+    eq('C4 [attr*=value] substring match',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<a href=\'http://x.com/page\'>x</a>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll("a[href*=\'x.com\']").length;d.remove();return r;})()'), '1');
+    eq('C5 [attr] presence match',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<input disabled><input>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll("input[disabled]").length;d.remove();return r;})()'), '1');
+    eq('C6 [attr~=value] whitespace-list match',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p class=\'foo bar baz\'>x</p>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll("[class~=\'bar\']").length;d.remove();return r;})()'), '1');
+    eq('C7 [attr|=value] hyphen-prefix match',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<span lang=\'en-US\'>x</span>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll("[lang|=\'en\']").length;d.remove();return r;})()'), '1');
+
+    // ── D. structural pseudo-classes ──────────────────────────────────────
+    eq('D1 nth-child(2n+1) selects odd positions',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>1</p><p>2</p><p>3</p><p>4</p><p>5</p>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll("p:nth-child(2n+1)").length;d.remove();return r;})()'), '3');
+    eq('D2 nth-last-child(1) selects the last child',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>1</p><p>2</p><p>3</p>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll("p:nth-last-child(1)").length;d.remove();return r;})()'), '1');
+    eq('D3 :only-child matches a sole child',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>only</p><span>x</span>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll(":only-child").length;d.remove();return r;})()'), '0');
+    eq('D4 :only-of-type matches the sole element of its type',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>a</p><span>b</span><p>c</p>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll("span:only-of-type").length;d.remove();return r;})()'), '1');
+
+    // ── E. :has() ─────────────────────────────────────────────────────────
+    eq('E1 :has(descendant) matches an ancestor',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<section><p>x</p></section><section><span>y</span></section>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll("section:has(p)").length;d.remove();return r;})()'), '1');
+    eq('E2 :has(> child) matches a direct parent',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<div><p>x</p></div><div><span>y</span></div>";document.getElementById("host").appendChild(d);var r=d.querySelectorAll("div:has(> p)").length;d.remove();return r;})()'), '1');
+})();
+</script>
+</body></html>
