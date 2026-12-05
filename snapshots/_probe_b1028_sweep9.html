@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body><div id="t" style="width:200px">
+<div id="a" style="display:grid;grid-auto-rows:50px">x</div>
+<div id="b" style="display:grid;grid-auto-flow:column">x</div>
+<div id="c" style="display:grid;grid-template-rows:1fr 2fr">x</div>
+<div id="d" style="display:grid;row-gap:8px">x</div>
+<div id="e" style="display:grid;justify-items:end">x</div>
+<div id="f" style="display:table;table-layout:fixed">x</div>
+<div id="g" style="display:table;border-spacing:4px">x</div>
+<div id="h" style="display:table-cell;vertical-align:middle">x</div>
+<div id="i" style="list-style-type:square;list-style-position:inside">x</div>
+<div id="j" style="caption-side:bottom">x</div>
+</div><pre id="o">PENDING</pre>
+<script>
+var P=['gridAutoRows','gridAutoFlow','gridTemplateRows','rowGap','justifyItems','tableLayout','borderSpacing','verticalAlign','listStyleType','listStylePosition','captionSide'];
+var ids=['a','b','c','d','e','f','g','h','i','j'];
+var out=[];
+ids.forEach(function(id){
+  var cs=getComputedStyle(document.getElementById(id));
+  out.push(id+':'+P.map(function(p){return cs[p];}).join(','));
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
