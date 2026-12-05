@@ -1,0 +1,52 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. innerText block separators ─────────────────────────────────────
+    eq('A1 innerText separates sibling blocks with two breaks',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>one</p><p>two</p><p>three</p>";document.getElementById("host").appendChild(d);var r=JSON.stringify(d.innerText);d.remove();return r;})()'), '"one\\n\\ntwo\\n\\nthree"');
+    eq('A2 innerText honors a <br> as a single break',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="line1<br>line2";document.getElementById("host").appendChild(d);var r=JSON.stringify(d.innerText);d.remove();return r;})()'), '"line1\\nline2"');
+
+    // ── B. setting textContent clears children ────────────────────────────
+    eq('B1 textContent setter clears all children',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>old</p>";d.textContent="new";return d.children.length+"/"+d.textContent;})()'), '0/new');
+
+    // ── C. innerHTML null / empty ─────────────────────────────────────────
+    eq('C1 innerHTML = null clears the element',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>x</p>";d.innerHTML=null;return d.innerHTML;})()'), '');
+    eq('C2 innerHTML = "" clears the element',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>x</p>";d.innerHTML="";return d.innerHTML;})()'), '');
+
+    // ── D. attributes collection ──────────────────────────────────────────
+    eq('D1 attributes.length counts set attributes',
+       ev('(function(){var d=document.createElement("div");d.setAttribute("a","1");d.setAttribute("b","2");return d.attributes.length;})()'), '2');
+    eq('D2 attributes is iterable by index',
+       ev('(function(){var d=document.createElement("div");d.setAttribute("a","1");d.setAttribute("b","2");var out=[];for(var i=0;i<d.attributes.length;i++)out.push(d.attributes[i].name+"="+d.attributes[i].value);return out.join(",");})()'), 'a=1,b=2');
+
+    // ── E. toggleAttribute ────────────────────────────────────────────────
+    eq('E1 toggleAttribute adds and returns true when absent',
+       ev('(function(){var d=document.createElement("div");var r1=d.toggleAttribute("x");var has=d.hasAttribute("x");return r1+"/"+has;})()'), 'true/true');
+    eq('E2 toggleAttribute removes and returns false when present',
+       ev('(function(){var d=document.createElement("div");d.setAttribute("x","");var r=d.toggleAttribute("x");var has=d.hasAttribute("x");return r+"/"+has;})()'), 'false/false');
+
+    // ── F. getAttributeNS ─────────────────────────────────────────────────
+    eq('F1 getAttributeNS reads a namespaced attribute',
+       ev('(function(){var el=document.createElementNS("http://www.w3.org/2000/svg","svg");el.setAttributeNS("http://www.w3.org/2000/svg","xlink:href","test");return el.getAttributeNS("http://www.w3.org/2000/svg","href");})()'), 'test');
+
+    // ── G. cloneNode ──────────────────────────────────────────────────────
+    eq('G1 cloneNode(true) copies the whole subtree',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>parent<span>child</span></p>";return d.cloneNode(true).querySelector("span").textContent;})()'), 'child');
+    eq('G2 cloneNode(false) copies only the element',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>parent</p>";return d.cloneNode(false).children.length;})()'), '0');
+
+    // ── H. nodeType constants ─────────────────────────────────────────────
+    eq('H1 ELEMENT_NODE', ev('document.createElement("div").nodeType'), '1');
+    eq('H2 TEXT_NODE', ev('document.createTextNode("x").nodeType'), '3');
+    eq('H3 COMMENT_NODE', ev('document.createComment("x").nodeType'), '8');
+    eq('H4 DOCUMENT_FRAGMENT_NODE', ev('document.createDocumentFragment().nodeType'), '11');
+    eq('H5 DOCUMENT_TYPE_NODE', ev('document.doctype.nodeType'), '10');
+})();
+</script>
+</body></html>
