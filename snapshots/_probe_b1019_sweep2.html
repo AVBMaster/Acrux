@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body><div id="t" style="width:100px;height:50px">
+<span id="a" style="filter:blur(2px)">x</span>
+<span id="b" style="transform:rotate(45deg)">x</span>
+<span id="c" style="animation:none">x</span>
+<span id="d" style="transition-property:all">x</span>
+<span id="e" style="box-shadow:2px 2px red">x</span>
+<span id="f" style="background-image:linear-gradient(red,blue)">x</span>
+<span id="g" style="border-radius:5px">x</span>
+<span id="h" style="opacity:0.5">x</span>
+<span id="i" style="mix-blend-mode:multiply">x</span>
+<span id="j" style="will-change:transform">x</span>
+</div><pre id="o">PENDING</pre>
+<script>
+var P=['filter','transform','animationName','transitionProperty','boxShadow','backgroundImage','borderRadius','opacity','mixBlendMode','willChange'];
+var ids=['a','b','c','d','e','f','g','h','i','j'];
+var out=[];
+ids.forEach(function(id){
+  var cs=getComputedStyle(document.getElementById(id));
+  out.push(id+':'+P.map(function(p){return cs[p];}).join(','));
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
