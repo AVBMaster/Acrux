@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body><div id="t" style="width:200px">
+<div id="a" style="display:flex;flex-direction:row;gap:5px">x</div>
+<div id="b" style="display:grid;grid-template-columns:1fr 1fr">x</div>
+<div id="c" style="position:relative;z-index:3">x</div>
+<div id="d" style="overflow:auto">x</div>
+<div id="e" style="writing-mode:vertical-rl">x</div>
+<div id="f" style="direction:rtl">x</div>
+<div id="g" style="cursor:pointer">x</div>
+<div id="h" style="pointer-events:none">x</div>
+<div id="i" style="align-items:center">x</div>
+<div id="j" style="justify-content:space-between">x</div>
+</div><pre id="o">PENDING</pre>
+<script>
+var P=['display','flexDirection','gap','gridTemplateColumns','position','zIndex','overflow','writingMode','direction','cursor','pointerEvents','alignItems','justifyContent'];
+var ids=['a','b','c','d','e','f','g','h','i','j'];
+var out=[];
+ids.forEach(function(id){
+  var cs=getComputedStyle(document.getElementById(id));
+  out.push(id+':'+P.map(function(p){return cs[p];}).join(','));
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
