@@ -1,0 +1,51 @@
+<!DOCTYPE html><html><body><div id="host"></div><style>
+:root { --main-color: #333; --size: 20px; }
+.css-var { color: var(--main-color); width: var(--size); }
+</style>
+<script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. CSS Transitions (style serialization round-trip) ──────────────────
+    eq('A1 transition serializes the shorthand',
+       ev('(function(){var d=document.createElement("div");d.style.transition="width 0.5s ease-in-out";return d.style.transition;})()'), 'width 0.5s ease-in-out');
+    eq('A2 transition-timing-function accepts a cubic-bezier',
+       ev('(function(){var d=document.createElement("div");d.style.transition="all 0.3s cubic-bezier(0.25, 0.1, 0.25, 1)";return d.style.transition;})()'), '0.3s cubic-bezier(0.25, 0.1, 0.25, 1)');
+    eq('A3 setting transition-duration alone is kept',
+       ev('(function(){var d=document.createElement("div");d.style.transitionDuration="2s";return d.style.transitionDuration;})()'), '2s');
+    eq('A4 transition-property is kept',
+       ev('(function(){var d=document.createElement("div");d.style.transitionProperty="width, height";return d.style.transitionProperty;})()'), 'width, height');
+
+    // ── B. CSS Animations (style surface) ───────────────────────────────────
+    eq('B1 animation-name via the animation shorthand',
+       ev('(function(){var d=document.createElement("div");d.style.animation="slide 0.5s forwards";return d.style.animationName;})()'), 'slide');
+    eq('B2 animation-duration via the shorthand',
+       ev('(function(){var d=document.createElement("div");d.style.animation="slide 2s ease-in-out 0s infinite normal forwards";return d.style.animationDuration;})()'), '2s');
+    eq('B3 animation-iteration-count is kept',
+       ev('(function(){var d=document.createElement("div");d.style.animationIterationCount="infinite";return d.style.animationIterationCount;})()'), 'infinite');
+    eq('B4 animation-direction is kept',
+       ev('(function(){var d=document.createElement("div");d.style.animationDirection="reverse";return d.style.animationDirection;})()'), 'reverse');
+
+    // ── C. CSS custom properties ────────────────────────────────────────────
+    eq('C1 getComputedStyle reads a :root custom property',
+       ev('(function(){var d=document.createElement("div");d.className="css-var";document.getElementById("host").appendChild(d);var v=getComputedStyle(d).getPropertyValue("--main-color");d.remove();return v;})()'), '#333');
+    eq('C2 setProperty/getPropertyValue round-trip',
+       ev('(function(){var d=document.createElement("div");d.style.setProperty("--my-var","42px");return d.style.getPropertyValue("--my-var");})()'), '42px');
+    eq('C3 a custom property inherits to descendants',
+       ev('(function(){var p=document.createElement("div");p.style.setProperty("--inherited","red");var c=document.createElement("div");c.style.color="var(--inherited)";p.appendChild(c);document.getElementById("host").appendChild(p);var v=getComputedStyle(c).color;p.remove();return v;})()'), 'rgb(255, 0, 0)');
+    eq('C4 var() falls back to the second argument',
+       ev('(function(){var d=document.createElement("div");d.style.color="var(--nonexistent, blue)";document.getElementById("host").appendChild(d);var v=getComputedStyle(d).color;d.remove();return v;})()'), 'rgb(0, 0, 255)');
+    eq('C5 var() inside calc() resolves',
+       ev('(function(){var d=document.createElement("div");d.style.setProperty("--w","100px");d.style.width="calc(var(--w) + 50px)";d.style.height="20px";document.getElementById("host").appendChild(d);var w=d.offsetWidth;d.remove();return w;})()'), '150');
+
+    // ── D. getComputedStyle surface ─────────────────────────────────────────
+    eq('D1 border-radius round-trips',
+       ev('(function(){var d=document.createElement("div");d.style.borderRadius="10px";document.getElementById("host").appendChild(d);var v=getComputedStyle(d).borderRadius;d.remove();return v;})()'), '10px');
+    eq('D2 opacity round-trips',
+       ev('(function(){var d=document.createElement("div");d.style.opacity="0.5";document.getElementById("host").appendChild(d);var v=getComputedStyle(d).opacity;d.remove();return v;})()'), '0.5');
+    eq('D3 z-index round-trips',
+       ev('(function(){var d=document.createElement("div");d.style.zIndex="100";document.getElementById("host").appendChild(d);var v=getComputedStyle(d).zIndex;d.remove();return v;})()'), '100');
+})();
+</script>
+</body></html>
