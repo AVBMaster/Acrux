@@ -1,0 +1,35 @@
+<!DOCTYPE html><html><head><style>
+.wrap{position:relative;width:200px;height:120px;margin-bottom:8px;background:#eee}
+.a{position:absolute;width:80px;height:60px;background:rgb(255,128,128)}
+.b{position:absolute;width:80px;height:60px;background:rgb(128,128,255)}
+#z1 .a{left:0;top:0;z-index:auto}
+#z1 .b{left:30px;top:20px;z-index:10}
+#z2 .a{left:0;top:0;z-index:10}
+#z2 .b{left:30px;top:20px;z-index:auto}
+#flex1{display:flex;width:200px;height:60px}
+#flex1 div{flex:1 1 auto;width:150px;background:rgb(200,200,100)}
+#flex1 div+div{background:rgb(100,200,200)}
+#clip{overflow:hidden;width:100px;height:60px}
+#clip div{width:200px;height:200px;background:rgb(255,0,0)}
+#abs{position:relative;width:200px;height:80px}
+#abs div{position:absolute;left:10px;top:10px;right:10px;bottom:10px;background:rgb(0,180,0)}
+</style></head><body>
+<div class="wrap" id="z1"><div class="a">a</div><div class="b">b</div></div>
+<div class="wrap" id="z2"><div class="a">a</div><div class="b">b</div></div>
+<div class="wrap" id="flex1"><div>1</div><div>2</div></div>
+<div class="wrap" id="clip"><div></div></div>
+<div class="wrap" id="abs"><div></div></div>
+<pre id="o">PENDING</pre>
+<script>
+var g=function(id){return document.getElementById(id).getBoundingClientRect();};
+var f1=g('flex1').width;
+var out=[
+ 'z1.a.r='+JSON.stringify(g('z1').querySelector?1:0),
+ 'flexTotal='+f1,
+ 'flexChild0='+document.getElementById('flex1').children[0].getBoundingClientRect().width,
+ 'flexChild1='+document.getElementById('flex1').children[1].getBoundingClientRect().width,
+ 'absDiv='+JSON.stringify([g('abs').children[0].width,g('abs').children[0].height]),
+ 'clipW='+document.getElementById('clip').getBoundingClientRect().width
+];
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
