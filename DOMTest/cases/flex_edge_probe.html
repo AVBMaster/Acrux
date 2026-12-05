@@ -1,0 +1,42 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. flex-shrink ratios ─────────────────────────────────────────────
+    eq('A1 shrink:2 shrinks twice as much as shrink:1',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","display:flex;width:150px;");p.innerHTML="<div id=\'a\' style=\'width:100px;flex-shrink:2;height:20px\'>A</div><div id=\'b\' style=\'width:100px;flex-shrink:1;height:20px\'>B</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=a.offsetWidth+"/"+b.offsetWidth;p.remove();return r;})()'), '67/83');
+    eq('A2 shrink:0 pins an item at its width',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","display:flex;width:150px;");p.innerHTML="<div id=\'a\' style=\'width:100px;flex-shrink:0;height:20px\'>A</div><div id=\'b\' style=\'width:100px;flex-shrink:1;height:20px\'>B</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=a.offsetWidth+"/"+b.offsetWidth;p.remove();return r;})()'), '100/50');
+
+    // ── B. nested flex containers ─────────────────────────────────────────
+    eq('B1 a flex item that is itself a flex container shrinks its child',
+       ev('(function(){var outer=document.createElement("div");outer.setAttribute("style","display:flex;width:200px;");var inner=document.createElement("div");inner.setAttribute("style","display:flex;flex:1;");inner.innerHTML="<div id=\'c\' style=\'width:100px;flex-shrink:1;height:20px\'>C</div>";outer.appendChild(inner);document.getElementById("host").appendChild(outer);var w=outer.querySelector("#c").offsetWidth;outer.remove();return w;})()'), '100');
+
+    // ── C. margins reduce the space flex items share ──────────────────────
+    eq('C1 a right margin on the first item reduces both items',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","display:flex;width:200px;");p.innerHTML="<div id=\'a\' style=\'width:100px;flex-shrink:1;height:20px;margin-right:20px\'>A</div><div id=\'b\' style=\'width:100px;flex-shrink:1;height:20px\'>B</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=a.offsetWidth+"/"+b.offsetWidth;p.remove();return r;})()'), '90/90');
+
+    // ── D. padding on items participates in the base size ─────────────────
+    eq('D1 content-box padding widens each item before shrinking',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","display:flex;width:200px;");p.innerHTML="<div id=\'a\' style=\'width:100px;flex-shrink:1;height:20px;padding:10px;box-sizing:content-box\'>A</div><div id=\'b\' style=\'width:100px;flex-shrink:1;height:20px;padding:10px;box-sizing:content-box\'>B</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=a.offsetWidth+"/"+b.offsetWidth;p.remove();return r;})()'), '100/100');
+
+    // ── E. flex:1 shorthand ───────────────────────────────────────────────
+    eq('E1 flex:1 splits free space equally',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","display:flex;width:300px;");p.innerHTML="<div id=\'a\' style=\'flex:1;height:20px\'>A</div><div id=\'b\' style=\'flex:1;height:20px\'>B</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=a.offsetWidth+"/"+b.offsetWidth;p.remove();return r;})()'), '150/150');
+
+    // ── F. flex-basis:auto uses the text content width ────────────────────
+    // (asserts the ordering rather than exact px: text width is font-dependent)
+    eq('F1 flex-basis:auto sizes each item to its text',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","display:flex;width:200px;");p.innerHTML="<div id=\'a\' style=\'flex-basis:auto;flex-shrink:1;height:20px\'>Short</div><div id=\'b\' style=\'flex-basis:auto;flex-shrink:1;height:20px\'>Also short</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=(b.offsetWidth>a.offsetWidth)+"/"+(a.offsetWidth>0);p.remove();return r;})()'), 'true/true');
+
+    // ── G. align-self overrides align-items ───────────────────────────────
+    eq('G1 align-self:stretch overrides align-items:flex-start',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","display:flex;width:200px;height:100px;align-items:flex-start;");p.innerHTML="<div id=\'a\' style=\'align-self:stretch;width:50px\'>A</div><div id=\'b\' style=\'width:50px;height:20px\'>B</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=a.offsetHeight+"/"+b.offsetHeight;p.remove();return r;})()'), '100/20');
+
+    // ── H. flex-direction:row-reverse ─────────────────────────────────────
+    eq('H1 row-reverse puts the first item on the right',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","display:flex;flex-direction:row-reverse;width:200px;");p.innerHTML="<div id=\'a\' style=\'width:50px;height:20px\'>A</div><div id=\'b\' style=\'width:50px;height:20px\'>B</div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=(a.getBoundingClientRect().left>b.getBoundingClientRect().left);p.remove();return r;})()'), 'true');
+})();
+</script>
+</body></html>
