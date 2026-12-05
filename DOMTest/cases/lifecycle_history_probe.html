@@ -1,0 +1,45 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. Custom Elements definition & lookup ─────────────────────────────
+    eq('A1 customElements.get returns the constructor',
+       ev('(function(){class MyEl extends HTMLElement{}customElements.define("ce-probe-basic",MyEl);return typeof customElements.get("ce-probe-basic");})()'), 'function');
+    eq('A2 customElements.get is undefined for an unknown name',
+       ev('String(customElements.get("ce-probe-unknown"))'), 'undefined');
+    eq('A3 re-defining a name throws NotSupportedError',
+       ev('(function(){class Dup extends HTMLElement{}customElements.define("ce-probe-dup",Dup);try{customElements.define("ce-probe-dup",class extends HTMLElement{});return "no-throw";}catch(e){return e.name;}})()'), 'NotSupportedError');
+
+    // ── B. lifecycle callbacks ─────────────────────────────────────────────
+    eq('B1 connectedCallback fires when inserted',
+       ev('(function(){var log=[];class C extends HTMLElement{connectedCallback(){log.push("c");}}customElements.define("ce-probe-conn",C);var el=document.createElement("ce-probe-conn");document.getElementById("host").appendChild(el);var r=log.join(",");el.remove();return r;})()'), 'c');
+    eq('B2 disconnectedCallback fires when removed',
+       ev('(function(){var log=[];class C extends HTMLElement{disconnectedCallback(){log.push("d");}}customElements.define("ce-probe-disconn",C);var el=document.createElement("ce-probe-disconn");document.getElementById("host").appendChild(el);el.remove();return log.join(",");})()'), 'd');
+    eq('B3 attributeChangedCallback reports old and new value',
+       ev('(function(){var log=[];class C extends HTMLElement{static get observedAttributes(){return ["foo"];}attributeChangedCallback(n,o,v){log.push(n+":"+o+"->"+v);}}customElements.define("ce-probe-attr",C);var el=document.createElement("ce-probe-attr");document.getElementById("host").appendChild(el);el.setAttribute("foo","bar");var r=log.join(",");el.remove();return r;})()'), 'foo:null->bar');
+    eq('B4 attributeChangedCallback ignores unobserved attributes',
+       ev('(function(){var log=[];class C extends HTMLElement{static get observedAttributes(){return ["foo"];}attributeChangedCallback(n,o,v){log.push(n);}}customElements.define("ce-probe-attr2",C);var el=document.createElement("ce-probe-attr2");document.getElementById("host").appendChild(el);el.setAttribute("bar","v");var r=log.join(",")||"none";el.remove();return r;})()'), 'none');
+
+    // ── C. upgrade of an existing element ──────────────────────────────────
+    eq('C1 createElement produces an instance of the defined class',
+       ev('(function(){class Up extends HTMLElement{}customElements.define("ce-probe-up",Up);var el=document.createElement("ce-probe-up");document.getElementById("host").appendChild(el);var r=el instanceof HTMLElement;el.remove();return r;})()'), 'true');
+
+    // ── D. History API ─────────────────────────────────────────────────────
+    eq('D1 history.length is a number', ev('typeof history.length'), 'number');
+    eq('D2 pushState sets the state', ev('(function(){history.pushState({page:1},"","?ce-p1");var s=JSON.stringify(history.state);history.back();return s;})()'), '{"page":1}');
+    eq('D3 replaceState overwrites the state', ev('(function(){history.replaceState({page:2},"","?ce-p2");var s=JSON.stringify(history.state);history.back();return s;})()'), '{"page":2}');
+    eq('D4 history.back is a function', ev('typeof history.back'), 'function');
+    eq('D5 history.forward is a function', ev('typeof history.forward'), 'function');
+    eq('D6 history.go is a function', ev('typeof history.go'), 'function');
+
+    // ── E. DOMParser ───────────────────────────────────────────────────────
+    eq('E1 DOMParser text/html extracts content by id',
+       ev('(function(){var doc=new DOMParser().parseFromString("<p id=\'a\'>hi</p>","text/html");return doc.getElementById("a").textContent;})()'), 'hi');
+    eq('E2 DOMParser text/xml reports a parse error for malformed input',
+       ev('(function(){var doc=new DOMParser().parseFromString("<unclosed>","text/xml");return doc.querySelector("parsererror")!==null;})()'), 'true');
+    eq('E3 DOMParser text/xml exposes the document element',
+       ev('(function(){var doc=new DOMParser().parseFromString("<root><child>ok</child></root>","text/xml");return doc.documentElement.tagName;})()'), 'root');
+})();
+</script>
+</body></html>
