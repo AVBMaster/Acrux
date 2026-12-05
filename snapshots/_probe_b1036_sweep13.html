@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><body><div id="t" style="width:200px">
+<div id="a" style="box-decoration-break:slice"></div>
+<div id="b" style="box-decoration-break:clone"></div>
+<div id="c" style="-webkit-box-decoration-break:clone"></div>
+<div id="d" style="border-image:linear-gradient(red,blue) 30"></div>
+<div id="e" style="border-image-slice:30 fill"></div>
+<div id="f" style="border-image-repeat:round space"></div>
+<div id="g" style="border-image-width:10px 20px"></div>
+<div id="h" style="border-image-outset:5px"></div>
+<div id="i" style="list-style:square inside"></div>
+<div id="j" style="list-style-position:outside"></div>
+<div id="k" style="marker-offset:5px"></div>
+<div id="l" style="column-count:2;column-rule:1px solid red"></div>
+<div id="m" style="column-fill:auto"></div>
+<div id="n" style="column-span:all"></div>
+<div id="o" style="column-rule-style:dashed"></div>
+<div id="p" style="column-rule-width:medium"></div>
+<div id="q" style="column-rule-color:currentcolor"></div>
+<div id="r" style="widows:3"></div>
+<div id="s" style="orphans:2"></div>
+<div id="u" style="table-layout:auto"></div>
+<div id="v" style="empty-cells:hide"></div>
+<div id="w" style="caption-side:top"></div>
+</div><pre id="o">PENDING</pre>
+<script>
+var P=['boxDecorationBreak','borderImage','borderImageSlice','borderImageRepeat','borderImageWidth','borderImageOutset','listStyle','listStylePosition','markerOffset','columnRule','columnFill','columnSpan','columnRuleStyle','columnRuleWidth','columnRuleColor','widows','orphans','tableLayout','emptyCells','captionSide'];
+var ids=['a','b','c','d','e','f','g','h','i','j','k','l','m','n','o','p','q','r','s','u','v','w'];
+var out=[];
+ids.forEach(function(id){
+  var cs=getComputedStyle(document.getElementById(id));
+  out.push(id+':'+P.map(function(p){return cs[p];}).join('|'));
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>

@@ -1,0 +1,10 @@
+<!DOCTYPE html><html><body>
+<div id="a" style="border-image-slice:30 fill"></div>
+<div id="b" style="border-image-slice:fill 30"></div>
+<div id="c" style="border-image:linear-gradient(red,blue) 30 fill"></div>
+<pre id="o">PENDING</pre>
+<script>
+var ids=['a','b','c'];
+var out=ids.map(function(id){var e=document.getElementById(id);return id+': slice='+JSON.stringify(getComputedStyle(e).borderImageSlice)+' cssText='+JSON.stringify(e.style.cssText);});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
