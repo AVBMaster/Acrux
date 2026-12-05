@@ -1,0 +1,55 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. NodeIterator filter ─────────────────────────────────────────────
+    eq('A1 NodeIterator FILTER_ACCEPT selects matching elements',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>a</p><span>b</span><p>c</p>";document.getElementById("host").appendChild(d);var it=document.createNodeIterator(d,NodeFilter.SHOW_ELEMENT,function(n){return n.tagName==="P"?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;});var names=[];var n;while(n=it.nextNode())names.push(n.tagName);var r=names.join(",");d.remove();return r;})()'), 'P,P');
+    eq('A2 NodeIterator FILTER_SKIP skips the node but descends into children',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p><b>inner</b></p><i>out</i>";document.getElementById("host").appendChild(d);var it=document.createNodeIterator(d,NodeFilter.SHOW_ELEMENT,function(n){return n.tagName==="P"?NodeFilter.FILTER_SKIP:(n.tagName==="B"?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT);});var names=[];var n;while(n=it.nextNode())names.push(n.tagName);var r=names.join(",");d.remove();return r;})()'), 'B');
+    eq('A3 NodeIterator without filter visits the root and all elements',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p><b>x</b></p>";document.getElementById("host").appendChild(d);var it=document.createNodeIterator(d,NodeFilter.SHOW_ELEMENT);var names=[];var n;while(n=it.nextNode())names.push(n.tagName);var r=names.join(",");d.remove();return r;})()'), 'DIV,P,B');
+
+    // ── B. TreeWalker filter ───────────────────────────────────────────────
+    eq('B1 TreeWalker FILTER_ACCEPT selects matching',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>a</p><span>b</span><p>c</p>";document.getElementById("host").appendChild(d);var tw=document.createTreeWalker(d,NodeFilter.SHOW_ELEMENT,function(n){return n.tagName==="SPAN"?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP;});var names=[];var n;while(n=tw.nextNode())names.push(n.tagName);var r=names.join(",");d.remove();return r;})()'), 'SPAN');
+    eq('B2 TreeWalker firstChild',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<ul><li>a</li></ul>";document.getElementById("host").appendChild(d);var tw=document.createTreeWalker(d,NodeFilter.SHOW_ELEMENT);var first=tw.firstChild();var r=first?first.tagName:"null";d.remove();return r;})()'), 'UL');
+    eq('B3 TreeWalker nextSibling null at end',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<ul><li>a</li></ul>";document.getElementById("host").appendChild(d);var tw=document.createTreeWalker(d,NodeFilter.SHOW_ELEMENT);tw.firstChild();var next=tw.nextSibling();var r=next?"has-sibling":"null";d.remove();return r;})()'), 'null');
+    eq('B4 TreeWalker parentNode goes up',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<ul><li>a</li></ul>";document.getElementById("host").appendChild(d);var tw=document.createTreeWalker(d,NodeFilter.SHOW_ELEMENT);tw.firstChild();var up=tw.parentNode();var r=up?up.tagName:"null";d.remove();return r;})()'), 'DIV');
+
+    // ── C. HTMLCollection live behavior ────────────────────────────────────
+    eq('C1 HTMLCollection is live (reflects DOM changes)',
+       ev('(function(){var d=document.createElement("div");document.getElementById("host").appendChild(d);d.innerHTML="<p></p>";var col=d.getElementsByTagName("p");var before=col.length;d.appendChild(document.createElement("p"));var after=col.length;d.remove();return before+"/"+after;})()'), '1/2');
+    eq('C2 HTMLCollection namedItem finds by id',
+       ev('(function(){var d=document.createElement("div");document.getElementById("host").appendChild(d);d.innerHTML="<p id=\'foo\'></p><p id=\'bar\'></p>";var col=d.getElementsByTagName("p");var r=col.namedItem("bar")===d.children[1];d.remove();return r;})()'), 'true');
+
+    // ── D. querySelectorAll returns a static snapshot ──────────────────────
+    eq('D1 querySelectorAll is static (does not reflect later changes)',
+       ev('(function(){var d=document.createElement("div");document.getElementById("host").appendChild(d);d.innerHTML="<p></p>";var list=d.querySelectorAll("p");d.appendChild(document.createElement("p"));var r=list.length+"/"+d.querySelectorAll("p").length;d.remove();return r;})()'), '1/2');
+
+    // ── E. closest ─────────────────────────────────────────────────────────
+    eq('E1 closest finds the nearest matching ancestor',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<section><p><span>x</span></p></section>";document.getElementById("host").appendChild(d);var span=d.querySelector("span");var r=span.closest("section").tagName;d.remove();return r;})()'), 'SECTION');
+    eq('E2 closest includes self',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p class=\'x\'>a</p>";document.getElementById("host").appendChild(d);var p=d.querySelector("p");var r=p.closest("p").tagName;d.remove();return r;})()'), 'P');
+    eq('E3 closest returns null when no match',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p>a</p>";document.getElementById("host").appendChild(d);var p=d.querySelector("p");var r=String(p.closest("nomatch"));d.remove();return r;})()'), 'null');
+
+    // ── F. matches ─────────────────────────────────────────────────────────
+    eq('F1 matches returns true for matching selector',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p class=\'x\'>a</p>";document.getElementById("host").appendChild(d);var p=d.querySelector("p");var r=p.matches(".x");d.remove();return r;})()'), 'true');
+    eq('F2 matches returns false for non-matching selector',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<p class=\'x\'>a</p>";document.getElementById("host").appendChild(d);var p=d.querySelector("p");var r=p.matches("div");d.remove();return r;})()'), 'false');
+
+    // ── G. contains ────────────────────────────────────────────────────────
+    eq('G1 contains finds deep descendants',
+       ev('(function(){var d=document.createElement("div");d.innerHTML="<section><p><span>x</span></p></section>";document.getElementById("host").appendChild(d);var r=d.contains(d.querySelector("span"));d.remove();return r;})()'), 'true');
+    eq('G2 contains returns false for unrelated node',
+       ev('(function(){var a=document.createElement("div");var b=document.createElement("span");var r=a.contains(b);return r;})()'), 'false');
+})();
+</script>
+</body></html>
