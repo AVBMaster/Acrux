@@ -1,0 +1,47 @@
+<!DOCTYPE html><html><body><div id="root"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+    function container(style) {
+        var d = document.createElement('div');
+        d.setAttribute('style', 'position:relative;margin:0;' + (style || ''));
+        document.getElementById('root').appendChild(d);
+        return d;
+    }
+
+    // ── A. percentage dimensions resolve against the containing block ──────
+    eq('A1 width:50% resolves to half the parent width',
+       ev('(function(){var p=container("width:200px");var el=document.createElement("div");el.setAttribute("style","margin:0;width:50%;height:10px;");p.appendChild(el);var w=el.offsetWidth;el.parentNode.remove();return w;})()'), '100');
+    eq('A2 height:50% needs a sized parent',
+       ev('(function(){var p=container("width:200px;height:100px");var el=document.createElement("div");el.setAttribute("style","margin:0;width:10px;height:50%;");p.appendChild(el);var h=el.offsetHeight;el.parentNode.remove();return h;})()'), '50');
+
+    // ── B. margin affects offsetTop of a sibling ───────────────────────────
+    eq('B1 a top margin shifts a sibling down',
+       ev('(function(){var p=container();var a=document.createElement("div");a.setAttribute("style","margin:0;height:20px;");p.appendChild(a);var b=document.createElement("div");b.setAttribute("style","margin:0;margin-top:10px;height:20px;");p.appendChild(b);var t=b.offsetTop;b.parentNode.remove();return t;})()'), '30');
+    eq('B2 padding-left shifts offsetLeft',
+       ev('(function(){var p=container("padding-left:25px");var el=document.createElement("div");el.setAttribute("style","margin:0;height:10px;");p.appendChild(el);var l=el.offsetLeft;el.parentNode.remove();return l;})()'), '25');
+
+    // ── C. text content sizes an auto-width block ──────────────────────────
+    eq('C1 an auto-width block fills its container',
+       ev('(function(){var p=container("width:300px");var el=document.createElement("div");el.setAttribute("style","margin:0;");p.appendChild(el);var w=el.offsetWidth;el.parentNode.remove();return w;})()'), '300');
+
+    // ── D. getClientRects on an inline span ────────────────────────────────
+    eq('D1 an inline span on one line yields one rect',
+       ev('(function(){var p=container("width:600px");p.innerHTML="some text <span id=\'s\'>inline</span> more";var n=p.querySelector("#s");var r=n.getClientRects().length;p.remove();return r;})()'), '1');
+    eq('D2 a rect has numeric left/width',
+       ev('(function(){var p=container("width:600px");p.innerHTML="<span id=\'s\'>x</span>";var r=p.querySelector("#s").getBoundingClientRect();p.remove();return typeof r.left+"/"+typeof r.width;})()'), 'number/number');
+
+    // ── E. getBoundingClientRect on a nested chain ─────────────────────────
+    eq('E1 rect.width accounts for padding+border (content-box)',
+       ev('(function(){var p=container();var el=document.createElement("div");el.setAttribute("style","width:100px;height:40px;padding:10px;border:5px solid;box-sizing:content-box;");p.appendChild(el);var w=el.getBoundingClientRect().width;p.remove();return w;})()'), '130');
+    eq('E2 right-left equals width on a padded box',
+       ev('(function(){var p=container();var el=document.createElement("div");el.setAttribute("style","width:60px;height:20px;padding:5px;box-sizing:content-box;");p.appendChild(el);var r=el.getBoundingClientRect();p.remove();return r.right-r.left;})()'), '70');
+
+    // ── F. box-sizing border-box arithmetic ────────────────────────────────
+    eq('F1 border-box clientWidth subtracts the border',
+       ev('(function(){var p=container();var el=document.createElement("div");el.setAttribute("style","width:100px;height:40px;border:5px solid;box-sizing:border-box;");p.appendChild(el);var w=el.clientWidth;p.remove();return w;})()'), '90');
+    eq('F2 border-box offsetWidth stays at the set width',
+       ev('(function(){var p=container();var el=document.createElement("div");el.setAttribute("style","width:100px;height:40px;padding:10px;border:5px solid;box-sizing:border-box;");p.appendChild(el);var w=el.offsetWidth;p.remove();return w;})()'), '100');
+})();
+</script>
+</body></html>
