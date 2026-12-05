@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body><div id="t" style="width:200px;height:100px;overflow:auto">
+<div id="a" style="contain:layout">x</div>
+<div id="b" style="content-visibility:auto">x</div>
+<div id="c" style="contain-intrinsic-size:100px 50px">x</div>
+<div id="d" style="scroll-margin:10px">x</div>
+<div id="e" style="scroll-padding:5px">x</div>
+<div id="f" style="scrollbar-gutter:stable">x</div>
+<div id="g" style="overflow-wrap:break-word">x</div>
+<div id="h" style="word-break:break-all">x</div>
+<div id="i" style="hyphens:auto">x</div>
+<div id="j" style="line-break:strict">x</div>
+</div><pre id="o">PENDING</pre>
+<script>
+var P=['contain','contentVisibility','containIntrinsicWidth','scrollMarginTop','scrollPaddingLeft','scrollbarGutter','overflowWrap','wordBreak','hyphens','lineBreak'];
+var ids=['a','b','c','d','e','f','g','h','i','j'];
+var out=[];
+ids.forEach(function(id){
+  var cs=getComputedStyle(document.getElementById(id));
+  out.push(id+':'+P.map(function(p){return cs[p];}).join(','));
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
