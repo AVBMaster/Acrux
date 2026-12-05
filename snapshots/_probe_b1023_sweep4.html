@@ -1,0 +1,22 @@
+<!DOCTYPE html><html><body><div id="t" style="width:200px;height:100px">
+<div id="a" style="background-clip:padding-box">x</div>
+<div id="b" style="background-origin:border-box">x</div>
+<div id="c" style="background-repeat:space">x</div>
+<div id="d" style="background-size:cover">x</div>
+<div id="e" style="border-image-slice:fill">x</div>
+<div id="f" style="outline-offset:3px">x</div>
+<div id="g" style="resize:both">x</div>
+<div id="h" style="touch-action:none">x</div>
+<div id="i" style="user-select:none">x</div>
+<div id="j" style="accent-color:red">x</div>
+</div><pre id="o">PENDING</pre>
+<script>
+var P=['backgroundClip','backgroundOrigin','backgroundRepeat','backgroundSize','borderImageSlice','outlineOffset','resize','touchAction','userSelect','accentColor'];
+var ids=['a','b','c','d','e','f','g','h','i','j'];
+var out=[];
+ids.forEach(function(id){
+  var cs=getComputedStyle(document.getElementById(id));
+  out.push(id+':'+P.map(function(p){return cs[p];}).join(','));
+});
+document.getElementById('o').textContent=out.join('\n');
+</script></body></html>
