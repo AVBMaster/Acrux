@@ -27,7 +27,7 @@
     // Chrome fires slotchange asynchronously (queued task) when slotted content is added.
     // Documents a real gap: the engine does not dispatch slotchange at all yet.
     eq('D1 slotchange fires when slotted content is added',
-       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<slot></slot>";document.getElementById("host").appendChild(d);var fired=false;sr.querySelector("slot").addEventListener("slotchange",function(){fired=true;});d.innerHTML="<p>new</p>";return new Promise(function(res){setTimeout(function(){res(fired);d.remove();},0);});})()'), 'true');
+       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<slot></slot>";document.getElementById("host").appendChild(d);var fired=false;sr.querySelector("slot").addEventListener("slotchange",function(){fired=true;});d.innerHTML="<p>new</p>";setTimeout(function(){window.__slotAfter=fired;},0);return "deferred";})()'), 'true');
 
     // ── E. assignedNodes options ──────────────────────────────────────────
     eq('E1 assignedNodes({flatten:false}) returns the slotted nodes',
