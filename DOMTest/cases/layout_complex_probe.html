@@ -1,0 +1,43 @@
+<!DOCTYPE html><html><body><div id="host"></div><script>
+(function () {
+    function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+    function ev(src) { try { return String(eval(src)); } catch (e) { return 'THROW:' + (e && e.name) + ':' + (e && e.message); } }
+
+    // ── A. Flex wrap ─────────────────────────────────────────────────────
+    eq('A1 flex-wrap:wrap puts an overflowing item on a new line',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:flex;flex-wrap:wrap;width:250px;");p.innerHTML="<div id=\'a\' style=\'width:100px;height:20px\'></div><div id=\'b\' style=\'width:100px;height:20px\'></div><div id=\'c\' style=\'width:100px;height:20px\'></div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),c=p.querySelector("#c");var w=a.getBoundingClientRect().top!==c.getBoundingClientRect().top;p.remove();return w;})()'), 'true');
+    eq('A2 flex-wrap:nowrap keeps all items on one line',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:flex;flex-wrap:nowrap;width:200px;overflow:hidden;");p.innerHTML="<div id=\'a\' style=\'width:100px;height:20px\'></div><div id=\'b\' style=\'width:100px;height:20px\'></div><div id=\'c\' style=\'width:100px;height:20px\'></div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),c=p.querySelector("#c");var same=a.getBoundingClientRect().top===c.getBoundingClientRect().top;p.remove();return same;})()'), 'true');
+
+    // ── B. Flex grow / shrink ─────────────────────────────────────────────
+    eq('B1 flex-grow:1 splits free space equally',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:flex;width:300px;");p.innerHTML="<div id=\'a\' style=\'flex-grow:1;height:20px\'></div><div id=\'b\' style=\'flex-grow:1;height:20px\'></div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=a.offsetWidth+"/"+b.offsetWidth;p.remove();return r;})()'), '150/150');
+    eq('B2 flex items shrink to fit the container',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:flex;width:200px;");p.innerHTML="<div id=\'a\' style=\'width:200px;flex-shrink:1;height:20px\'></div><div id=\'b\' style=\'width:200px;flex-shrink:1;height:20px\'></div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a"),b=p.querySelector("#b");var r=a.offsetWidth+"/"+b.offsetWidth;p.remove();return r;})()'), '100/100');
+
+    // ── C. CSS Grid template areas ────────────────────────────────────────
+    eq('C1 grid-template-areas places the header across both columns',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-areas:\'header header\' \'sidebar main\';grid-template-columns:100px 200px;");p.innerHTML="<div id=\'h\' style=\'grid-area:header;height:20px\'></div><div id=\'s\' style=\'grid-area:sidebar;height:20px\'></div><div id=\'m\' style=\'grid-area:main;height:20px\'></div>";document.getElementById("host").appendChild(p);var h=p.querySelector("#h");var w=h.offsetWidth;var hH=h.offsetHeight;p.remove();return w+"/"+hH;})()'), '300/20');
+    eq('C2 grid areas place sidebar at the first column',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-areas:\'header header\' \'sidebar main\';grid-template-columns:100px 200px;");p.innerHTML="<div id=\'h\' style=\'grid-area:header;height:20px\'></div><div id=\'s\' style=\'grid-area:sidebar;height:20px\'></div><div id=\'m\' style=\'grid-area:main;height:20px\'></div>";document.getElementById("host").appendChild(p);var s=p.querySelector("#s");var l=s.getBoundingClientRect().left-p.getBoundingClientRect().left;p.remove();return l;})()'), '0');
+    eq('C3 grid areas place main at the second column',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-areas:\'header header\' \'sidebar main\';grid-template-columns:100px 200px;");p.innerHTML="<div id=\'h\' style=\'grid-area:header;height:20px\'></div><div id=\'s\' style=\'grid-area:sidebar;height:20px\'></div><div id=\'m\' style=\'grid-area:main;height:20px\'></div>";document.getElementById("host").appendChild(p);var m=p.querySelector("#m");var l=m.getBoundingClientRect().left-p.getBoundingClientRect().left;p.remove();return l;})()'), '100');
+
+    // ── D. min/max width constraints ──────────────────────────────────────
+    eq('D1 min-width overrides the parent-constrained width',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;width:100px;display:flex;");p.innerHTML="<div id=\'a\' style=\'min-width:150px;height:20px\'></div>";document.getElementById("host").appendChild(p);var a=p.querySelector("#a");var w=a.offsetWidth;p.remove();return w;})()'), '150');
+    eq('D2 max-width clamps a wider element',
+       ev('(function(){var d=document.createElement("div");d.setAttribute("style","margin:0;max-width:100px;width:300px;height:20px;");document.getElementById("host").appendChild(d);var w=d.offsetWidth;d.remove();return w;})()'), '100');
+
+    // ── E. CSS Grid auto-placement ────────────────────────────────────────
+    eq('E1 grid auto-placement fills a row left to right',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","margin:0;display:grid;grid-template-columns:repeat(3,100px);");p.innerHTML="<div style=\'height:20px\'></div><div style=\'height:20px\'>x</div><div style=\'height:20px\'>y</div>";document.getElementById("host").appendChild(p);var kids=p.children;var a=kids[0],b=kids[1],c=kids[2];var sameRow=a.getBoundingClientRect().top===b.getBoundingClientRect().top&&b.getBoundingClientRect().top===c.getBoundingClientRect().top;var left=b.getBoundingClientRect().left>a.getBoundingClientRect().left&&c.getBoundingClientRect().left>b.getBoundingClientRect().left;p.remove();return sameRow&&left;})()'), 'true');
+
+    // ── F. CSS variable and calc() in width ───────────────────────────────
+    eq('F1 a CSS variable in width resolves',
+       ev('(function(){var p=document.createElement("div");p.setAttribute("style","--w:150px;");var d=document.createElement("div");d.setAttribute("style","width:var(--w);height:20px;");p.appendChild(d);document.getElementById("host").appendChild(p);var w=d.offsetWidth;p.remove();return w;})()'), '150');
+    eq('F2 calc() in width evaluates',
+       ev('(function(){var d=document.createElement("div");d.setAttribute("style","margin:0;width:calc(100px + 50px);height:20px;");document.getElementById("host").appendChild(d);var w=d.offsetWidth;d.remove();return w;})()'), '150');
+})();
+</script>
+</body></html>
