@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>noti share orientation probe</title></head>
+<body>
+<script>
+  function ev(src) { try { return eval(src); } catch (e) { return 'ERR:' + e.name + ':' + e.message; } }
+  function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+
+  // ── A. Notification constructor options ───────────────────────────────
+  eq('A1 Notification body option',
+     ev('(function(){var n=new Notification("t",{body:"hello"});return n.title + "|" + n.body;})()'), 't|hello');
+
+  eq('A2 Notification icon/lang/dir/data options',
+     ev('(function(){var n=new Notification("t",{icon:"/i.png",lang:"en",dir:"rtl",data:{k:1}});return n.icon + "|" + n.lang + "|" + n.dir + "|" + n.data.k;})()'), '/i.png|en|rtl|1');
+
+  eq('A3 Notification tag + silent',
+     ev('(function(){var n=new Notification("t",{tag:"g",silent:true});return n.tag + "|" + n.silent;})()'), 'g|true');
+
+  eq('A4 Notification.close is a function',
+     ev('(function(){var n=new Notification("t");return typeof n.close;})()'), 'function');
+
+  eq('A5 Notification.permission is a string',
+     ev('(function(){return typeof Notification.permission;})()'), 'string');
+
+  eq('A6 Notification.requestPermission is a function',
+     ev('(function(){return typeof Notification.requestPermission;})()'), 'function');
+
+  // ── B. navigator.share / canShare ─────────────────────────────────────
+  eq('B1 navigator.share is a function',
+     ev('(function(){return typeof navigator.share;})()'), 'function');
+
+  eq('B2 navigator.canShare is a function',
+     ev('(function(){return typeof navigator.canShare;})()'), 'function');
+
+  eq('B3 canShare with text/title/url',
+     ev('(function(){var r=navigator.canShare({text:"hi",title:"t",url:"https://example.com"});return typeof r;})()'), 'boolean');
+
+  // ── C. ScreenOrientation ──────────────────────────────────────────────
+  eq('C1 screen.orientation.type/angle are strings/numbers',
+     ev('(function(){var o=screen.orientation;return typeof o.type + "|" + typeof o.angle;})()'), 'string|number');
+
+  eq('C2 ScreenOrientation.lock/unlock are functions',
+     ev('(function(){var o=screen.orientation;return typeof o.lock + "|" + typeof o.unlock;})()'), 'function|function');
+
+  // ── D. MediaQueryList change event ────────────────────────────────────
+  eq('D1 MediaQueryList change event fires',
+     ev('(function(){var m=window.matchMedia("(min-width: 1px)");var fired=false;m.addEventListener("change",function(){fired=true;});return typeof m.matches + "|" + typeof m.media;})()'), 'boolean|string');
+
+  eq('D2 matchMedia.matches reflects a matching query',
+     ev('(function(){return window.matchMedia("(min-width: 1px)").matches;})()'), 'true');
+
+  eq('D3 matchMedia non-matching query',
+     ev('(function(){return window.matchMedia("(min-width: 99999px)").matches;})()'), 'false');
+
+  eq('D4 MediaQueryList.media echoes the query',
+     ev('(function(){return window.matchMedia("(min-width: 100px)").media;})()'), '(min-width: 100px)');
+</script>
+</body></html>

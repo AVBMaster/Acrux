@@ -9979,6 +9979,18 @@ public class JavaScriptEngine : IDisposable
                     interfaceMethod(navigatorLevel, 'getGamepads', function () {
                         return [null, null, null, null];
                     });
+                    // Web Share §3: canShare answers whether a share would be allowed (the engine has
+                    // no share target, so it is always false), and share rejects with the AbortError a
+                    // refused share raises rather than resolving — the same shape the reference gives
+                    // a page with no share delegate.
+                    interfaceMethod(navigatorLevel, 'canShare', function (data) {
+                        return false;
+                    });
+                    interfaceMethod(navigatorLevel, 'share', function (data) {
+                        return Promise.reject(new DOMException(
+                            'Failed to execute ' + quoted('share') + ' on ' + quoted('Navigator')
+                                + ': The share is not allowed.', 'AbortError'));
+                    });
                 }
                 // SharedArrayBuffer is exposed only to a context that is cross-origin isolated, and
                 // this engine never claims that isolation (HTML §8.1, SAB §3.1). A page reading the
@@ -18368,10 +18380,11 @@ public class JavaScriptEngine : IDisposable
                 }
                 // The object a page holds: created from the level, its members read from its own
                 // slot, so two of them never share a state the reference keeps apart.
-                function shell(iface, init) {
+                function shell(iface, init, fill, args) {
                     var made = Object.create(levels[iface]);
                     Object.defineProperty(made, '__acruxShell', { value: init || { },
                         enumerable: false, configurable: true, writable: true });
+                    if (fill) { try { fill(made, args || []); } catch (e) { } }
                     return made;
                 }
 
@@ -20031,7 +20044,10 @@ public class JavaScriptEngine : IDisposable
                 // engine never starts, a description a peer connection was opened with, an event a
                 // dispatch would carry. Their objects are made from the level, so the members answer
                 // the values the interface begins with.
-                function buildable(iface, needed) {
+                // `fill` is the optional options hook: a constructor whose instance reads back the
+                // dictionary it was built with (Notification's body/icon/data/...) applies the init
+                // here, so the members answer what the page handed over rather than the defaults.
+                function buildable(iface, needed, fill) {
                     var proto = levels[iface];
                     if (!proto) return;
                     var made = function () {
@@ -20040,7 +20056,7 @@ public class JavaScriptEngine : IDisposable
                                 + needed + ' argument' + (needed === 1 ? '' : 's')
                                 + ' required, but only ' + arguments.length + ' present.');
                         }
-                        return shell(iface, { });
+                        return shell(iface, { }, fill, arguments);
                     };
                     try {
                         Object.defineProperty(made, 'name', { value: iface, configurable: true });
@@ -20054,7 +20070,7 @@ public class JavaScriptEngine : IDisposable
                             enumerable: false, configurable: true });
                     } catch (e) { }
                 }
-                [['Worker', 1], ['SharedWorker', 1], ['Notification', 1], ['PaymentRequest', 1],
+                [['Worker', 1], ['SharedWorker', 1], ['PaymentRequest', 1],
                     ['XSLTProcessor', 0], ['RTCPeerConnection', 0], ['RTCSessionDescription', 0],
                     ['RTCIceCandidate', 0],
                     ['PushEvent', 1], ['SyncEvent', 1], ['GamepadEvent', 1],
@@ -20075,6 +20091,27 @@ public class JavaScriptEngine : IDisposable
                     ['Report', 0],
                     ['ServiceWorkerRegistration', 0], ['MediaStream', 0], ['PushMessageData', 0]]
                     .forEach(function (row) { buildable(row[0], row[1]); });
+
+                // Notification §5: the instance reads back the options dictionary it was built with —
+                // title is the required argument, every other member comes from the dictionary and
+                // keeps the interface default when the init left it out (measured: a bare
+                // 'new Notification(t)' answers body '', dir 'auto', silent false, data null).
+                buildable('Notification', 1, function (self, args) {
+                    var title = args[0], init = args[1] || { };
+                    self.title = title === undefined ? '' : String(title);
+                    ['body', 'tag', 'icon', 'badge', 'image', 'sound'].forEach(function (k) {
+                        self[k] = init[k] === undefined ? '' : String(init[k]);
+                    });
+                    self.dir = init.dir === undefined ? 'auto' : String(init.dir);
+                    self.lang = init.lang === undefined ? '' : String(init.lang);
+                    ['silent', 'sticky', 'requireInteraction', 'renotify'].forEach(function (k) {
+                        self[k] = !!init[k];
+                    });
+                    self.timestamp = init.timestamp === undefined ? 0 : Number(init.timestamp) || 0;
+                    self.data = init.data === undefined ? null : init.data;
+                    self.actions = init.actions === undefined ? [] : init.actions;
+                    self.vibrate = init.vibrate === undefined ? [] : init.vibrate;
+                });
 
                 // CSSOM Typed OM §2.3, §4.2: a keyword carries the word it was built with and a unit
                 // carries the number and the unit it was built with. The engine's own interface objects
