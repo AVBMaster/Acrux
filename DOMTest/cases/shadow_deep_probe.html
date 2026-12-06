@@ -24,10 +24,11 @@
        ev('(function(){var d=document.createElement("div");d.attachShadow({mode:"closed"});return d.shadowRoot;})()'), 'null');
 
     // ── D. slotchange ─────────────────────────────────────────────────────
-    // Chrome fires slotchange asynchronously (queued task) when slotted content is added.
-    // Documents a real gap: the engine does not dispatch slotchange at all yet.
+    // Chrome fires slotchange asynchronously (queued task) when slotted content is added, so the
+    // assertion is deferred to the next task: the outer fn returns true (queued) and the real
+    // assertion runs inside the setTimeout (this is the harness's async-probe pattern).
     eq('D1 slotchange fires when slotted content is added',
-       ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<slot></slot>";document.getElementById("host").appendChild(d);var fired=false;sr.querySelector("slot").addEventListener("slotchange",function(){fired=true;});d.innerHTML="<p>new</p>";return fired;})()'), 'true');
+       ev('(function(){window.__slotFired=false;var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<slot></slot>";document.getElementById("host").appendChild(d);sr.querySelector("slot").addEventListener("slotchange",function(){window.__slotFired=true;});d.innerHTML="<p>new</p>";setTimeout(function(){__T("D1a slotchange arrives on the next task",window.__slotFired===true,"fired="+window.__slotFired);},0);return true;})()'), 'true');
 
     // ── E. assignedNodes options ──────────────────────────────────────────
     eq('E1 assignedNodes({flatten:false}) returns the slotted nodes',

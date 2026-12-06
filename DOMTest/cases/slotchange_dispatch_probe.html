@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>slot diag</title></head>
+<body>
+<div id="host"></div>
+<script>
+  function ev(src) { try { return eval(src); } catch (e) { return 'ERR:' + e.message; } }
+  function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+
+  // Is the listener reachable by a direct JS dispatchEvent?
+  eq('D1 listener reachable via JS dispatchEvent',
+     ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<slot></slot>";document.getElementById("host").appendChild(d);var f=false;sr.querySelector("slot").addEventListener("slotchange",function(){f=true;});sr.querySelector("slot").dispatchEvent(new Event("slotchange"));return f;})()'), 'true');
+
+  // Does setting host.innerHTML fire it? (the C# hook path)
+  eq('D2 C# innerHTML hook fires slotchange',
+     ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<slot></slot>";document.getElementById("host").appendChild(d);var f=false;sr.querySelector("slot").addEventListener("slotchange",function(){f=true;});d.innerHTML="<p>x</p>";return f;})()'), 'true');
+
+  // Does appendChild of a light child fire it? (Node.AppendChild path)
+  eq('D3 appendChild light child fires slotchange',
+     ev('(function(){var d=document.createElement("div");var sr=d.attachShadow({mode:"open"});sr.innerHTML="<slot></slot>";document.getElementById("host").appendChild(d);var f=false;sr.querySelector("slot").addEventListener("slotchange",function(){f=true;});d.appendChild(document.createElement("p"));return f;})()'), 'true');
+</script>
+</body></html>

@@ -85,6 +85,13 @@ public class JavaScriptEngine : IDisposable
 #endif
 
         SetupGlobals();
+
+        // A slot's slotchange listeners are registered through this engine's identity-mapped wrapper,
+        // so the Dom layer (which sees only the bare Element) must ask the engine to dispatch there.
+        // Capture `this`: the mutation that fires the event runs outside any script, so
+        // JavaScriptEngine.Current is not necessarily set.
+        Acrux.Core.Dom.SlotChangeTracker.DispatchToPage = (element, type) =>
+            DispatchEvent(element, new ScriptEvent(type, GetDispatchHost(element)));
     }
 
     private int _windowWidth = 1024;

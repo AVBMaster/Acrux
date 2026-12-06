@@ -12,16 +12,37 @@ public static class SlotChangeTracker
     // Per-host memo of the last signature each slot was seen with, keyed by the slot element.
     private static readonly ConditionalWeakTable<Element, string> _signatures = new();
 
+    /// <summary>Set by the JS engine at startup. A slot's page listeners are registered through the
+    /// engine's identity-mapped ElementHost wrapper (addEventListener stores them by callback id on
+    /// that wrapper), so the Dom layer cannot reach them through the Element's own listener bag — it
+    /// has to ask the engine to dispatch on the wrapper. Installed once the engine exists; a dispatch
+    /// before that (no page script has run) has no listeners to reach anyway.</summary>
+    public static Func<Element, string, bool>? DispatchToPage;
+
+    private static bool DispatchSlotChange(Element slot)
+    {
+        if (DispatchToPage is { } dispatch) return dispatch(slot, "slotchange");
+        slot.InvokeEventListeners(new Event("slotchange"));
+        return true;
+    }
+
     /// <summary>Called after a node's child list changes. If that node is (or contains) a shadow
     /// host, walks the shadow tree for slot elements, recomputes each slot's assigned signature,
     /// and dispatches 'slotchange' on the slots whose set actually changed. Synchronous because a
     /// listener may inspect the slot's own children; a throwing listener is swallowed.</summary>
     public static void NoteChildList(Node node)
     {
-        // Only a node that is itself a shadow host, or an ancestor of one, can change what any
-        // slot is assigned. Climb to the nearest shadow host; a non-host node has none.
+        // Climb to the nearest shadow host. A shadow root has no ParentNode of its own, so a slot
+        // (which lives in the shadow tree) reaches its host by stepping onto the root's Host —
+        // otherwise the climb stops at the root and never finds the host whose child list governs
+        // the assignment.
         for (Node? cur = node; cur != null; cur = cur.ParentNode)
         {
+            if (cur is ShadowRoot shadowRoot)
+            {
+                NoteHostChildList(shadowRoot.Host);
+                return;
+            }
             if (cur is Element host && host.ShadowRoot != null)
             {
                 NoteHostChildList(host);
@@ -43,9 +64,7 @@ public static class SlotChangeTracker
             _signatures.Add(slot, sig);
             try
             {
-                // InvokeEventListeners (not DispatchEvent): the slot's own listeners, which is
-                // where the page's addEventListener registration lives.
-                slot.InvokeEventListeners(new Event("slotchange"));
+                DispatchSlotChange(slot);
             }
             catch { }
         }

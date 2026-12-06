@@ -192,6 +192,9 @@ public sealed class PageEngine : IDisposable
         _js.ShowDialog = (msg, type) => _sink.RequestDialog(msg ?? "", type ?? "");
         _js.ForceUpdateStyleAndLayout = ForceStyleAndLayoutForScript;
         _animations.EventSink = DispatchAnimationEvent;
+        // Shadow DOM slotchange is wired inside the JavaScriptEngine constructor: a slot's
+        // addEventListener registration lives on the JS wrapper, so the engine dispatches there
+        // directly (a slotchange fires in-process and in the headless harness alike).
 
         // Page-compat: window metrics + JS-driven scrolling live with the document.
         if (_js.Builtins != null)
