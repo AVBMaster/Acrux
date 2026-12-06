@@ -10532,9 +10532,26 @@ public class JavaScriptEngine : IDisposable
                 slotAccess(presentationProto, PRESENTATION_SLOTS, ['defaultRequest', 'receiver']);
                 var presentation = Object.create(presentationProto);
                 PRESENTATION_SLOTS.set(presentation, { defaultRequest: null, receiver: null });
-                function PresentationRequest() {
-                    throw new TypeError('Failed to construct ' + formDataQuote('PresentationRequest')
-                        + ': Illegal constructor');
+                var PRESENTATION_REQUEST_SLOTS = new WeakMap();
+                var presentationRequestProto = refusedInterface('PresentationRequest', null);
+                slotAccess(presentationRequestProto, PRESENTATION_REQUEST_SLOTS, ['urls']);
+                presentationRequestProto.start = function start() { return Promise.reject(new DOMException(
+                    'Failed to execute \'start\' on \'PresentationRequest\': No presentation display is available.',
+                    'NotFoundError')); };
+                presentationRequestProto.reconnect = function reconnect(id) { return Promise.reject(new DOMException(
+                    'Failed to execute \'reconnect\' on \'PresentationRequest\': Unknown presentation connection.',
+                    'NotFoundError')); };
+                function PresentationRequest(urls) {
+                    // Presentation API §5.1.1: the constructor takes the one required URL (a string or
+                    // a sequence of them), and the instance reads the URLs back as the 'urls' array.
+                    if (arguments.length < 1) {
+                        throw new TypeError('Failed to construct ' + formDataQuote('PresentationRequest')
+                            + ': 1 argument required, but only 0 present.');
+                    }
+                    var list = Array.isArray(urls) ? urls : [urls];
+                    var self = Object.create(presentationRequestProto);
+                    PRESENTATION_REQUEST_SLOTS.set(self, { urls: list.map(function (u) { return String(u); }) });
+                    return self;
                 }
                 window.PresentationRequest = PresentationRequest;
 
@@ -12913,6 +12930,13 @@ public class JavaScriptEngine : IDisposable
 
                 var CHANNEL_NAMED = {};
                 function BroadcastChannel(name) {
+                    // BroadcastChannel §2.1: the name is the one required argument, and a page that
+                    // names none is a TypeError the same as the reference gives.
+                    if (arguments.length < 1) {
+                        throw new TypeError('Failed to construct '
+                            + String.fromCharCode(39) + 'BroadcastChannel' + String.fromCharCode(39)
+                            + ': 1 argument required, but only 0 present.');
+                    }
                     var self = this;
                     // The name is a read the interface declares, and the handler sits on the
                     // prototype, so a channel owns no key of its own (measured: a port lists none).
@@ -19900,7 +19924,8 @@ public class JavaScriptEngine : IDisposable
                         s: 'the engine holds no presentation connection list.' }],
                     // Idle Detection §2: the detector the page starts and reads state from. The engine
                     // has no idle signal, so the state answers 'unknown' until a start resolves.
-                    ['IdleDetector', 'EventTarget', { r: { userState: 'unknown',
+                    ['IdleDetector', 'EventTarget', { r: { state: 'unknown',
+                        userState: 'unknown',
                         screenState: 'unknown', screen: null },
                         p: { start: 0 }, s: 'the engine reports no idle state.' }],
                     // Reporting API §2: the report bodies a ReportingObserver hands back. The engine

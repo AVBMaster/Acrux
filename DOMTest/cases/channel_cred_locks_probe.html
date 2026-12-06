@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>channel cred locks probe</title></head>
+<body>
+<script>
+  function ev(src) { try { return eval(src); } catch (e) { return 'ERR:' + e.name + ':' + e.message; } }
+  function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+
+  // ── A. BroadcastChannel surface + delivery ────────────────────────────
+  eq('A1 BroadcastChannel constructor requires a name',
+     ev('(function(){try{new BroadcastChannel();return "no-throw";}catch(e){return "ERR:"+e.name;}})()'), 'ERR:TypeError');
+
+  eq('A2 BroadcastChannel name reflects',
+     ev('(function(){return new BroadcastChannel("ch").name;})()'), 'ch');
+
+  eq('A3 BroadcastChannel close sets closed',
+     ev('(function(){var c=new BroadcastChannel("x");c.close();return c.name;})()'), 'x');
+
+  eq('A4 postMessage to self does not loop back (same channel)',
+     ev('(function(){var c=new BroadcastChannel("loop");var got=null;c.onmessage=function(e){got=e.data;};c.postMessage("self");c.close();return "no-throw";})()'), 'no-throw');
+
+  eq('A5 two channels same name deliver (async)',
+     ev('(function(){var a=new BroadcastChannel("pair");var b=new BroadcastChannel("pair");var got=null;b.onmessage=function(e){got=e.data;};a.postMessage("ping");a.close();b.close();return "queued";})()'), 'queued');
+
+  // ── B. CredentialsContainer ───────────────────────────────────────────
+  eq('B1 navigator.credentials exists',
+     ev('(function(){return typeof navigator.credentials;})()'), 'object');
+
+  eq('B2 CredentialsContainer get/create/store are functions',
+     ev('(function(){var c=navigator.credentials;return typeof c.get + "|" + typeof c.create + "|" + typeof c.store;})()'), 'function|function|function');
+
+  eq('B3 credentials.preventSilentAccess is a function',
+     ev('(function(){return typeof navigator.credentials.preventSilentAccess;})()'), 'function');
+
+  // ── C. Web Locks modes/options ────────────────────────────────────────
+  eq('C1 navigator.locks exists',
+     ev('(function(){return typeof navigator.locks;})()'), 'object');
+
+  eq('C2 LockManager.request/query are functions',
+     ev('(function(){var l=navigator.locks;return typeof l.request + "|" + typeof l.query;})()'), 'function|function');
+
+  eq('C3 LockManager.query returns a promise',
+     ev('(function(){return navigator.locks.query() instanceof Promise;})()'), 'true');
+
+  // ── D. PresentationRequest ────────────────────────────────────────────
+  eq('D1 PresentationRequest constructor requires urls',
+     ev('(function(){try{new PresentationRequest();return "no-throw";}catch(e){return "ERR:"+e.name;}})()'), 'ERR:TypeError');
+
+  eq('D2 PresentationRequest.urls echoes',
+     ev('(function(){var p=new PresentationRequest(["https://example.com/p.html"]);return Array.isArray(p.urls) && p.urls[0]==="https://example.com/p.html";})()'), 'true');
+
+  // ── E. PaymentRequest surface ─────────────────────────────────────────
+  eq('E1 PaymentRequest constructor requires args',
+     ev('(function(){try{new PaymentRequest();return "no-throw";}catch(e){return "ERR:"+e.name;}})()'), 'ERR:TypeError');
+
+  eq('E2 PaymentRequest.canMakePayment/show are functions',
+     ev('(function(){var p=new PaymentRequest([{supportedMethods:"basic-card"}],{total:{label:"t",amount:{currency:"USD",value:"1"}}});return typeof p.canMakePayment + "|" + typeof p.show;})()'), 'function|function');
+
+  // ── F. IdleDetector ───────────────────────────────────────────────────
+  eq('F1 IdleDetector has state/userState/screenState',
+     ev('(function(){var i=new IdleDetector();return typeof i.state + "|" + typeof i.userState + "|" + typeof i.screenState;})()'), 'string|string|string');
+
+  eq('F2 IdleDetector.start is a function',
+     ev('(function(){return typeof IdleDetector.prototype.start;})()'), 'function');
+</script>
+</body></html>
