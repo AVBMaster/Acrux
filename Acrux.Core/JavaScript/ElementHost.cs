@@ -1440,6 +1440,13 @@ public partial class ElementHost : IDomPrototypeHost
         // is not composed ends at that root: the host and everything beyond it are outside the tree the
         // event was sent in, which is what the flag is for. From a host up, the event reports the HOST
         // as its target, because a page outside the tree is not shown what is inside it.
+        // Pointer Events §5.2.1: a script-dispatched pointerdown makes the pointer active and a
+        // pointerup / pointercancel ends it — the same active set setPointerCapture gates on. The
+        // script path does not run through the core EventTarget.DispatchEvent, so the lifecycle hook
+        // runs here too (the pointer id a page built the event with is what capture then keys on).
+        if (evt.type is "pointerdown" or "pointerup" or "pointercancel")
+            PointerCapture.NotePointerEvent(evt.type, evt.pointerId);
+
         var walk = new List<object> { this };
         var reported = new List<object?> { null };
         var walked = _element;
@@ -2335,11 +2342,29 @@ public partial class ElementHost : IDomPrototypeHost
         return current;
     }
 
-    public void setPointerCapture(int pointerId) { }
+    public void setPointerCapture(int pointerId)
+    {
+        // Pointer Events §5.2.1: capture only sticks if the pointer is active (a pointerdown has
+        // been seen for that id); an unknown pointer is a NotFoundError, and a valid one is the
+        // element the pointer's events retarget to until release or pointerup.
+        if (!PointerCapture.IsActive(pointerId))
+            throw new DOMException(
+                $"Failed to execute 'setPointerCapture' on 'Element': There is no active pointer with id {pointerId}.",
+                "NotFoundError");
+        PointerCapture.Set(_element, pointerId);
+    }
 
-    public void releasePointerCapture(int pointerId) { }
+    public void releasePointerCapture(int pointerId)
+    {
+        // §5.2.2: releasing an unknown pointer is a NotFoundError; releasing a captured one drops it.
+        if (!PointerCapture.IsActive(pointerId))
+            throw new DOMException(
+                $"Failed to execute 'releasePointerCapture' on 'Element': There is no active pointer with id {pointerId}.",
+                "NotFoundError");
+        PointerCapture.Release(_element, pointerId);
+    }
 
-    public bool hasPointerCapture(int pointerId) => false;
+    public bool hasPointerCapture(int pointerId) => PointerCapture.Has(_element, pointerId);
 
     /// <summary>The 'type' the interface answers is a different reflection per family (HTML §4.10.5,
     /// §4.10.6, §4.10.9): an input reads its attribute and defaults to 'text', a button defaults to
@@ -3738,6 +3763,11 @@ public class ScriptEvent : IDomPrototypeHost, IDomEnumerableHost
     public int eventPhase { get; set; }
     public object? detail { get; set; }
     public bool composed { get; set; } = false;
+
+    /// <summary>Pointer Events §5.2.1: the pointer id a pointer event was built with. The active-pointer
+    /// set and setPointerCapture key on it, so the bridge reads it off the event rather than re-deriving
+    /// it; a non-pointer event leaves it 0, the synthetic pointer that is active of its own.</summary>
+    public int pointerId { get; set; } = 0;
     // SubmitEvent §4.10.22.1: the submitter is the control named by requestSubmit (or the button the
     // user clicked). A form's own 'submit' built by submit() has none, so it reads null.
     public object? submitter { get; set; }

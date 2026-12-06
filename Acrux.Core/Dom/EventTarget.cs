@@ -59,6 +59,12 @@ public abstract class EventTarget
         evt.Dispatched = true;
         evt.Target = this;
 
+        // Pointer Events §5.2.1: a trusted pointerdown makes the pointer active and a pointerup /
+        // pointercancel ends it, which is what setPointerCapture gates on. Script-built pointer
+        // events ride the same dispatch, so they drive the active set too.
+        if (evt is PointerEvent pointer)
+            PointerCapture.NotePointerEvent(evt.Type, pointer.PointerId);
+
         var eventPath = BuildEventPath(evt);
 
         DispatchEventToPath(evt, eventPath);

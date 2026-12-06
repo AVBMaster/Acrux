@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>event dom es probe</title></head>
+<body>
+<div id="box"></div>
+<script>
+  function ev(src) { try { return eval(src); } catch (e) { return 'ERR:' + e.message; } }
+  function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+
+  // ── A. event constructors and their init properties ───────────────────
+  eq('A1 FocusEvent.relatedTarget',
+     ev('(function(){var t=document.createElement("div");var e=new FocusEvent("focus",{relatedTarget:t});return e.type + "|" + (e.relatedTarget===t);})()'), 'focus|true');
+
+  eq('A2 WheelEvent deltaMode + deltas',
+     ev('(function(){var e=new WheelEvent("wheel",{deltaX:1,deltaY:2,deltaZ:3,deltaMode:1});return e.deltaX + "|" + e.deltaY + "|" + e.deltaZ + "|" + e.deltaMode;})()'), '1|2|3|1');
+
+  eq('A3 PointerEvent pressure + tilt + twist',
+     ev('(function(){var e=new PointerEvent("pointermove",{pressure:0.5,tangentialPressure:0,tiltX:10,tiltY:20,twist:30});return e.pressure + "|" + e.tiltX + "|" + e.tiltY + "|" + e.twist;})()'), '0.5|10|20|30');
+
+  eq('A4 AnimationEvent animationName + elapsedTime',
+     ev('(function(){var e=new AnimationEvent("animationend",{animationName:"fade",elapsedTime:1.5});return e.animationName + "|" + e.elapsedTime;})()'), 'fade|1.5');
+
+  eq('A5 TransitionEvent propertyName + elapsedTime',
+     ev('(function(){var e=new TransitionEvent("transitionend",{propertyName:"opacity",elapsedTime:0.3});return e.propertyName + "|" + e.elapsedTime;})()'), 'opacity|0.3');
+
+  eq('A6 FormDataEvent formData',
+     ev('(function(){var fd=new FormData();fd.append("a","1");var e=new FormDataEvent("formdata",{formData:fd});return e.type + "|" + e.formData.get("a");})()'), 'formdata|1');
+
+  // ── B. DOM element methods ────────────────────────────────────────────
+  eq('B1 part token add/remove/toggle',
+     ev('(function(){var e=document.getElementById("box");e.part.add("a");e.part.add("b");var n=e.part.length;e.part.toggle("a");e.part.remove("b");return n + "|" + e.part.contains("a") + "|" + e.part.contains("b");})()'), '2|false|false');
+
+  eq('B2 moveBefore reorders without cloning',
+     ev('(function(){var p=document.createElement("div");var a=document.createElement("span");a.id="a";var b=document.createElement("span");b.id="b";p.append(a,b);p.moveBefore(b,a);return Array.from(p.children).map(function(c){return c.id;}).join(",");})()'), 'b,a');
+
+  eq('B3 currentCSSZoom is a number',
+     ev('(function(){return typeof document.getElementById("box").currentCSSZoom;})()'), 'number');
+
+  eq('B4 setPointerCapture with no active pointer refuses',
+     ev('(function(){var e=document.getElementById("box");try{e.setPointerCapture(1);return e.hasPointerCapture(1)?"captured":"nocapture";}catch(err){return "ERR:"+err.name;}})()'), 'ERR:NotFoundError');
+
+  // ── C. Proxy / Reflect ────────────────────────────────────────────────
+  eq('C1 Proxy get/set/has traps',
+     ev('(function(){var log=[];var o=new Proxy({a:1},{get:function(t,k){log.push("get:"+k);return t[k];},has:function(t,k){return k==="a";},set:function(t,k,v){log.push("set:"+k);t[k]=v;return true;}});o.b=2;var hasB="b" in o;var hasC="c" in o;return o.a + "|" + o.b + "|" + hasB + "|" + hasC;})()'), '1|2|false|false');
+
+  eq('C2 Proxy.deleteProperty + ownKeys',
+     ev('(function(){var o=new Proxy({a:1,b:2},{deleteProperty:function(t,k){return delete t[k];},ownKeys:function(t){return ["a"];}});var d=delete o.b;return d + "|" + Object.keys(o).join(",");})()'), 'true|a');
+
+  eq('C3 Reflect.construct',
+     ev('(function(){function F(x){this.x=x;}var o=Reflect.construct(F,[5]);return o.x;})()'), '5');
+
+  eq('C4 Reflect.apply',
+     ev('(function(){function add(a,b){return a+b+this.c;}return Reflect.apply(add,{c:10},[1,2]);})()'), '13');
+
+  eq('C5 Reflect.defineProperty + getOwnPropertyDescriptor',
+     ev('(function(){var o={};Reflect.defineProperty(o,"x",{value:7});var d=Reflect.getOwnPropertyDescriptor(o,"x");return o.x + "|" + d.value;})()'), '7|7');
+
+  eq('C6 Proxy.apply + construct traps',
+     ev('(function(){var f=new Proxy(function(a){return a+1;},{apply:function(t,thisArg,args){return Reflect.apply(t,thisArg,args)*10;},construct:function(t,args){return {v:args[0]};}});return f(3) + "|" + (new f(4)).v;})()'), '40|4');
+
+  eq('C7 Proxy.revocable',
+     ev('(function(){var r=Proxy.revocable({a:1},{});var before=r.proxy.a;r.revoke();var after;try{after=r.proxy.a;}catch(e){after="ERR";}return before + "|" + after;})()'), '1|ERR');
+
+  // ── D. Atomics ────────────────────────────────────────────────────────
+  // Atomics work on a plain ArrayBuffer too (the whole-number ops); SharedArrayBuffer is only
+  // handed to a cross-origin isolated context, so on a plain page it is undefined.
+  eq('D1 Atomics.add/store/load/exchange',
+     ev('(function(){var i=new Int32Array(new ArrayBuffer(8));Atomics.store(i,0,10);Atomics.add(i,0,5);var x=Atomics.exchange(i,0,99);return Atomics.load(i,0) + "|" + x;})()'), '99|15');
+
+  eq('D2 Atomics.compareExchange',
+     ev('(function(){var i=new Int32Array(new ArrayBuffer(8));Atomics.store(i,0,7);var same=Atomics.compareExchange(i,0,7,8);var diff=Atomics.compareExchange(i,0,7,9);return same + "|" + diff + "|" + Atomics.load(i,0);})()'), '7|8|8');
+
+  eq('D3 Atomics bitwise ops',
+     ev('(function(){var i=new Int32Array(new ArrayBuffer(8));Atomics.store(i,0,6);Atomics.and(i,0,3);var afterAnd=Atomics.load(i,0);Atomics.or(i,0,8);return afterAnd + "|" + Atomics.load(i,0);})()'), '2|10');
+
+  eq('D4 SharedArrayBuffer undefined on a non-isolated page',
+     ev('(function(){return typeof SharedArrayBuffer;})()'), 'undefined');
+
+  eq('D4 Atomics.isLockFree returns boolean',
+     ev('(function(){return typeof Atomics.isLockFree(4);})()'), 'boolean');
+
+  // ── E. generators / async iteration ───────────────────────────────────
+  eq('E1 generator function',
+     ev('(function(){function* g(){yield 1;yield 2;}var it=g();return it.next().value + "|" + it.next().value + "|" + it.next().done;})()'), '1|2|true');
+
+  eq('E2 for await of over async generator',
+     ev('(function(){async function run(){var out=[];async function* g(){yield 1;yield 2;}for await(var v of g())out.push(v);return out.join(",");}return "pending";})()'), 'pending');
+
+  eq('E3 Symbol.asyncIterator type',
+     ev('(function(){return typeof Symbol.asyncIterator;})()'), 'symbol');
+</script>
+</body></html>

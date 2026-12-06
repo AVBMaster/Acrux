@@ -69,11 +69,20 @@
     }), 'ok:ok:finished');
 
     // ── D. pointer capture ───────────────────────────────────────────────────
-    eq('D1 setPointerCapture records the pointer; hasPointerCapture answers false without an event', safe(function () {
+    eq('D1 setPointerCapture refuses an inactive pointer (Pointer Events §5.2.1)', safe(function () {
         var e = el('<p>text</p>');
-        e.setPointerCapture(1);
-        return String(e.hasPointerCapture(1));
-    }), 'ok:false');
+        try { e.setPointerCapture(1); return e.hasPointerCapture(1); }
+        catch (err) { return 'ERR:' + err.name; }
+    }), 'ok:ERR:NotFoundError');
+
+    eq('D1a setPointerCapture records an active pointer (after pointerdown)', safe(function () {
+        var e = el('<p>text</p>');
+        e.dispatchEvent(new PointerEvent('pointerdown', { pointerId: 3 }));
+        e.setPointerCapture(3);
+        var captured = e.hasPointerCapture(3);
+        e.dispatchEvent(new PointerEvent('pointerup', { pointerId: 3 }));
+        return captured + ',' + e.hasPointerCapture(3);
+    }), 'ok:true,false');
 
     eq('D2 hasPointerCapture answers false before any capture', safe(function () {
         var e = el('<p>text</p>');
