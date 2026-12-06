@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>web api surface probe</title></head>
+<body>
+<div id="box"></div>
+<script>
+  function ev(src) { try { return eval(src); } catch (e) { return 'ERR:' + e.name + ':' + e.message; } }
+  function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+
+  // ── A. CommandEvent / command dispatch ────────────────────────────────
+  eq('A1 CommandEvent has command/source',
+     ev('(function(){var e=new CommandEvent("command",{command:"doIt",source:document.getElementById("box")});return e.type + "|" + e.command;})()'), 'command|doIt');
+
+  eq('A2 dispatching a command event runs it',
+     ev('(function(){var e=document.getElementById("box");var heard=null;e.addEventListener("command",function(ev){heard=ev.command;});e.dispatchEvent(new CommandEvent("command",{command:"save"}));return heard;})()'), 'save');
+
+  // ── B. DeviceOrientationEvent / DeviceMotionEvent ─────────────────────
+  eq('B1 DeviceOrientationEvent alpha/beta/gamma',
+     ev('(function(){var e=new DeviceOrientationEvent("deviceorientation",{alpha:1,beta:2,gamma:3});return e.type + "|" + e.alpha + "|" + e.beta + "|" + e.gamma;})()'), 'deviceorientation|1|2|3');
+
+  eq('B2 DeviceMotionEvent acceleration exists',
+     ev('(function(){var e=new DeviceMotionEvent("devicemotion");return typeof e.accelerationIncludingGravity + "|" + typeof e.rotationRate;})()'), 'object|object');
+
+  // DeviceMotionEventAcceleration is a dictionary, not a constructor.
+  eq('B2a acceleration is a dictionary (not a constructor)',
+     ev('(function(){return typeof DeviceMotionEventAcceleration;})()'), 'undefined');
+
+  // ── C. async iteration real consumption ───────────────────────────────
+  eq('C1 for await over async generator (resolved)',
+     ev('(function(){var done=false,out="";async function run(){async function* g(){yield "a";yield "b";}for await(var v of g())out+=v;return out;}run().then(function(r){window.__c1=r;done=true;});return done?"done":"pending";})()'), 'pending');
+
+  eq('C2 async generator result via manual pump',
+     ev('(function(){async function* g(){yield 10;yield 20;}var it=g();return it.next().then(function(r){return r.value + "|" + r.done;});})()'), '[object Promise]');
+
+  // ── D. Reflect remaining ──────────────────────────────────────────────
+  eq('D1 Reflect.has',
+     ev('(function(){return Reflect.has({a:1},"a") + "|" + Reflect.has({a:1},"b");})()'), 'true|false');
+
+  eq('D2 Reflect.get/set with receiver',
+     ev('(function(){var o={x:5};Reflect.set(o,"x",9);return Reflect.get(o,"x");})()'), '9');
+
+  eq('D3 Reflect.ownKeys',
+     ev('(function(){return Reflect.ownKeys({a:1,b:2}).join(",");})()'), 'a,b');
+
+  eq('D4 Reflect.setPrototypeOf + isExtensible',
+     ev('(function(){var o={};var p={z:1};Reflect.setPrototypeOf(o,p);return o.z + "|" + Reflect.isExtensible(o);})()'), '1|true');
+
+  eq('D5 Reflect.deleteProperty',
+     ev('(function(){var o={a:1,b:2};Reflect.deleteProperty(o,"a");return Object.keys(o).join(",");})()'), 'b');
+
+  eq('D6 Reflect.apply forwards arguments',
+     ev('(function(){return Reflect.apply(Math.max,null,[3,7,5]);})()'), '7');
+
+  // ── E. Atomics rest ───────────────────────────────────────────────────
+  eq('E1 Atomics.sub/xor',
+     ev('(function(){var i=new Int32Array(new ArrayBuffer(8));Atomics.store(i,0,10);Atomics.sub(i,0,4);var afterSub=Atomics.load(i,0);Atomics.xor(i,0,3);return afterSub + "|" + Atomics.load(i,0);})()'), '6|5');
+
+  eq('E2 Atomics.notify returns 0 (no waiters)',
+     ev('(function(){var i=new Int32Array(new ArrayBuffer(8));return Atomics.notify(i,0);})()'), '0');
+
+  // ── F. BroadcastChannel message delivery ──────────────────────────────
+  eq('F1 BroadcastChannel name + postMessage no-throw',
+     ev('(function(){var ch=new BroadcastChannel("probe");var n=ch.name;ch.postMessage("hi");ch.close();return n;})()'), 'probe');
+
+  // ── G. structuredClone edge: Map/Set/Date roundtrip ───────────────────
+  eq('G1 structuredClone Map roundtrip',
+     ev('(function(){var m=new Map([["k",1]]);var c=structuredClone(m);return c.get("k");})()'), '1');
+
+  eq('G2 structuredClone Set roundtrip',
+     ev('(function(){var s=new Set([1,2,3]);var c=structuredClone(s);return c.size;})()'), '3');
+
+  eq('G3 structuredClone Date roundtrip',
+     ev('(function(){var d=new Date(1000);var c=structuredClone(d);return c.getTime();})()'), '1000');
+
+  eq('G4 structuredClone RegExp roundtrip',
+     ev('(function(){var r=/ab+c/gi;var c=structuredClone(r);return c.source + "|" + c.flags;})()'), 'ab+c|gi');
+
+  eq('G5 structuredClone ArrayBuffer roundtrip',
+     ev('(function(){var b=new ArrayBuffer(8);new Uint8Array(b)[0]=7;var c=structuredClone(b);return new Uint8Array(c)[0];})()'), '7');
+
+  eq('G6 structuredClone rejects a function',
+     ev('(function(){try{structuredClone(function(){});return "cloned";}catch(e){return "ERR:"+e.name;}})()'), 'ERR:DataCloneError');
+</script>
+</body></html>

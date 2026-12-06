@@ -6915,6 +6915,16 @@ public class JavaScriptEngine : IDisposable
                 // payment request answers with (Payment Request §6): both are events with one member of
                 // their own, and the reference makes either with 'new' (measured).
                 eventCtor('FormDataEvent', [['formData', null]]);
+                // The invoker-command event a button's 'command' attribute delivers to its target
+                // (Invoker Commands API): the command that was named and the element that named it.
+                eventCtor('CommandEvent', [['command', ''], ['source', null]]);
+                // The device-orientation and device-motion events the sensor raises. A bare
+                // constructor leaves the angles and the acceleration at the dictionary's defaults,
+                // so a page that builds one to dispatch reads exactly the init it handed over.
+                eventCtor('DeviceOrientationEvent', [['alpha', null], ['beta', null],
+                    ['gamma', null], ['absolute', false]]);
+                eventCtor('DeviceMotionEvent', [['acceleration', null],
+                    ['accelerationIncludingGravity', null], ['rotationRate', null], ['interval', 0]]);
                 eventCtor('PaymentRequestUpdateEvent', [['targetName', ''], ['paymentMethodDetails', null]]);
                 var paymentUpdateLevel = protoMap['PaymentRequestUpdateEvent'];
                 if (paymentUpdateLevel) {
