@@ -899,6 +899,18 @@ public abstract class Element : Node
     protected override void OnAttributeChanged(string name, string? oldValue, string? newValue)
     {
         base.OnAttributeChanged(name, oldValue, newValue);
+        // HTML §4.3.7.1, DOM §4.3.11: what a slot has assigned can also change by attribute, not
+        // only by the host's child list. A 'slot' write on a light child moves it between slots;
+        // a 'name' write on a slot changes which children it captures. Both are the same
+        // reassignment the child-list path fires for, so recompute here too.
+        if (name == "slot")
+        {
+            Acrux.Core.Dom.SlotChangeTracker.NoteChildList(this);
+        }
+        else if (name == "name" && LocalName == "slot")
+        {
+            Acrux.Core.Dom.SlotChangeTracker.NoteSlotRenamed(this);
+        }
     }
 
     // ===== Static helpers =====

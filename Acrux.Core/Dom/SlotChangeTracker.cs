@@ -55,6 +55,14 @@ public static class SlotChangeTracker
     /// with the same content is not silently suppressed.</summary>
     public static void ForgetSlot(Element slot) => _signatures.Remove(slot);
 
+    /// <summary>A slot's 'name' write changes which light children it captures, and it also
+    /// reshuffles what the other slots in the same tree hold, so recompute the whole host.</summary>
+    public static void NoteSlotRenamed(Element slot)
+    {
+        if (slot.ParentNode is Node parent)
+            NoteChildList(parent);
+    }
+
     private static void CollectSlots(Node tree, List<Element> slots)
     {
         foreach (var child in tree.Children)
