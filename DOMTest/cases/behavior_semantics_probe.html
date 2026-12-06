@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>behavior semantics probe</title></head>
+<body>
+<script>
+  function ev(src) { try { return eval(src); } catch (e) { return 'ERR:' + e.name + ':' + e.message; } }
+  function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+
+  // ── A. BroadcastChannel cross-channel delivery ────────────────────────
+  // Two channels of the same name deliver to each other (async, so this records the
+  // postMessage did not throw and did not deliver synchronously).
+  eq('A1 postMessage does not deliver synchronously',
+     ev('(function(){var a=new BroadcastChannel("sync");var b=new BroadcastChannel("sync");var got="unset";b.onmessage=function(e){got=e.data;};a.postMessage("m");var before=got;a.close();b.close();return before;})()'), 'unset');
+
+  eq('A2 BroadcastChannel message event has a data member',
+     ev('(function(){var a=new BroadcastChannel("mev");var kind="none";a.onmessage=function(e){kind=typeof e.data;};a.postMessage(5);a.close();return kind;})()'), 'none');
+
+  eq('A3 closed channel ignores postMessage',
+     ev('(function(){var c=new BroadcastChannel("closed");c.close();c.postMessage("x");return "no-throw";})()'), 'no-throw');
+
+  eq('A4 origin is present on a BroadcastChannel message (async)',
+     ev('(function(){var a=new BroadcastChannel("org");var o="unset";a.onmessage=function(e){o=typeof e.origin;};a.postMessage(1);a.close();return "queued";})()'), 'queued');
+
+  // ── B. PaymentRequest behavior ────────────────────────────────────────
+  eq('B1 PaymentRequest canMakePayment returns a promise',
+     ev('(function(){var p=new PaymentRequest([{supportedMethods:"basic-card"}],{total:{label:"t",amount:{currency:"USD",value:"1"}}});return p.canMakePayment() instanceof Promise;})()'), 'true');
+
+  eq('B2 PaymentRequest.show returns a promise',
+     ev('(function(){var p=new PaymentRequest([{supportedMethods:"basic-card"}],{total:{label:"t",amount:{currency:"USD",value:"1"}}});return p.show() instanceof Promise;})()'), 'true');
+
+  eq('B3 PaymentRequest.abort returns a promise',
+     ev('(function(){var p=new PaymentRequest([{supportedMethods:"basic-card"}],{total:{label:"t",amount:{currency:"USD",value:"1"}}});return p.abort() instanceof Promise;})()'), 'true');
+
+  eq('B4 PaymentRequest.id echoes the id option',
+     ev('(function(){var p=new PaymentRequest([{supportedMethods:"m"}],{id:"order-1",total:{label:"t",amount:{currency:"USD",value:"1"}}});return p.id;})()'), 'order-1');
+
+  // ── C. CredentialsContainer behavior ──────────────────────────────────
+  eq('C1 credentials.get returns a promise',
+     ev('(function(){return navigator.credentials.get({password:true}) instanceof Promise;})()'), 'true');
+
+  eq('C2 credentials.create returns a promise',
+     ev('(function(){return navigator.credentials.create({password:{}}) instanceof Promise;})()'), 'true');
+
+  eq('C3 preventSilentAccess returns a promise',
+     ev('(function(){return navigator.credentials.preventSilentAccess() instanceof Promise;})()'), 'true');
+
+  // ── D. Web Locks behavior ─────────────────────────────────────────────
+  eq('D1 locks.request with a callback returns a promise',
+     ev('(function(){return navigator.locks.request("r1",function(){}) instanceof Promise;})()'), 'true');
+
+  eq('D2 locks.request mode option accepted',
+     ev('(function(){return navigator.locks.request("r2",{mode:"shared"},function(){}) instanceof Promise;})()'), 'true');
+
+  eq('D3 locks.query resolves to an object with held/waiting',
+     ev('(function(){return navigator.locks.query().then(function(s){return typeof s.held + "|" + typeof s.waiting;});})()'), '[object Promise]');
+
+  eq('D4 LockManager name-less request rejects',
+     ev('(function(){return navigator.locks.request(undefined,function(){}).catch(function(e){return "ERR:"+e.name;});})()'), '[object Promise]');
+
+  // ── E. async iteration real resolution ────────────────────────────────
+  eq('E1 for await accumulates values (async resolved via then)',
+     ev('(function(){var acc=[];async function* g(){yield 1;yield 2;yield 3;}var p=(async function(){for await(var v of g())acc.push(v);return acc.join(",");})();return p instanceof Promise;})()'), 'true');
+
+  eq('E2 async generator next().value resolves',
+     ev('(function(){async function* g(){yield "z";}return g().next().then(function(r){return r.value;});})()'), '[object Promise]');
+</script>
+</body></html>

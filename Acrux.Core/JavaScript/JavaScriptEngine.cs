@@ -19707,8 +19707,7 @@ public class JavaScriptEngine : IDisposable
                         onshippingaddresschange: null, onshippingoptionchange: null,
                         updater: null, shippingOptions: [ ], shippingAddress: null,
                         shippingOption: '' },
-                        p: { show: 0, canMakePayment: 0 },
-                        q: { abort: 0 },
+                        p: { show: 0, canMakePayment: 0, abort: 0 },
                         s: 'the engine has no payment handler to ask.' }],
                     ['PaymentResponse', 'EventTarget', { r: { requestId: '', methodName: '',
                         details: null, shippingAddress: null, shippingOption: null,
@@ -20095,7 +20094,7 @@ public class JavaScriptEngine : IDisposable
                             enumerable: false, configurable: true });
                     } catch (e) { }
                 }
-                [['Worker', 1], ['SharedWorker', 1], ['PaymentRequest', 1],
+                [['Worker', 1], ['SharedWorker', 1],
                     ['XSLTProcessor', 0], ['RTCPeerConnection', 0], ['RTCSessionDescription', 0],
                     ['RTCIceCandidate', 0],
                     ['PushEvent', 1], ['SyncEvent', 1], ['GamepadEvent', 1],
@@ -20116,6 +20115,22 @@ public class JavaScriptEngine : IDisposable
                     ['Report', 0],
                     ['ServiceWorkerRegistration', 0], ['MediaStream', 0], ['PushMessageData', 0]]
                     .forEach(function (row) { buildable(row[0], row[1]); });
+
+                // Payment Request §4: the instance reads back the id from the details dictionary (it
+                // defaults to a generated one when the init named none), and abort returns the promise
+                // a page awaits rather than a refusal — the engine has no payment handler, so the
+                // promise simply never settles into a payment.
+                try {
+                    buildable('PaymentRequest', 2, function (self, args) {
+                        var init = args[1] || { };
+                        self.id = init.id === undefined ? '' : String(init.id);
+                    });
+                    if (protoMap['PaymentRequest']) {
+                        protoMap['PaymentRequest'].abort = function abort() {
+                            return Promise.resolve(undefined);
+                        };
+                    }
+                } catch (e) { }
 
                 // Notification §5: the instance reads back the options dictionary it was built with —
                 // title is the required argument, every other member comes from the dictionary and
