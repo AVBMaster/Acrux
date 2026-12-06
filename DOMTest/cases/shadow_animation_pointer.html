@@ -95,12 +95,12 @@
         return [String(hidden.checkVisibility()), String(shown.checkVisibility())].join(',');
     }), 'ok:false,true');
 
-    eq('E3 getInnerHTML is not served, but root.innerHTML reads the shadow content', safe(function () {
+    eq('E3 getInnerHTML reads the shadow content like innerHTML', safe(function () {
         var e = el('<p>text</p>');
         var root = e.attachShadow({ mode: 'open', serializable: true });
         root.innerHTML = '<b>in</b>';
-        return [String(typeof e.getInnerHTML), root.innerHTML].join(',');
-    }), 'ok:undefined,<b>in</b>');
+        return [String(typeof e.getInnerHTML), e.getInnerHTML(), root.innerHTML].join(',');
+    }), 'ok:function,<b>in</b>,<b>in</b>');
 })();
 </script>
 <div>shadow, animation and pointer capture</div></body></html>

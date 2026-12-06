@@ -676,7 +676,10 @@ public class CssRuleHost : IDomPrototypeHost
     /// <summary>The rules nested in a group rule, or the keyframes of an animation, as the list the
     /// interface names (CSSOM §5.2.7, §5.3.8, CSS Animations 1 §7.2); empty for anything that is not
     /// one of those.</summary>
-    public object cssRules => new LiveListHost("CSSRuleList", () => ChildRuleArray);
+    public object cssRules
+        => new LiveListHost(
+            _rule is StyleRuleKeyframes ? "CSSKeyframeRuleList" : "CSSRuleList",
+            () => ChildRuleArray);
 
     internal object[] ChildRuleArray
     {

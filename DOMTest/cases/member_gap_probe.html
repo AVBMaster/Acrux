@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>member gap probe</title></head>
+<body>
+<div id="box" style="width:40px"></div>
+<picture><source srcset="a.png"><img id="img" alt=""></picture>
+<dl><dt>t</dt><dd>d</dd></dl>
+<hr>
+<audio id="aud" controls></audio>
+<form id="f"><input type="radio" name="r" value="1"><input type="radio" name="r" value="2"></form>
+<script>
+  function ev(src) { try { return eval(src); } catch (e) { return 'ERR:' + e.message; } }
+  function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+
+  // ── A. Animation.commitStyles / getAnimations options ──────────────────
+  // Chrome: getAnimations({subtree:true}) exists; commitStyles writes the animated value
+  // into the element's inline style (needs a fill:'forwards' effect).
+  eq('A1 commitStyles is a function on Animation',
+     ev('(function(){var e=document.getElementById("box");var a=e.animate([{opacity:0},{opacity:1}],{duration:10,fill:"forwards"});return typeof a.commitStyles;})()'), 'function');
+
+  eq('A2 commitStyles writes animated value into inline style',
+     ev('(function(){var e=document.getElementById("box");var a=e.animate([{opacity:0},{opacity:1}],{duration:10,fill:"forwards"});a.currentTime=10;a.commitStyles();return e.style.opacity!==undefined && e.style.opacity!=="";})()'), 'true');
+
+  eq('A3 getAnimations({subtree:true}) option accepted',
+     ev('(function(){return Array.isArray(document.getElementById("box").getAnimations({subtree:true}));})()'), 'true');
+
+  // ── B. MediaList.appendMedium / CSSMediaRule ──────────────────────────
+  eq('B1 style media.media is a MediaList with appendMedium',
+     ev('(function(){var s=document.createElement("style");s.textContent="@media screen{body{color:red}}";document.head.appendChild(s);var m=s.sheet.cssRules[0].media;return typeof m.appendMedium + "|" + typeof m.mediaText;})()'), 'function|string');
+
+  eq('B2 appendMedium adds a type to the list',
+     ev('(function(){var s=document.createElement("style");s.textContent="@media screen{body{color:red}}";document.head.appendChild(s);var m=s.sheet.cssRules[0].media;m.appendMedium("print");return m.mediaText;})()'), 'screen, print');
+
+  // ── C. @layer rule interfaces ─────────────────────────────────────────
+  eq('C1 CSSLayerBlockRule exists for @layer block',
+     ev('(function(){var s=document.createElement("style");s.textContent="@layer base{body{color:red}}";document.head.appendChild(s);var r=s.sheet.cssRules[0];return r.constructor.name;})()'), 'CSSLayerBlockRule');
+
+  eq('C2 CSSLayerStatementRule exists for @layer statement',
+     ev('(function(){var s=document.createElement("style");s.textContent="@layer a,b;";document.head.appendChild(s);var r=s.sheet.cssRules[0];return r.constructor.name;})()'), 'CSSLayerStatementRule');
+
+  // ── D. CSSKeyframeRuleList ────────────────────────────────────────────
+  eq('D1 keyframes cssRules is a CSSKeyframeRuleList',
+     ev('(function(){var s=document.createElement("style");s.textContent="@keyframes k{from{opacity:0}to{opacity:1}}";document.head.appendChild(s);var r=s.sheet.cssRules[0];return Object.prototype.toString.call(r.cssRules).slice(8,-1) + "|" + r.cssRules.length;})()'), 'CSSKeyframeRuleList|2');
+
+  // ── E. accessKey reflection ───────────────────────────────────────────
+  eq('E1 accessKey reflects the content attribute',
+     ev('(function(){var e=document.createElement("button");e.accessKey="b";return e.accessKey;})()'), 'b');
+
+  eq('E2 accessKeyLabel is a string',
+     ev('(function(){return typeof document.createElement("button").accessKeyLabel;})()'), 'string');
+
+  // ── F. autocapitalize reflection ──────────────────────────────────────
+  eq('F1 autocapitalize reflects on an element',
+     ev('(function(){var e=document.createElement("textarea");e.autocapitalize="words";return e.autocapitalize;})()'), 'words');
+
+  // ── G. whole element interfaces ───────────────────────────────────────
+  eq('G1 HTMLPictureElement interface',
+     ev('(function(){return document.createElement("picture").constructor.name;})()'), 'HTMLPictureElement');
+
+  eq('G2 HTMLDListElement interface',
+     ev('(function(){return document.createElement("dl").constructor.name;})()'), 'HTMLDListElement');
+
+  eq('G3 HTMLHRElement interface',
+     ev('(function(){return document.createElement("hr").constructor.name;})()'), 'HTMLHRElement');
+
+  eq('G4 HTMLAudioElement interface',
+     ev('(function(){return document.getElementById("aud").constructor.name;})()'), 'HTMLAudioElement');
+
+  eq('G5 HTMLDataElement interface + value',
+     ev('(function(){var d=document.createElement("data");d.value="42";return d.constructor.name + "|" + d.value;})()'), 'HTMLDataElement|42');
+
+  // ── H. RadioNodeList ──────────────────────────────────────────────────
+  eq('H1 form.radios-style named access yields RadioNodeList',
+     ev('(function(){var f=document.getElementById("f");var l=f.elements["r"];return Object.prototype.toString.call(l).slice(8,-1) + "|" + l.length;})()'), 'RadioNodeList|2');
+
+  eq('H2 RadioNodeList.value returns the checked value',
+     ev('(function(){var f=document.getElementById("f");var l=f.elements["r"];l[1].checked=true;return l.value;})()'), '2');
+
+  // ── I. composition/input events ───────────────────────────────────────
+  eq('I1 compositionend is a CompositionEvent with data',
+     ev('(function(){var e=new CompositionEvent("compositionend",{data:"x"});return e.type + "|" + e.data;})()'), 'compositionend|x');
+
+  eq('I2 beforeinput is an InputEvent',
+     ev('(function(){var e=new InputEvent("beforeinput",{data:"a",inputType:"insertText"});return e.type + "|" + e.inputType;})()'), 'beforeinput|insertText');
+
+  // ── J. window print events ────────────────────────────────────────────
+  eq('J1 beforeprint/afterprint are dispatchable on window',
+     ev('(function(){var a=false;window.addEventListener("beforeprint",function(){a=true;});window.dispatchEvent(new Event("beforeprint"));var b=false;window.addEventListener("afterprint",function(){b=true;});window.dispatchEvent(new Event("afterprint"));return a + "/" + b;})()'), 'true/true');
+</script>
+</body></html>

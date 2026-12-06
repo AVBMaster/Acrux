@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>popover internals visibility probe</title></head>
+<body>
+<div id="pop" popover>hi</div>
+<button id="btn" popovertarget="pop" popoveraction="show">go</button>
+<div id="target" style="width:40px"></div>
+<script>
+  function ev(src) { try { return eval(src); } catch (e) { return 'ERR:' + e.message; } }
+  function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+
+  // ── A. popover attributes ─────────────────────────────────────────────
+  eq('A1 popover attribute reflects (default auto)',
+     ev('(function(){var e=document.getElementById("pop");return e.popover;})()'), 'auto');
+
+  eq('A2 popoverTargetElement resolves the target',
+     ev('(function(){return document.getElementById("btn").popoverTargetElement.id;})()'), 'pop');
+
+  eq('A3 popoverTargetAction reads the attribute (default toggle)',
+     ev('(function(){return document.getElementById("btn").popoverTargetAction;})()'), 'toggle');
+
+  // ── B. showPopover / hidePopover / matches ────────────────────────────
+  eq('B1 :popover-open before showPopover',
+     ev('(function(){var e=document.getElementById("pop");return e.matches(":popover-open");})()'), 'false');
+
+  eq('B2 showPopover opens the popover',
+     ev('(function(){var e=document.getElementById("pop");e.showPopover();var r=e.matches(":popover-open");e.hidePopover();return r;})()'), 'true');
+
+  eq('B3 hidePopover closes it',
+     ev('(function(){var e=document.getElementById("pop");e.showPopover();e.hidePopover();return e.matches(":popover-open");})()'), 'false');
+
+  eq('B4 togglePopover switches state',
+     ev('(function(){var e=document.getElementById("pop");var a=e.togglePopover();var b=e.matches(":popover-open");e.hidePopover();return a && b;})()'), 'true');
+
+  // ── C. ToggleEvent ────────────────────────────────────────────────────
+  eq('C1 ToggleEvent has oldState/newState',
+     ev('(function(){var e=new ToggleEvent("toggle",{oldState:"closed",newState:"open"});return e.type + "|" + e.oldState + "|" + e.newState;})()'), 'toggle|closed|open');
+
+  // ── D. attachInternals / ElementInternals ─────────────────────────────
+  eq('D1 attachInternals returns ElementInternals',
+     ev('(function(){class X extends HTMLElement{constructor(){super();this.i=this.attachInternals();}}customElements.define("x-int",X);return document.createElement("x-int").i.constructor.name;})()'), 'ElementInternals');
+
+  eq('D2 ElementInternals.states is a CustomStateSet',
+     ev('(function(){var s=document.createElement("x-int").i.states;return s.constructor.name;})()'), 'CustomStateSet');
+
+  eq('D3 CustomStateSet has/size',
+     ev('(function(){var s=document.createElement("x-int").i.states;s.add("--foo");return s.has("--foo") + "|" + s.size;})()'), 'true|1');
+
+  // ── E. checkVisibility ────────────────────────────────────────────────
+  eq('E1 checkVisibility returns true for visible',
+     ev('(function(){return document.getElementById("target").checkVisibility();})()'), 'true');
+
+  eq('E2 checkVisibility detects display:none',
+     ev('(function(){var e=document.createElement("div");e.style.display="none";document.body.appendChild(e);var r=e.checkVisibility();e.remove();return r;})()'), 'false');
+
+  // ── F. scrollIntoViewIfNeeded ─────────────────────────────────────────
+  eq('F1 scrollIntoViewIfNeeded is a function',
+     ev('(function(){return typeof document.getElementById("target").scrollIntoViewIfNeeded;})()'), 'function');
+
+  // ── G. getInnerHTML ───────────────────────────────────────────────────
+  eq('G1 getInnerHTML returns inner HTML',
+     ev('(function(){var d=document.createElement("div");d.innerHTML="<b>hi</b>";return d.getInnerHTML();})()'), '<b>hi</b>');
+</script>
+</body></html>

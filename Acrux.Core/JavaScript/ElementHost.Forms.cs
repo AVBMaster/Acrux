@@ -64,6 +64,9 @@ public partial class ElementHost
             if (TagIs(_element, "OUTPUT")) return _element.TextContent ?? "";
             if (TagIs(_element, "BUTTON") || TagIs(_element, "PARAM")) return _element.GetAttribute("value") ?? "";
             if (TagIs(_element, "LI")) return _element.GetAttribute("value") ?? "";
+            // HTML §4.5.13: a data element's value reflects its 'value' attribute, and the empty
+            // string is the answer when the markup wrote none — not nothing.
+            if (TagIs(_element, "DATA")) return _element.GetAttribute("value") ?? "";
             return null;
         }
         set

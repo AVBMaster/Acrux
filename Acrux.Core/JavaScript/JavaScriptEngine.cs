@@ -4405,10 +4405,13 @@ public class JavaScriptEngine : IDisposable
                 level('CSSPositionTryRule', 'CSSRule');
                 level('CSSViewTransitionRule', 'CSSRule');
                 // The two lists (CSSOM §5.2.8, §6.1): 'length' with an 'item' read, and the index the
-                // host answers for each position.
+                // host answers for each position. A keyframes rule's cssRules is a CSSKeyframeRuleList
+                // (CSS Animations 1 §7.2) — the same length/item shape under its own interface, so a
+                // page reading its constructor or '[object CSSKeyframeRuleList]' sees the right name.
                 level('CSSRuleList', null);
                 readMember('CSSRuleList', 'length');
                 callMember('CSSRuleList', 'item');
+                level('CSSKeyframeRuleList', 'CSSRuleList');
                 level('StyleSheetList', null);
                 readMember('StyleSheetList', 'length');
                 callMember('StyleSheetList', 'item');
@@ -9272,12 +9275,38 @@ public class JavaScriptEngine : IDisposable
                     }
                     if (!list.length) return null;
                     if (list.length === 1) return list[0];
-                    // More than one control carries the name: the answer is the radio group, which is
-                    // itself the list with a length (HTML §4.10.22).
-                    var group = list.slice();
+                    // More than one control carries the name: the answer is a RadioNodeList — the
+                    // group read and written as one value. It is a real array under a RadioNodeList
+                    // prototype, so the indexed read ('group[1]') reaches the control a page picked,
+                    // and its 'value' is the checked control's value ('on' when a checked toggle
+                    // declares none), never a guess from the first control (HTML §4.10.22.4).
+                    var group = Object.create(levels.RadioNodeList || Object.prototype);
+                    for (var k = 0; k < list.length; k++) group[k] = list[k];
                     group.length = list.length;
-                    group.item = function (at) { return group[Number(at) | 0] || null; };
-                    group.value = list[0].value;
+                    group.item = function (at) { return list[Number(at) | 0] || null; };
+                    Object.defineProperty(group, 'value', {
+                        get: function () {
+                            for (var k = 0; k < list.length; k++) {
+                                var c = list[k];
+                                if (c.checked === true || (c.getAttribute && c.hasAttribute && c.hasAttribute('checked'))) {
+                                    var v = c.getAttribute('value');
+                                    return v === null ? (c.type === 'radio' || c.type === 'checkbox' ? 'on' : '') : v;
+                                }
+                            }
+                            return '';
+                        },
+                        set: function (write) {
+                            for (var k = 0; k < list.length; k++) {
+                                var c = list[k];
+                                if (c.type === 'radio' && c.getAttribute('value') === String(write)) {
+                                    c.checked = true;
+                                } else if (c.type === 'radio') {
+                                    c.checked = false;
+                                }
+                            }
+                        },
+                        configurable: true, enumerable: true
+                    });
                     return group;
                 });
 
@@ -13140,7 +13169,49 @@ public class JavaScriptEngine : IDisposable
                         slots.playbackRate = held;
                         return Promise.resolve(undefined);
                     };
-                    made.commitStyles = function () { return undefined; };
+                    // Web Animations §4.5.5: commitStyles writes the animated properties' values at
+                    // the current time into the target's inline style, so a finished (fill:'forwards')
+                    // animation leaves its end state on the element. It refuses an animation that fills
+                    // nothing — there would be no value to commit (measured: Chrome throws
+                    // InvalidStateError for fill:'none').
+                    made.commitStyles = function () {
+                        var slots = ANIMATIONS.get(made);
+                        if (!slots) return undefined;
+                        var fill = (slots.timing && slots.timing.fill) || 'none';
+                        if (fill === 'none' || fill === 'backwards') {
+                            throw new DOMException('Failed to execute \'commitStyles\' on \'Animation\': Animation is not filling forwards.',
+                                'InvalidStateError');
+                        }
+                        var target = slots.target;
+                        var keys = slots.keyframes;
+                        if (!target || !keys || typeof keys !== 'object') return undefined;
+                        var frames = Array.isArray(keys) ? keys : [keys];
+                        // The styles come from the frame whose offset is at or before the current
+                        // time, taking the latest such frame; a frame without an offset is spread
+                        // evenly between its neighbours, but for the committed value the last frame
+                        // that names the property at or before now is what Chrome writes.
+                        var t = advance(slots), span = slots.span || (slots.timing && slots.timing.duration) || 0;
+                        var applied = {};
+                        for (var i = 0; i < frames.length; i++) {
+                            var f = frames[i];
+                            if (!f || typeof f !== 'object') continue;
+                            var offset = f.offset;
+                            if (offset === undefined) offset = frames.length > 1 ? i / (frames.length - 1) : 0;
+                            if (Number(offset) * 1000 <= (t || 0) + 0.0001 || i === frames.length - 1) {
+                                for (var prop in f) {
+                                    if (prop === 'offset' || prop === 'easing' || prop === 'composite') continue;
+                                    applied[prop] = f[prop];
+                                }
+                            }
+                        }
+                        var style = target.style;
+                        for (var p in applied) {
+                            if (Object.prototype.hasOwnProperty.call(applied, p)) {
+                                try { style.setProperty(p, applied[p]); } catch (e) { }
+                            }
+                        }
+                        return undefined;
+                    };
                     made.persist = function () { };
                     made.addEventListener = function () { };
                     made.removeEventListener = function () { };

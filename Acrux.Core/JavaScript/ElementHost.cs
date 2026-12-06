@@ -153,6 +153,17 @@ public partial class ElementHost : IDomPrototypeHost
         }
     }
 
+    /// <summary>HTML §12.4.3.3: 'getInnerHTML' reads back the element's shadow root when it has one
+    /// — the serialisable-shadow-roots option makes the roots reachable — and otherwise the light
+    /// children, the same serialisation 'innerHTML' gives.</summary>
+    public string getInnerHTML()
+    {
+        var shadow = _element.ShadowRoot;
+        if (shadow != null)
+            return SerializeChildren(shadow.ChildNodes);
+        return innerHTML ?? "";
+    }
+
     /// <summary>HTML §12.4.3.3: 'outerHTML' is read as the element with its own tags around it, and
     /// written as a replacement of the element by the markup the page named — the work is the core
     /// element's, which knows the parent to put the new nodes in and the sibling to stand in front of.</summary>

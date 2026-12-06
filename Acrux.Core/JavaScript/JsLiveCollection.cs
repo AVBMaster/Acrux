@@ -468,7 +468,7 @@ public class JsFormControlsCollection : IList, IDomPrototypeHost
 /// <summary>RadioNodeList (HTML §4.10.22.4): the named group a form answers with when several
 /// controls share one name. Its 'value' reads the checked control of the group and writes the
 /// group, which is what makes 'form.color = "red"' reach the radio button the user picked.</summary>
-public class JsRadioNodeList : IList
+public class JsRadioNodeList : IList, IDomPrototypeHost
 {
     private readonly List<DomElement> _elements;
     private readonly JavaScriptEngine? _engine;
@@ -478,6 +478,12 @@ public class JsRadioNodeList : IList
         _elements = elements;
         _engine = engine ?? JavaScriptEngine.Current;
     }
+
+    /// <summary>HTML §4.10.22.4: the named radio group reads as a RadioNodeList, so a page that asks
+    /// its constructor or '[object RadioNodeList]' sees the interface and not a bare array.</summary>
+    public string? __domType => "RadioNodeList";
+    public string[] __domTypeChain => new[] { "RadioNodeList" };
+    public override string ToString() => DomHostString.Tagged("RadioNodeList");
 
     private object Wrap(DomElement el)
     {
@@ -510,7 +516,7 @@ public class JsRadioNodeList : IList
         {
             foreach (var el in _elements)
             {
-                if (!el.HasAttribute("checked")) continue;
+                if (!IsChecked(el)) continue;
                 var v = el.GetAttribute("value");
                 return v ?? (IsToggle(el) ? "on" : "");
             }
@@ -542,6 +548,15 @@ public class JsRadioNodeList : IList
     private static bool IsToggle(DomElement el)
         => el.TagName.Equals("INPUT", StringComparison.OrdinalIgnoreCase)
             && (el.GetAttribute("type") is "radio" or "checkbox");
+
+    /// <summary>Whether a control is checked now — its live 'checked' state, not the presence of the
+    /// content attribute (HTML §4.10.22.4: the group's value follows the checked control, which the
+    /// user or a script can change after load without the attribute moving).</summary>
+    private static bool IsChecked(DomElement el)
+    {
+        if (IsToggle(el)) return el.Checked;
+        return el.HasAttribute("checked");
+    }
 
     public IEnumerator<object> GetEnumerator()
     {
