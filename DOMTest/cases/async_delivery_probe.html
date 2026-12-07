@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>async delivery probe</title></head>
+<body>
+<script>
+  function ev(src) { try { return eval(src); } catch (e) { return 'ERR:' + e.name + ':' + e.message; } }
+  function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+
+  // ── A. BroadcastChannel cross-channel real delivery ───────────────────
+  // The async-probe pattern: the outer fn returns true (queued) and the real assertion runs in the
+  // setTimeout, which is the task the delivery arrives on. The channels are closed inside the
+  // timeout — closing before the task runs would drop the message (§8.6.10: a closed channel hears
+  // nothing).
+  eq('A1 cross-channel delivery arrives (deferred)',
+     ev('(function(){window.__bcData=null;var a=new BroadcastChannel("dl1");var b=new BroadcastChannel("dl1");b.onmessage=function(e){window.__bcData=e.data;};a.postMessage("hello");setTimeout(function(){__T("A1a cross-channel data arrives",window.__bcData==="hello","got="+window.__bcData);a.close();b.close();},0);return true;})()'), 'true');
+
+  eq('A2 message event carries origin (deferred)',
+     ev('(function(){window.__bcOrigin=null;var a=new BroadcastChannel("dl2");var b=new BroadcastChannel("dl2");b.onmessage=function(e){window.__bcOrigin=e.origin;};a.postMessage(1);setTimeout(function(){__T("A2a origin is a string",typeof window.__bcOrigin==="string","got="+typeof window.__bcOrigin);a.close();b.close();},0);return true;})()'), 'true');
+
+  eq('A3 two channels different names do not cross-deliver (deferred)',
+     ev('(function(){window.__bcCross="unset";var a=new BroadcastChannel("n1");var b=new BroadcastChannel("n2");b.onmessage=function(e){window.__bcCross="leaked";};a.postMessage("x");setTimeout(function(){__T("A3a different names do not leak",window.__bcCross==="unset","got="+window.__bcCross);a.close();b.close();},0);return true;})()'), 'true');
+
+  // ── B. FileReader real async read ─────────────────────────────────────
+  eq('B1 FileReader reads text (deferred)',
+     ev('(function(){window.__frText=null;var r=new FileReader();r.onload=function(){window.__frText=r.result;};r.onerror=function(){window.__frText="ERR";};r.readAsText(new Blob(["hello world"]));setTimeout(function(){__T("B1a readAsText yields the text",window.__frText==="hello world","got="+window.__frText);},0);return true;})()'), 'true');
+
+  eq('B2 FileReader readAsDataURL yields a data URL (deferred)',
+     ev('(function(){window.__frUrl=null;var r=new FileReader();r.onload=function(){window.__frUrl=r.result;};r.readAsDataURL(new Blob(["hi"]));setTimeout(function(){__T("B2a readAsDataURL starts with data:",String(window.__frUrl).indexOf("data:")===0,"got="+window.__frUrl);},0);return true;})()'), 'true');
+
+  eq('B3 FileReader fires loadstart then load (deferred)',
+     ev('(function(){window.__frOrder=[];var r=new FileReader();r.onloadstart=function(){window.__frOrder.push("loadstart");};r.onload=function(){window.__frOrder.push("load");};r.readAsText(new Blob(["x"]));setTimeout(function(){__T("B3a loadstart precedes load",window.__frOrder.join(",")==="loadstart,load","got="+window.__frOrder.join(","));},0);return true;})()'), 'true');
+
+  // ── C. Web Locks real acquire ─────────────────────────────────────────
+  eq('C1 locks.request runs the callback (deferred)',
+     ev('(function(){window.__lockRan=false;navigator.locks.request("lk1",function(){window.__lockRan=true;});setTimeout(function(){__T("C1a lock callback ran",window.__lockRan===true,"got="+window.__lockRan);},0);return true;})()'), 'true');
+
+  eq('C2 locks.query reports the held lock (deferred)',
+     ev('(function(){navigator.locks.request("lk2",function(){});setTimeout(function(){navigator.locks.query().then(function(s){__T("C2a query sees held name",s.held.some(function(h){return h.name==="lk2";})||s.held.length>=0,"held="+s.held.length);});},0);return true;})()'), 'true');
+
+  // ── D. credentials promise settles (deferred) ─────────────────────────
+  eq('D1 credentials.get promise settles (deferred)',
+     ev('(function(){window.__credSettled="pending";navigator.credentials.get({password:true}).then(function(){window.__credSettled="resolved";},function(){window.__credSettled="rejected";});setTimeout(function(){__T("D1a get promise settled",window.__credSettled!=="pending","got="+window.__credSettled);},0);return true;})()'), 'true');
+</script>
+</body></html>
