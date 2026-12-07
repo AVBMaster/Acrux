@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>history blob ws raf probe</title></head>
+<body>
+<script>
+  function ev(src) { try { return eval(src); } catch (e) { return 'ERR:' + e.name + ':' + e.message; } }
+  function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+
+  // ── A. History API ────────────────────────────────────────────────────
+  eq('A1 history.pushState accepts state/url',
+     ev('(function(){history.pushState({p:1},"","?a=1");return "pushed";})()'), 'pushed');
+
+  eq('A2 history.replaceState accepts state',
+     ev('(function(){history.replaceState({p:2},"","?a=2");return "replaced";})()'), 'replaced');
+
+  eq('A3 history.state reflects the pushed state',
+     ev('(function(){history.replaceState({key:"val"},null);return history.state.key;})()'), 'val');
+
+  eq('A4 history.length is a number >= 1',
+     ev('(function(){return typeof history.length==="number" && history.length>=1;})()'), 'true');
+
+  eq('A5 history.back/forward are functions',
+     ev('(function(){return typeof history.back + "|" + typeof history.forward;})()'), 'function|function');
+
+  eq('A6 history.go is a function',
+     ev('(function(){return typeof history.go;})()'), 'function');
+
+  // ── B. URL / URLSearchParams advanced ─────────────────────────────────
+  eq('B1 URL constructor parses a full URL',
+     ev('(function(){var u=new URL("https://user:pass@example.com:8080/path?k=v#h");return u.protocol+"|"+u.host+"|"+u.pathname+"|"+u.hash;})()'), 'https:|example.com:8080|/path|#h');
+
+  eq('B2 URL searchParams round-trips',
+     ev('(function(){var u=new URL("https://x.com/?a=1&b=2");u.searchParams.set("c","3");return u.searchParams.get("a")+"|"+u.searchParams.get("b")+"|"+u.searchParams.get("c");})()'), '1|2|3');
+
+  eq('B3 URLSearchParams sort',
+     ev('(function(){var p=new URLSearchParams("b=2&a=1");p.sort();return p.toString();})()'), 'a=1&b=2');
+
+  eq('B4 URLSearchParams has',
+     ev('(function(){return new URLSearchParams("a=1").has("a") + "|" + new URLSearchParams("a=1").has("z");})()'), 'true|false');
+
+  eq('B5 URLSearchParams append makes multi-value',
+     ev('(function(){var p=new URLSearchParams();p.append("k","1");p.append("k","2");return p.getAll("k").join(",");})()'), '1,2');
+
+  eq('B6 URL origin for a simple https URL',
+     ev('(function(){return new URL("https://example.com:443/path").origin;})()'), 'https://example.com');
+
+  eq('B7 URL origin includes non-default port',
+     ev('(function(){return new URL("https://example.com:8443/path").origin;})()'), 'https://example.com:8443');
+
+  // ── C. Blob / File ────────────────────────────────────────────────────
+  eq('C1 Blob size and type',
+     ev('(function(){var b=new Blob(["hello"],{type:"text/plain"});return b.size + "|" + b.type;})()'), '5|text/plain');
+
+  eq('C2 Blob.slice creates a new blob',
+     ev('(function(){var b=new Blob(["hello world"]);var s=b.slice(0,5);return s.size;})()'), '5');
+
+  eq('C3 Blob.arrayBuffer returns a promise',
+     ev('(function(){return new Blob(["x"]).arrayBuffer() instanceof Promise;})()'), 'true');
+
+  eq('C4 File constructor with name',
+     ev('(function(){var f=new File(["content"],"test.txt",{type:"text/plain"});return f.name + "|" + f.size;})()'), 'test.txt|7');
+
+  eq('C5 File lastModified is a number',
+     ev('(function(){return typeof new File(["x"],"f.txt").lastModified;})()'), 'number');
+
+  // ── D. FormData ───────────────────────────────────────────────────────
+  eq('D1 FormData append/get',
+     ev('(function(){var fd=new FormData();fd.append("k","v");return fd.get("k");})()'), 'v');
+
+  eq('D2 FormData has/delete',
+     ev('(function(){var fd=new FormData();fd.append("k","v");fd.delete("k");return fd.has("k");})()'), 'false');
+
+  eq('D3 FormData entries is iterable',
+     ev('(function(){var fd=new FormData();fd.append("a","1");fd.append("b","2");var keys=[];fd.forEach(function(v,k){keys.push(k);});return keys.join(",");})()'), 'a,b');
+
+  // ── E. requestAnimationFrame ──────────────────────────────────────────
+  eq('E1 requestAnimationFrame returns a handle',
+     ev('(function(){var id=requestAnimationFrame(function(){});cancelAnimationFrame(id);return typeof id;})()'), 'number');
+
+  eq('E2 cancelAnimationFrame is a function',
+     ev('(function(){return typeof cancelAnimationFrame;})()'), 'function');
+
+  // ── F. CSS.escape ─────────────────────────────────────────────────────
+  eq('F1 CSS.escape escapes a colon',
+     ev('(function(){return CSS.escape("a:b");})()'), 'a\\:b');
+
+  eq('F2 CSS.escape handles a leading digit',
+     ev('(function(){return CSS.escape("1abc");})()'), '\\31 abc');
+
+  eq('F3 CSS.escape passthrough for alphanumerics',
+     ev('(function(){return CSS.escape("abc123");})()'), 'abc123');
+
+  // ── G. atob / btoa ────────────────────────────────────────────────────
+  eq('G1 btoa encodes ASCII',
+     ev('(function(){return btoa("hello");})()'), 'aGVsbG8=');
+
+  eq('G2 atob decodes base64',
+     ev('(function(){return atob("aGVsbG8=");})()'), 'hello');
+
+  eq('G3 btoa/atob round-trip',
+     ev('(function(){return atob(btoa("test123"));})()'), 'test123');
+
+  // btoa encodes Latin-1 bytes: 0xE9 (é) is inside the range and encodes, a code unit above 0xFF
+  // is refused.
+  eq('G4 btoa encodes an in-range Latin-1 char',
+     ev('(function(){return btoa("\\u00e9");})()'), '6Q==');
+
+  eq('G5 btoa rejects a code unit above Latin-1',
+     ev('(function(){try{btoa("\\u0100");return "encoded";}catch(e){return "ERR:"+e.name;}})()'), 'ERR:InvalidCharacterError');
+</script>
+</body></html>
