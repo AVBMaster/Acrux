@@ -4681,6 +4681,15 @@ public class JavaScriptEngine : IDisposable
                     }
                     return copyInto(value, seen, value.slice(0));
                 }
+                if (value instanceof Boolean) return copyInto(value, seen, new Boolean(value.valueOf()));
+                if (value instanceof Number) return copyInto(value, seen, new Number(value.valueOf()));
+                if (value instanceof String) {
+                    // §2.9.4.16: a String object crosses as a String object, carrying its own length and
+                    // the indexed characters — the reference reads both back off the copy.
+                    made = new String(value.valueOf());
+                    seen.set(value, made);
+                    return copyKeys(value, made, seen, transfer);
+                }
                 if (Array.isArray(value)) {
                     made = new Array(value.length);
                     seen.set(value, made);

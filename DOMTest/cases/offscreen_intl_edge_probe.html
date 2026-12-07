@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>offscreen intl edge probe</title></head>
+<body>
+<canvas id="c" width="40" height="40"></canvas>
+<script>
+  function ev(src) { try { return eval(src); } catch (e) { return 'ERR:' + e.name + ':' + e.message; } }
+  function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+
+  // ── A. OffscreenCanvas ────────────────────────────────────────────────
+  eq('A1 OffscreenCanvas constructor',
+     ev('(function(){var o=new OffscreenCanvas(10,20);return o.width + "|" + o.height;})()'), '10|20');
+
+  eq('A2 OffscreenCanvas getContext 2d',
+     ev('(function(){var o=new OffscreenCanvas(10,10);return typeof o.getContext("2d");})()'), 'object');
+
+  eq('A3 OffscreenCanvas transferToImageBitmap',
+     ev('(function(){var o=new OffscreenCanvas(10,10);return typeof o.transferToImageBitmap;})()'), 'function');
+
+  // ── B. ImageBitmap ────────────────────────────────────────────────────
+  eq('B1 createImageBitmap returns a promise',
+     ev('(function(){return createImageBitmap(document.getElementById("c")) instanceof Promise;})()'), 'true');
+
+  // ── C. Intl remainder ─────────────────────────────────────────────────
+  eq('C1 Intl.NumberFormat currency',
+     ev('(function(){var f=new Intl.NumberFormat("en-US",{style:"currency",currency:"USD"});return f.format(1234.5);})()'), '$1,234.50');
+
+  eq('C2 Intl.DateTimeFormat resolvedOptions has locale',
+     ev('(function(){var o=new Intl.DateTimeFormat("en-US").resolvedOptions();return typeof o.locale;})()'), 'string');
+
+  eq('C3 Intl.Collator compare',
+     ev('(function(){var c=new Intl.Collator("en");return c.compare("a","b") < 0;})()'), 'true');
+
+  eq('C4 Intl.NumberFormat part formatToParts',
+     ev('(function(){var p=new Intl.NumberFormat("en-US").formatToParts(1234.5);return Array.isArray(p) && p.length > 0;})()'), 'true');
+
+  eq('C5 Intl.PluralRules select',
+     ev('(function(){var r=new Intl.PluralRules("en");return r.select(1) + "|" + r.select(2);})()'), 'one|other');
+
+  eq('C6 Intl.ListFormat format',
+     ev('(function(){var f=new Intl.ListFormat("en");return f.format(["a","b","c"]);})()'), 'a, b, and c');
+
+  eq('C7 Intl.Segmenter segment',
+     ev('(function(){var s=new Intl.Segmenter("en",{granularity:"word"});return typeof s.segment;})()'), 'function');
+
+  eq('C8 Intl.RelativeTimeFormat format',
+     ev('(function(){var f=new Intl.RelativeTimeFormat("en");return f.format(1,"day");})()'), 'in 1 day');
+
+  // ── D. structuredClone edge semantics ─────────────────────────────────
+  eq('D1 structuredClone keeps own enumerable props',
+     ev('(function(){var o=Object.assign(Object.create(null),{a:1,b:"x"});var c=structuredClone({a:1,b:"x"});return c.a + "|" + c.b;})()'), '1|x');
+
+  eq('D2 structuredClone TypedArray roundtrip',
+     ev('(function(){var t=new Uint8Array([1,2,3]);var c=structuredClone(t);return c.constructor.name + "|" + c[2];})()'), 'Uint8Array|3');
+
+  eq('D3 structuredClone Map with nested value',
+     ev('(function(){var m=new Map([["k",{n:1}]]);var c=structuredClone(m);return c.get("k").n;})()'), '1');
+
+  eq('D4 structuredClone Boolean wrapper keeps kind',
+     ev('(function(){var c=structuredClone(new Boolean(true));return c instanceof Boolean && c.valueOf()===true;})()'), 'true');
+
+  // ImageBitmap has no visible constructor — a bitmap crosses only as createImageBitmap's result.
+  eq('B2 ImageBitmap has no constructable constructor',
+     ev('(function(){try{new ImageBitmap();return "constructed";}catch(e){return "ERR:"+e.name;}})()'), 'ERR:TypeError');
+
+  // §2.9.4: a cycle stays a cycle — the clone preserves the self-reference rather than refusing it.
+  eq('D5 structuredClone preserves a self-reference',
+     ev('(function(){var o={n:1};o.self=o;var c=structuredClone(o);return c.n + "|" + (c.self===c);})()'), '1|true');
+
+  // ── E. Canvas 2D remainder ────────────────────────────────────────────
+  eq('E1 canvas getContext returns same context identity',
+     ev('(function(){var c=document.getElementById("c");return c.getContext("2d")===c.getContext("2d");})()'), 'true');
+
+  eq('E2 canvas measureText returns TextMetrics',
+     ev('(function(){var m=document.getElementById("c").getContext("2d").measureText("hi");return typeof m.width;})()'), 'number');
+</script>
+</body></html>
