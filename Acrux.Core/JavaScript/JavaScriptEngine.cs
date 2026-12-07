@@ -2323,6 +2323,13 @@ public class JavaScriptEngine : IDisposable
             CryptoProto.randomUUID = function randomUUID() { return __acrux.randomUUID(); };
             CryptoProto.getRandomValues = function getRandomValues(array) {
                 if (!array) return array;
+                // Web Crypto §2.3.1: a request of more than 65536 bytes is the quota refusal, the
+                // name the reference gives a page that asks for more entropy in one call than the
+                // byte budget allows.
+                if (array.length > 65536) {
+                    throw new DOMException('Failed to execute \'getRandomValues\' on \'Crypto\': '
+                        + 'The requested length exceeds 65536 bytes.', 'QuotaExceededError');
+                }
                 for (var i = 0; i < array.length; i++)
                     array[i] = Math.floor(Math.random() * 256);
                 return array;

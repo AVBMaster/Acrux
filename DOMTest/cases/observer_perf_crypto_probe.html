@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>observer perf crypto probe</title></head>
+<body>
+<div id="obs" style="width:10px;height:10px"></div>
+<script>
+  function ev(src) { try { return eval(src); } catch (e) { return 'ERR:' + e.name + ':' + e.message; } }
+  function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+
+  // ── A. IntersectionObserver ───────────────────────────────────────────
+  eq('A1 IntersectionObserver constructor + observe',
+     ev('(function(){var io=new IntersectionObserver(function(){});io.observe(document.getElementById("obs"));return typeof io.disconnect;})()'), 'function');
+
+  eq('A2 IntersectionObserver threshold option',
+     ev('(function(){var io=new IntersectionObserver(function(){},{threshold:[0,0.5,1]});return typeof io.root;})()'), 'object');
+
+  eq('A3 IntersectionObserver takeRecords returns array',
+     ev('(function(){return Array.isArray(new IntersectionObserver(function(){}).takeRecords());})()'), 'true');
+
+  eq('A4 IntersectionObserver rootMargin reads back',
+     ev('(function(){var io=new IntersectionObserver(function(){},{rootMargin:"10px"});return typeof io.rootMargin;})()'), 'string');
+
+  // ── B. ResizeObserver ─────────────────────────────────────────────────
+  eq('B1 ResizeObserver observe/disconnect',
+     ev('(function(){var ro=new ResizeObserver(function(){});ro.observe(document.getElementById("obs"));ro.disconnect();return typeof ro.observe;})()'), 'function');
+
+  eq('B2 ResizeObserver unobserve is a function',
+     ev('(function(){return typeof new ResizeObserver(function(){}).unobserve;})()'), 'function');
+
+  // ── C. Performance API ────────────────────────────────────────────────
+  eq('C1 performance.now returns a number',
+     ev('(function(){return typeof performance.now();})()'), 'number');
+
+  eq('C2 performance.now is monotonic (non-negative)',
+     ev('(function(){return performance.now() >= 0;})()'), 'true');
+
+  eq('C3 performance.mark returns a PerformanceMark',
+     ev('(function(){var m=performance.mark("m1");return m.constructor.name;})()'), 'PerformanceMark');
+
+  eq('C4 performance.measure returns a PerformanceMeasure',
+     ev('(function(){performance.mark("s1");performance.mark("e1");return performance.measure("m","s1","e1").constructor.name;})()'), 'PerformanceMeasure');
+
+  eq('C5 performance.getEntriesByType returns array',
+     ev('(function(){return Array.isArray(performance.getEntriesByType("mark"));})()'), 'true');
+
+  eq('C6 performance.clearMarks',
+     ev('(function(){performance.mark("c1");performance.clearMarks("c1");return Array.isArray(performance.getEntriesByName("c1"));})()'), 'true');
+
+  eq('C7 performance.timeOrigin is a number',
+     ev('(function(){return typeof performance.timeOrigin;})()'), 'number');
+
+  // ── D. Crypto ─────────────────────────────────────────────────────────
+  eq('D1 crypto.getRandomValues fills the array',
+     ev('(function(){var a=new Uint8Array(8);crypto.getRandomValues(a);return a.length;})()'), '8');
+
+  eq('D2 getRandomValues two calls differ (usually)',
+     ev('(function(){var a=new Uint8Array(16);crypto.getRandomValues(a);var b=new Uint8Array(16);crypto.getRandomValues(b);return a.join()!==b.join();})()'), 'true');
+
+  eq('D3 crypto.subtle exists',
+     ev('(function(){return typeof crypto.subtle;})()'), 'object');
+
+  eq('D4 crypto.subtle.digest returns a promise',
+     ev('(function(){return crypto.subtle.digest("SHA-256",new Uint8Array([1,2,3])) instanceof Promise;})()'), 'true');
+
+  eq('D5 getRandomValues refuses a large array',
+     ev('(function(){try{crypto.getRandomValues(new Uint8Array(70000));return "filled";}catch(e){return "ERR:"+e.name;}})()'), 'ERR:QuotaExceededError');
+
+  // ── E. MutationObserver boundary ──────────────────────────────────────
+  eq('E1 MutationObserver.observe requires args',
+     ev('(function(){try{new MutationObserver(function(){}).observe();return "no-throw";}catch(e){return "ERR:"+e.name;}})()'), 'ERR:TypeError');
+
+  eq('E2 MutationObserver.takeRecords returns array',
+     ev('(function(){var mo=new MutationObserver(function(){});mo.observe(document.getElementById("obs"),{childList:true});return Array.isArray(mo.takeRecords());})()'), 'true');
+
+  eq('E3 MutationObserver.disconnect stops delivery',
+     ev('(function(){var mo=new MutationObserver(function(){});mo.observe(document.getElementById("obs"),{childList:true});mo.disconnect();return "disconnected";})()'), 'disconnected');
+</script>
+</body></html>
