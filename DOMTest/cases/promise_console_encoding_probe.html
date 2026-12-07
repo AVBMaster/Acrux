@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>promise console encoding probe</title></head>
+<body>
+<script>
+  function ev(src) { try { return eval(src); } catch (e) { return 'ERR:' + e.name + ':' + e.message; } }
+  function eq(name, got, want) { window.__T(name, String(got) === String(want), 'got=[' + got + '] want=[' + want + ']'); }
+
+  // ── A. Promise semantics — the deferred assertion runs in the microtask the resolution lands on.
+  eq('A1 Promise.resolve immediate value (deferred)',
+     ev('(function(){window.__pv=null;Promise.resolve(42).then(function(x){window.__pv=x;});setTimeout(function(){__T("A1a resolve value",window.__pv===42,"got="+window.__pv);},0);return true;})()'), 'true');
+
+  eq('A2 Promise.reject reason (deferred)',
+     ev('(function(){window.__pr=null;Promise.reject("bad").then(null,function(e){window.__pr=e;});setTimeout(function(){__T("A2a reject reason",window.__pr==="bad","got="+window.__pr);},0);return true;})()'), 'true');
+
+  eq('A3 Promise.all array order (deferred)',
+     ev('(function(){window.__pa=null;Promise.all([Promise.resolve(1),Promise.resolve(2)]).then(function(a){window.__pa=a.join(",");});setTimeout(function(){__T("A3a all order",window.__pa==="1,2","got="+window.__pa);},0);return true;})()'), 'true');
+
+  eq('A4 Promise.race settles with first (deferred)',
+     ev('(function(){window.__pk=null;Promise.race([Promise.resolve("first")]).then(function(x){window.__pk=x;});setTimeout(function(){__T("A4a race value",window.__pk==="first","got="+window.__pk);},0);return true;})()'), 'true');
+
+  eq('A5 Promise.allSettled exists',
+     ev('(function(){return typeof Promise.allSettled;})()'), 'function');
+
+  eq('A6 Promise.any exists',
+     ev('(function(){return typeof Promise.any;})()'), 'function');
+
+  eq('A7 Promise.allSettled resolves with status array (deferred)',
+     ev('(function(){window.__ps=null;Promise.allSettled([Promise.resolve(1),Promise.reject("e")]).then(function(r){window.__ps=r[0].status+"|"+r[1].status;});setTimeout(function(){__T("A7a allSettled statuses",window.__ps==="fulfilled|rejected","got="+window.__ps);},0);return true;})()'), 'true');
+
+  eq('A8 new Promise executor runs synchronously',
+     ev('(function(){var ran=false;new Promise(function(res){ran=true;res(1);});return ran;})()'), 'true');
+
+  eq('A9 then returns a promise',
+     ev('(function(){return Promise.resolve(1).then(function(){}) instanceof Promise;})()'), 'true');
+
+  eq('A10 Promise chain value pass-through (deferred)',
+     ev('(function(){window.__pc=null;Promise.resolve(1).then(function(x){return x+1;}).then(function(x){return x+1;}).then(function(x){window.__pc=x;});setTimeout(function(){__T("A10a chain value",window.__pc===3,"got="+window.__pc);},0);return true;})()'), 'true');
+
+  eq('A11 async/await resolves (deferred)',
+     ev('(function(){window.__pa2=null;(async function(){window.__pa2=await Promise.resolve("aw");})();setTimeout(function(){__T("A11a await value",window.__pa2==="aw","got="+window.__pa2);},0);return true;})()'), 'true');
+
+  // ── B. console surface ────────────────────────────────────────────────
+  eq('B1 console.log is a function',
+     ev('(function(){return typeof console.log;})()'), 'function');
+
+  eq('B2 console has error/warn/info/debug',
+     ev('(function(){return typeof console.error + "|" + typeof console.warn + "|" + typeof console.info + "|" + typeof console.debug;})()'), 'function|function|function|function');
+
+  eq('B3 console.clear/table/dir are functions',
+     ev('(function(){return typeof console.clear + "|" + typeof console.table + "|" + typeof console.dir;})()'), 'function|function|function');
+
+  eq('B4 console.log does not throw',
+     ev('(function(){console.log("x",1,true);return "ok";})()'), 'ok');
+
+  // ── C. TextEncoder / TextDecoder ──────────────────────────────────────
+  eq('C1 TextEncoder encodes to UTF-8 bytes',
+     ev('(function(){var e=new TextEncoder();var b=e.encode("abc");return b.length + "|" + b[0];})()'), '3|97');
+
+  eq('C2 TextDecoder decodes UTF-8 bytes',
+     ev('(function(){var d=new TextDecoder();return d.decode(new Uint8Array([97,98,99]));})()'), 'abc');
+
+  eq('C3 TextEncoder encoding is utf-8',
+     ev('(function(){return new TextEncoder().encoding;})()'), 'utf-8');
+
+  eq('C4 TextDecoder encoding option',
+     ev('(function(){return new TextDecoder("utf-16le").encoding;})()'), 'utf-16le');
+
+  eq('C5 TextDecoder round-trip non-ASCII',
+     ev('(function(){var e=new TextEncoder();var d=new TextDecoder();return d.decode(e.encode("héllo"));})()'), 'h\u00e9llo');
+
+  // ── D. JSON methods ───────────────────────────────────────────────────
+  eq('D1 JSON.stringify round-trips',
+     ev('(function(){var o={a:1,b:"x"};return JSON.parse(JSON.stringify(o)).a;})()'), '1');
+
+  eq('D2 JSON.stringify handles nested arrays',
+     ev('(function(){return JSON.stringify({arr:[1,2,3]});})()'), '{"arr":[1,2,3]}');
+
+  eq('D3 JSON.parse rejects invalid JSON',
+     ev('(function(){try{JSON.parse("{invalid}");return "parsed";}catch(e){return "ERR:"+e.name;}})()'), 'ERR:SyntaxError');
+
+  eq('D4 JSON.stringify undefined becomes undefined',
+     ev('(function(){return String(JSON.stringify(undefined));})()'), 'undefined');
+
+  eq('D5 JSON.stringify replacer function',
+     ev('(function(){return JSON.stringify({a:1,b:2},function(k,v){return k==="b"?undefined:v;});})()'), '{"a":1}');
+
+  eq('D6 JSON.stringify spacing',
+     ev('(function(){return JSON.stringify({a:1},null,2);})()'), '{\n  "a": 1\n}');
+
+  // ── E. Math / Number edge ─────────────────────────────────────────────
+  eq('E1 Math.max/min',
+     ev('(function(){return Math.max(1,5,3) + "|" + Math.min(1,5,3);})()'), '5|1');
+
+  eq('E2 Number.isInteger/isNaN/SafeInteger',
+     ev('(function(){return Number.isInteger(5) + "|" + Number.isInteger(5.5) + "|" + Number.isSafeInteger(9007199254740991);})()'), 'true|false|true');
+
+  eq('E3 Number.parseFloat/parseInt',
+     ev('(function(){return Number.parseInt("42px") + "|" + Number.parseFloat("3.14");})()'), '42|3.14');
+
+  eq('E4 String.prototype.padStart/padEnd',
+     ev('(function(){return "5".padStart(3,"0") + "|" + "5".padEnd(3,"0");})()'), '005|500');
+
+  eq('E5 Array.prototype.includes',
+     ev('(function(){return [1,2,3].includes(2) + "|" + [1,2,3].includes(9);})()'), 'true|false');
+
+  eq('E6 Object.entries/values',
+     ev('(function(){return Object.entries({a:1}).length + "|" + Object.values({a:1,b:2}).join(",");})()'), '1|1,2');
+</script>
+</body></html>
